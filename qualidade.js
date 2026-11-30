@@ -399,7 +399,7 @@
         "Every number on this site comes from a public source (CVM, B3 and the Central Bank) and is checked against another source or another reading of the same source. Here, company by company, is every case checked, with both values side by side. The check runs every business day with the data update, and blocks publication if the data gets worse. The sector filter above applies here too; values are in reais, as in the sources.") +
       "</p></section>" +
       '<section class="cartao"><div class="stats q-stats">' +
-      st(L("Empresas em análise", "Companies analyzed"), nf(0).format(lista.length), filtro ? esc(filtro) : setor ? esc(setor.nome) : L("toda a base", "the whole database")) +
+      st(L("Empresas em análise", "Companies analyzed"), nf(0).format(lista.length), filtro ? esc(filtro) : setor ? esc(setor.curto) : L("toda a base", "the whole database")) +
       st(L("Casos conferidos", "Cases checked"), nf(0).format(t), pctTxt(t ? ok / t : null, 2) + " " + L("batem", "match")) +
       st(L("Sem nenhuma falha", "With no failure"), nf(0).format(sem), L("em todos os cruzamentos", "in every cross-check")) +
       st(L("Com alguma falha", "With a failure"), nf(0).format(lista.length - sem), L("abra a empresa para ver o caso", "open the company to see the case")) +
@@ -484,7 +484,7 @@
     if (lista.length === 1) abertas[lista[0].t] = true;  // empresa do endereço, ou setor de uma empresa só
     var setor = !filtro && X.setorAtivo();
     var aviso = filtro ? '<p class="q-filtro">' + L("Mostrando só ", "Showing only ") + "<b>" + esc(filtro) + '</b>. <a href="#/qualidade">' + L("Ver todas as empresas", "See all companies") + "</a></p>" :
-      setor ? '<p class="q-filtro">' + L("Setor ", "Sector ") + "<b>" + esc(setor.nome) + "</b>: " + setor.n + " " + L("empresas", "companies") + ". " +
+      setor ? '<p class="q-filtro">' + L("Setor ", "Sector ") + "<b>" + esc(setor.curto) + "</b>: " + setor.n + " " + L("empresas", "companies") + ". " +
         L("O que vale para toda a base continua no fim da página. ", "What applies to the whole database stays at the bottom of the page. ") +
         '<button type="button" class="q-limpar" data-limpar-setor>' + L("Ver todas as empresas", "See all companies") + "</button></p>" : "";
     app.innerHTML = resumo(p, lista) + aviso +

@@ -172,12 +172,13 @@
   METRICAS.forEach(function (m) { METRICA[m.id] = m; });
 
   // ---------------------------------------------------------------- perfis setoriais
-  // Cada segmento da B3 (setor_b3) cai num perfil, com pesos dos pilares, pesos próprios de indicadores
-  // (metr; o que não está lá usa o peso padrão), limite de dívida para a trava e o texto da metodologia.
+  // Os grupos de setores (nome, nome curto e segmentos da B3 de cada um) ficam em setores.js, que também
+  // agrupa o filtro de setor do site: o Ranking compara cada empresa com as do mesmo grupo. Aqui ficam, por
+  // perfil, os pesos dos pilares, os pesos próprios de indicadores (metr; o que não está lá usa o peso
+  // padrão), o limite de dívida para a trava e o texto da metodologia.
 
   var PERFIS = [
-    { id: "financeiro", nome: ["Bancos e serviços financeiros", "Banks and financial services"], curto: ["Bancos e financeiras", "Banks & financials"],
-      segs: ["Bancos", "Serviços Financeiros Diversos", "Intermediários Financeiros", "Gestão de Recursos e Investimentos", "Securitizadoras de Recebíveis", "Sociedades de Crédito e Financiamento", "Soc. Crédito e Financiamento", "Intermediação Financeira"],
+    { id: "financeiro",
       pesos: { q: 30, p: 30, s: 15, f: 25 }, limite: { tipo: "ebitda", valor: 3.5 },
       metr: { q_roe: 2, q_estab: 1.5, p_ey: 1.5, p_by: 1.5, p_dy: 1, s_cap: 2, s_lucro: 2, f_mom: 1.5, f_gs: 1.5, f_rec: 0, f_marg: 0.5, f_cagr: 0.5 },
       valor: ["Um banco vale pelo retorno que tira do patrimônio (ROE) acima do custo de capital, ano após ano. Por isso o P/VP justo cresce com o ROE: P/VP ≈ (ROE − g) ÷ (k − g). Banco não tem EBITDA nem dívida no sentido usual: o dinheiro captado é a matéria-prima.",
@@ -198,8 +199,7 @@
       nota: ["Dívida/EBITDA, ROIC e caixa livre não se aplicam a bancos; pesam ROE, regularidade do lucro, P/L, P/VP e dividendos. Sem o índice de Basileia nos dados padronizados, a solidez usa patrimônio sobre ativos, a medida mais simples de alavancagem de um banco. Empresas não financeiras do grupo (bolsa, meios de pagamento) recebem os indicadores gerais.",
         "Net debt/EBITDA, ROIC and free cash flow do not apply to banks; ROE, earnings consistency, P/E, P/B and dividends carry the weight. With no Basel ratio in the standardized data, strength uses equity to assets, the simplest measure of a bank's leverage. Non-financial members (exchange, payments) get the general indicators."] },
 
-    { id: "seguros", nome: ["Seguros e previdência", "Insurance"], curto: ["Seguros", "Insurance"],
-      segs: ["Seguradoras", "Resseguradoras", "Corretoras de Seguros e Resseguros", "Corretoras de Seguros", "Previdência e Seguros"],
+    { id: "seguros",
       pesos: { q: 30, p: 35, s: 10, f: 25 }, limite: { tipo: "ebitda", valor: 3.5 },
       metr: { q_roe: 2, q_estab: 1.5, p_ey: 1, p_by: 1, p_dy: 2, s_cap: 1.5, s_lucro: 2, f_mom: 1.5, f_gs: 1, f_marg: 0.5, f_rec: 0.5 },
       valor: ["A seguradora ganha duas vezes: na operação (prêmios menos sinistros e despesas) e na aplicação das reservas, o float. Selic alta infla o resultado financeiro; quando ela cai, sobra o que a operação entrega. Costumam distribuir quase todo o lucro.",
@@ -218,8 +218,7 @@
       nota: ["Como nos bancos, sem dívida/EBITDA e com patrimônio sobre ativos na solidez; dividendos pesam mais, porque o retorno ao acionista vem sobretudo deles.",
         "As with banks, no net debt/EBITDA and equity to assets for strength; dividends weigh more, since most of the shareholder return comes from them."] },
 
-    { id: "utilities", nome: ["Energia, saneamento e gás", "Power, water and gas utilities"], curto: ["Energia e saneamento", "Utilities"],
-      segs: ["Energia Elétrica", "Água e Saneamento", "Gás", "Saneamento, Serv. Água e Gás"],
+    { id: "utilities",
       pesos: { q: 20, p: 35, s: 30, f: 15 }, limite: { tipo: "ebitda", valor: 5 },
       metr: { q_estab: 2, q_roic: 1.5, q_roe: 1, q_margem: 0.5, p_dy: 2, p_ev: 1.5, p_ey: 1, p_fcf: 0.5, p_by: 0.5, s_div: 2, s_gov: 1, f_desal: 1.5, f_mom: 1, f_marg: 0.5, f_gs: 0.5 },
       valor: ["Receita regulada ou contratada e corrigida pela inflação: o valor está na previsibilidade do caixa e em quanto dele chega ao acionista. Comportam-se como títulos longos, que sobem quando os juros reais caem, e toleram mais dívida que a média.",
@@ -239,8 +238,7 @@
       nota: ["Preço (dividendos e EV/EBITDA) e solidez somam 65% da nota; a trava de dívida só entra acima de 5 vezes o EBITDA.",
         "Price (dividends and EV/EBITDA) and strength make up 65% of the score; the debt cap only applies above 5 times EBITDA."] },
 
-    { id: "commodities", nome: ["Commodities: petróleo, mineração, siderurgia, papel e química", "Commodities: oil, mining, steel, pulp and chemicals"], curto: ["Commodities", "Commodities"], ciclico: 1,
-      segs: ["Exploração, Refino e Distribuição", "Equipamentos e Serviços", "Distribuição de Combustíveis", "Minerais Metálicos", "Minerais Não Metálicos", "Siderurgia", "Artefatos de Cobre", "Artefatos de Ferro e Aço", "Papel e Celulose", "Embalagens", "Petroquímicos", "Químicos Diversos", "Fertilizantes e Defensivos", "Petróleo e Gás", "Extração Mineral", "Metalurgia e Siderurgia", "Petroquímicos e Borracha"],
+    { id: "commodities", ciclico: 1,
       pesos: { q: 20, p: 30, s: 30, f: 20 }, limite: { tipo: "ebitda", valor: 3 },
       metr: { q_roic: 1.5, q_margem: 0.5, q_caixa: 1, q_estab: 0.5, p_eyn: 1.5, p_ey: 0.5, p_ev: 1.5, p_fcf: 1, p_dy: 0.5, p_by: 0.5, s_div: 2.5, s_dpl: 1, f_desal: 1.5, f_mom: 1, f_marg: 0.5, f_gs: 0.5, f_cagr: 0 },
       valor: ["O lucro segue o preço da commodity e o câmbio, que a empresa não controla. No pico do ciclo o P/L parece baixo justamente porque o lucro está no alto; no vale, parece caro. O que diferencia as empresas é o custo de produção, um balanço que atravesse o vale e a disciplina com o caixa.",
@@ -260,8 +258,7 @@
       nota: ["Preço medido também pelo lucro normalizado (receita de 12 meses × margem mediana dos últimos 7 exercícios) e pelo EV/EBITDA; solidez pesa 30% e a trava de dívida entra acima de 3 vezes o EBITDA.",
         "Price also uses normalized earnings (trailing revenue × median margin of the last 7 fiscal years) and EV/EBITDA; strength weighs 30% and the debt cap applies above 3 times EBITDA."] },
 
-    { id: "agro", nome: ["Agronegócio e alimentos", "Agribusiness and food"], curto: ["Agro e alimentos", "Agri & food"], ciclico: 1,
-      segs: ["Agricultura", "Carnes e Derivados", "Açúcar e Álcool", "Alimentos Diversos", "Grãos e Derivados", "Laticínios", "Agricultura (Açúcar, Álcool e Cana)"],
+    { id: "agro", ciclico: 1,
       pesos: { q: 25, p: 30, s: 25, f: 20 }, limite: { tipo: "ebitda", valor: 3.5 },
       metr: { q_roic: 1.5, q_caixa: 1, q_estab: 1, q_margem: 0.5, p_eyn: 1, p_ey: 1, p_ev: 1, p_fcf: 1, p_dy: 0.5, p_by: 0.5, s_div: 2, s_dpl: 0.5, f_mom: 1, f_desal: 1, f_marg: 0.5, f_gs: 0.5, f_cagr: 0.5 },
       valor: ["Margens dependem de preços agrícolas (grãos, boi, açúcar e etanol), do clima e do câmbio. Os ciclos são menos extremos que os do minério, mas existem: frigoríficos vivem de spread, produtores de terra e produtividade, e a indústria de alimentos de marca e custo de matéria-prima.",
@@ -281,8 +278,7 @@
       nota: ["Mistura o lucro corrente com o normalizado, por ser setor cíclico; solidez pesa 25%.",
         "Blends current and normalized earnings, since the sector is cyclical; strength weighs 25%."] },
 
-    { id: "varejo", nome: ["Varejo e consumo", "Retail and consumer"], curto: ["Varejo e consumo", "Retail & consumer"],
-      segs: ["Produtos Diversos", "Tecidos, Vestuário e Calçados", "Eletrodomésticos", "Calçados", "Alimentos", "Cervejas e Refrigerantes", "Produtos de Uso Pessoal", "Produtos de Limpeza", "Vestuário", "Acessórios", "Atividades Esportivas", "Viagens e Turismo", "Hotelaria", "Restaurantes e Similares", "Utensílios Domésticos", "Bicicletas", "Brinquedos e Jogos", "Produção de Eventos e Shows", "Bebidas", "Comércio (Atacado e Varejo)", "Têxtil e Vestuário"],
+    { id: "varejo",
       pesos: { q: 30, p: 25, s: 20, f: 25 }, limite: { tipo: "ebitda", valor: 3 },
       metr: { q_roic: 2, q_margem: 1, q_caixa: 1.5, q_estab: 1, p_ey: 1.5, p_ev: 1, p_fcf: 1, p_dy: 0.5, p_by: 0.5, s_div: 2, f_mom: 1.5, f_rec: 1, f_marg: 1, f_cagr: 1, f_gs: 0.5, f_desal: 0.5 },
       valor: ["Vale quem cresce com retorno: vende mais sem perder margem e sem prender caixa em estoques e recebíveis. Juros altos pesam duas vezes, porque encarecem o crediário do cliente e a dívida da empresa.",
@@ -302,8 +298,7 @@
       nota: ["Qualidade (ROIC e conversão de caixa) pesa 30% e futuro 25%; dívida acima de 3 vezes o EBITDA trava a nota.",
         "Quality (ROIC and cash conversion) weighs 30% and outlook 25%; debt above 3 times EBITDA caps the score."] },
 
-    { id: "incorporacao", nome: ["Incorporação e construção", "Homebuilders and construction"], curto: ["Construção", "Homebuilders"],
-      segs: ["Incorporações", "Construção Pesada", "Engenharia Consultiva", "Construção Civil, Mat. Constr. e Decoração"],
+    { id: "incorporacao",
       pesos: { q: 25, p: 30, s: 25, f: 20 }, limite: { tipo: "pl", valor: 1 },
       metr: { q_roe: 2, q_roic: 0.5, q_margem: 1, q_caixa: 0.5, q_estab: 1, p_ey: 1.5, p_by: 1.5, p_dy: 1, p_ev: 0, p_fcf: 0.5, s_div: 0.5, s_dpl: 2, f_mom: 1.5, f_rec: 1, f_marg: 1, f_gs: 1, f_desal: 0 },
       valor: ["A construtora vende na planta e recebe ao longo da obra; o lucro contábil, reconhecido pelo avanço da obra, chega antes do caixa. Vale pelo patrimônio e pelo ROE que tira dele, e sofre quando os juros sobem.",
@@ -322,8 +317,7 @@
       nota: ["Preço por P/L e P/VP; solidez pela dívida líquida sobre o patrimônio, com trava quando a dívida passa do patrimônio.",
         "Price by P/E and P/B; strength by net debt to equity, capped when debt exceeds equity."] },
 
-    { id: "renda", nome: ["Shoppings e renda imobiliária", "Malls and property income"], curto: ["Shoppings e renda", "Malls & property"],
-      segs: ["Exploração de Imóveis", "Intermediação Imobiliária"],
+    { id: "renda",
       pesos: { q: 20, p: 35, s: 30, f: 15 }, limite: { tipo: "ebitda", valor: 6 },
       metr: { q_roic: 1, q_margem: 1.5, q_estab: 1.5, q_roe: 0.5, p_dy: 2, p_by: 1, p_ev: 1.5, p_ey: 0.5, p_fcf: 1, s_div: 1.5, s_dpl: 1.5, f_mom: 1, f_desal: 1, f_rec: 1, f_marg: 0.5, f_cagr: 0.5 },
       valor: ["Imóveis alugados geram renda estável e corrigida pela inflação; o portfólio vale a renda líquida (NOI) dividida pela taxa de capitalização (cap rate). Como os títulos longos, sobe quando os juros reais caem.",
@@ -341,8 +335,7 @@
       nota: ["Dividendos e EV/EBITDA lideram o preço; solidez pesa 30%, com tolerância maior de dívida (até 6 vezes o EBITDA).",
         "Dividends and EV/EBITDA lead price; strength weighs 30%, with more room for debt (up to 6 times EBITDA)."] },
 
-    { id: "industria", nome: ["Indústria e bens de capital", "Industrials and capital goods"], curto: ["Indústria", "Industrials"],
-      segs: ["Material Rodoviário", "Máq. e Equip. Industriais", "Máquinas e Equipamentos Industriais", "Máq. e Equip. Construção e Agrícolas", "Motores, Compressores e Outros", "Automóveis e Motocicletas", "Material Aeronáutico e de Defesa", "Material Ferroviário", "Armas e Munições", "Serviços Diversos", "Madeira", "Produtos para Construção", "Equipamentos Elétricos", "Máquinas, Equipamentos, Veículos e Peças", "Máqs., Equip., Veíc. e Peças"],
+    { id: "industria",
       pesos: { q: 30, p: 25, s: 20, f: 25 }, limite: { tipo: "ebitda", valor: 3.5 },
       metr: { q_roic: 1.5, q_margem: 1, q_caixa: 1, q_estab: 1, p_ey: 1.5, p_ev: 1, p_fcf: 1, p_dy: 0.5, p_by: 0.5, s_div: 2, f_mom: 1.5, f_rec: 0.5, f_marg: 1, f_gs: 1, f_desal: 1, f_cagr: 0.5 },
       valor: ["Vale a capacidade de transformar ciclos de investimento em pedidos com margem. Exportação e câmbio pesam; o retorno sobre o capital mostra se a empresa cria valor ou só acompanha o ciclo.",
@@ -361,8 +354,7 @@
       nota: ["Pesos equilibrados, com qualidade em 30%; trava de dívida acima de 3,5 vezes o EBITDA.",
         "Balanced weights, with quality at 30%; debt cap above 3.5 times EBITDA."] },
 
-    { id: "transporte", nome: ["Transporte, logística e concessões", "Transport, logistics and concessions"], curto: ["Transporte", "Transport"],
-      segs: ["Exploração de Rodovias", "Aluguel de carros", "Transporte Rodoviário", "Transporte Aéreo", "Transporte Ferroviário", "Transporte Hidroviário", "Serviços de Apoio e Armazenagem", "Serviços Transporte e Logística"],
+    { id: "transporte",
       pesos: { q: 20, p: 25, s: 35, f: 20 }, limite: { tipo: "ebitda", valor: 4.5 },
       metr: { q_roic: 1.5, q_margem: 1, q_estab: 1, q_caixa: 0.5, p_ev: 2, p_ey: 1, p_fcf: 0.5, p_dy: 0.5, p_by: 0.5, s_div: 2.5, s_dpl: 1, f_desal: 1.5, f_mom: 1, f_rec: 0.5, f_marg: 0.5, f_gs: 0.5 },
       valor: ["Negócios intensivos em capital e financiados com dívida: o valor depende de investir com retorno acima do custo da dívida e de manter o balanço de pé quando os juros sobem.",
@@ -381,8 +373,7 @@
       nota: ["Solidez é o pilar mais pesado (35%); preço pelo EV/EBITDA; trava de dívida acima de 4,5 vezes o EBITDA.",
         "Strength is the heaviest pillar (35%); price by EV/EBITDA; debt cap above 4.5 times EBITDA."] },
 
-    { id: "saude", nome: ["Saúde", "Healthcare"], curto: ["Saúde", "Healthcare"],
-      segs: ["Serv.Méd.Hospit..Análises e Diagnósticos", "Serv. Méd. Hospit., Análises e Diagnósticos", "Medicamentos e Outros Produtos", "Equipamentos", "Serviços médicos", "Farmacêutico e Higiene"],
+    { id: "saude",
       pesos: { q: 30, p: 25, s: 20, f: 25 }, limite: { tipo: "ebitda", valor: 3.5 },
       metr: { q_roic: 1.5, q_margem: 1, q_caixa: 1, q_estab: 1, p_ey: 1.5, p_ev: 1, p_fcf: 1, p_dy: 0.5, s_div: 2, f_mom: 1.5, f_rec: 1, f_marg: 1, f_cagr: 1, f_gs: 0.5, f_desal: 0.5 },
       valor: ["Demanda estrutural, com o envelhecimento da população, e pressão constante de custos. Hospitais e laboratórios dependem das operadoras de planos; operadoras, da sinistralidade; farmácias, de abrir lojas com retorno; farmacêuticas, do portfólio e de preços regulados.",
@@ -401,8 +392,7 @@
       nota: ["Qualidade pesa 30% e futuro 25%; trava de dívida acima de 3,5 vezes o EBITDA.",
         "Quality weighs 30% and outlook 25%; debt cap above 3.5 times EBITDA."] },
 
-    { id: "educacao", nome: ["Educação", "Education"], curto: ["Educação", "Education"],
-      segs: ["Serviços Educacionais", "Educação"],
+    { id: "educacao",
       pesos: { q: 25, p: 25, s: 25, f: 25 }, limite: { tipo: "ebitda", valor: 3.5 },
       metr: { q_roic: 1.5, q_caixa: 1.5, q_margem: 1, q_estab: 1, p_ey: 1.5, p_ev: 1, p_fcf: 1, p_dy: 0.5, s_div: 2, f_mom: 1.5, f_rec: 1, f_marg: 1, f_gs: 0.5, f_desal: 1, f_cagr: 0.5 },
       valor: ["Mensalidade recorrente, mas com evasão e inadimplência; o ensino a distância derrubou o ticket médio. Caixa importa mais que lucro: provisão para devedores e prazos de recebimento distorcem o resultado.",
@@ -421,8 +411,7 @@
       nota: ["Pesos iguais nos quatro pilares; conversão de caixa pesa mais dentro da qualidade.",
         "Equal weights across the four pillars; cash conversion weighs more within quality."] },
 
-    { id: "tecnologia", nome: ["Tecnologia", "Technology"], curto: ["Tecnologia", "Technology"],
-      segs: ["Programas e Serviços", "Computadores e Equipamentos", "Comunicação e Informática"],
+    { id: "tecnologia",
       pesos: { q: 30, p: 20, s: 15, f: 35 }, limite: { tipo: "ebitda", valor: 3 },
       metr: { q_roic: 1, q_margem: 1.5, q_caixa: 1, q_estab: 1, p_ey: 1, p_ev: 1, p_fcf: 1.5, p_dy: 0.5, p_by: 0, s_div: 1, f_mom: 1.5, f_rec: 1.5, f_cagr: 1.5, f_marg: 1, f_gs: 0.5, f_desal: 0.5 },
       valor: ["Crescimento com margem: receita recorrente, retenção de clientes e escala. Boa parte do preço depende do crescimento futuro; se ele não vem, o múltiplo encolhe.",
@@ -441,8 +430,7 @@
       nota: ["O pilar futuro pesa 35%; preço pesa menos (20%), porque múltiplos altos são esperados quando o crescimento é real.",
         "Outlook weighs 35%; price weighs less (20%), since high multiples are expected when growth is real."] },
 
-    { id: "telecom", nome: ["Telecomunicações", "Telecommunications"], curto: ["Telecom", "Telecom"],
-      segs: ["Telecomunicações"],
+    { id: "telecom",
       pesos: { q: 25, p: 30, s: 25, f: 20 }, limite: { tipo: "ebitda", valor: 4 },
       metr: { q_roic: 1.5, q_margem: 1, q_estab: 1.5, q_caixa: 1, p_ey: 1, p_ev: 1.5, p_fcf: 1.5, p_dy: 1.5, p_by: 0.5, s_div: 2, s_dpl: 0.5, f_desal: 1, f_mom: 1, f_rec: 0.5, f_marg: 0.5, f_gs: 0.5 },
       valor: ["Grandes bases de assinantes, receita estável e investimento alto e contínuo (fibra, 5G). O valor está no caixa livre depois do investimento e em quanto dele vira dividendo.",
@@ -460,8 +448,7 @@
       nota: ["Preço (30%) por caixa livre, dividendos e EV/EBITDA; trava de dívida acima de 4 vezes o EBITDA.",
         "Price (30%) by free cash flow, dividends and EV/EBITDA; debt cap above 4 times EBITDA."] },
 
-    { id: "outros", nome: ["Holdings e outros", "Holdings and others"], curto: ["Outros", "Other"],
-      segs: ["Holdings Diversificadas"],
+    { id: "outros",
       pesos: { q: 25, p: 25, s: 25, f: 25 }, limite: { tipo: "ebitda", valor: 3.5 }, metr: {},
       valor: ["Holdings valem a soma das participações menos o custo da estrutura; costumam negociar com desconto, que diminui quando a holding distribui caixa ou simplifica a estrutura.",
         "Holding companies are worth the sum of their stakes minus the cost of the structure; they usually trade at a discount that narrows when they distribute cash or simplify."],
@@ -473,21 +460,13 @@
       futuro: [["Distribuições das controladas e movimentos no portfólio.", "Dividends from subsidiaries and portfolio moves."]],
       nota: ["Pesos iguais nos quatro pilares.", "Equal weights across the four pillars."] },
   ];
-  var PERFIL = {};
-  PERFIS.forEach(function (p) { PERFIL[p.id] = p; });
-
-  function normaliza(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
-  var POR_SEGMENTO = {};
-  PERFIS.forEach(function (p) { p.segs.forEach(function (s) { POR_SEGMENTO[normaliza(s)] = p; }); });
-  // holdings cujo negócio principal tem perfil claro
-  var POR_RAIZ = { ITSA: "financeiro", SIMH: "transporte" };
-
-  function segmentoDe(e) { return e.setor_b3 ? e.setor_b3.pt : e.setor.replace(/^Emp\. Adm\. Part\. ?- ?/, ""); }
-  function perfilDe(e) {
-    var raiz = POR_RAIZ[(e.ticker || "").slice(0, 4)];
-    if (raiz) return PERFIL[raiz];
-    return POR_SEGMENTO[normaliza(segmentoDe(e))] || PERFIL.outros;
-  }
+  var GRUPOS = window.RealTermsSetores, PERFIL = {};
+  PERFIS.forEach(function (p) {
+    var g = GRUPOS.POR_ID[p.id];
+    p.nome = g.nome; p.curto = g.curto; p.segs = g.segs;
+    PERFIL[p.id] = p;
+  });
+  function perfilDe(e) { return PERFIL[GRUPOS.grupoDe(e).id]; }
   function pesoMetrica(p, m) { return p.metr[m.id] != null ? p.metr[m.id] : m.peso; }
   function aplica(m, e) { return !(m.nfin && e.financeiro) && !(m.fin && !e.financeiro); }
 
@@ -623,7 +602,7 @@
 
   // ---------------------------------------------------------------- tela
 
-  var ui = { perfil: "", ordem: "nota", aberto: null };
+  var ui = { ordem: "nota", aberto: null };
 
   function render(app) {
     var X = window.RealTerms, L = X.L, esc = X.esc, nf = X.nf;
@@ -641,7 +620,6 @@
     // deep link: #/ranking/PETR4 abre a explicação da empresa
     var m = location.hash.match(/^#\/ranking\/([A-Za-z0-9]+)/);
     if (m && base.porTicker[m[1].toUpperCase()]) ui.aberto = base.porTicker[m[1].toUpperCase()].e.ticker;
-    if (ativo) ui.perfil = "";
 
     // ------------------------------------------------------------ formatos
     function mostra(mt, x, e) {
@@ -797,7 +775,7 @@
 
     // ------------------------------------------------------------ tabela
     function linhas() {
-      var lista = base.lista.filter(function (r) { return visiveis.has(r.e) && (!ui.perfil || r.perfil.id === ui.perfil); });
+      var lista = base.lista.filter(function (r) { return visiveis.has(r.e); });
       var chave = ui.ordem;
       if (chave !== "nota") {
         lista = lista.slice().sort(function (a, b) {
@@ -849,13 +827,6 @@
         return '<li><a href="#" data-ir="' + c[0] + '"><span class="n">' + num(k) + '</span><span class="r">' + esc(c[1]) + "</span></a></li>";
       }).join("") + "</ol></nav>";
 
-    var contagemPerfil = {};
-    base.lista.forEach(function (r) { if (visiveis.has(r.e)) contagemPerfil[r.perfil.id] = (contagemPerfil[r.perfil.id] || 0) + 1; });
-    var nVis = base.lista.filter(function (r) { return visiveis.has(r.e); }).length;
-    var opcoesPerfil = '<option value="">' + esc(L("Todos os perfis", "All sector profiles")) + " (" + nVis + ")</option>" +
-      PERFIS.filter(function (p) { return contagemPerfil[p.id]; }).map(function (p) {
-        return '<option value="' + p.id + '"' + (ui.perfil === p.id ? " selected" : "") + ">" + esc(T(p.curto)) + " (" + contagemPerfil[p.id] + ")</option>";
-      }).join("");
     var opcoesOrdem = [["nota", L("Nota", "Score")]].concat(PILARES.map(function (pl) { return [pl.id, T(pl.nome)]; })).map(function (o) {
       return '<option value="' + o[0] + '"' + (ui.ordem === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>";
     }).join("");
@@ -875,7 +846,6 @@
         "Métrica quantitativa calculada por regras públicas a partir de dados históricos e do preço de hoje. Não é recomendação de compra ou venda, nem relatório de análise.",
         "A quantitative metric computed with public rules from historical data and today's price. It is not a buy or sell recommendation, nor an equity research report.")) + "</p>" +
       '<div class="rk-controles">' +
-      (ativo ? "" : '<label><span>' + esc(L("Perfil setorial", "Sector profile")) + '</span><select id="rk-perfil">' + opcoesPerfil + "</select></label>") +
       '<label><span>' + esc(L("Ordenar por", "Sort by")) + '</span><select id="rk-ordem">' + opcoesOrdem + "</select></label>" +
       '<span class="contagem" id="rk-conta"></span></div>' +
       '<div class="tabela-wrap"><table class="rk-tabela"><thead><tr><th class="num">#</th><th class="esq">' + esc(L("Empresa", "Company")) + '</th><th class="esq rk-perfil-cel">' +
@@ -946,7 +916,6 @@
     var perfisComEmpresas = PERFIS.filter(function (p) { return (base.porPerfil[p.id] || []).length; });
     var destaque = {};
     if (ativo) X.visiveis().forEach(function (e) { destaque[perfilDe(e).id] = true; });
-    if (ui.perfil) destaque[ui.perfil] = true;
     var barra = function (v) { return '<span class="rk-peso"><i style="width:' + v * 1.6 + 'px"></i><b class="num">' + v + "%</b></span>"; };
     var limiteTxt = function (p) {
       return p.limite.tipo === "pl" ? L("dívida > patrimônio", "debt > equity") : nf(1).format(p.limite.valor) + L("x o EBITDA", "x EBITDA");
@@ -1020,8 +989,6 @@
       var tr = ev.target.closest("tr.rk-linha");
       if (tr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); abrir(tr.getAttribute("data-t")); }
     });
-    var selPerfil = app.querySelector("#rk-perfil");
-    if (selPerfil) selPerfil.addEventListener("change", function (ev) { ui.perfil = ev.target.value; ui.aberto = null; history.replaceState(null, "", "#/ranking"); desenharTabela(); });
     app.querySelector("#rk-ordem").addEventListener("change", function (ev) { ui.ordem = ev.target.value; desenharTabela(); });
     // empresas listadas nos cartões de setor abrem a explicação na tabela
     app.querySelector(".rk-perfis").addEventListener("click", function (ev) {
@@ -1029,7 +996,11 @@
       if (!a) return;
       ev.preventDefault();
       var r = base.porTicker[a.getAttribute("data-abrir")];
-      if (ui.perfil && r && r.perfil.id !== ui.perfil) { ui.perfil = ""; if (selPerfil) selPerfil.value = ""; }
+      if (r && !visiveis.has(r.e)) {  // de outro setor que o do filtro: limpa o filtro e abre pelo endereço
+        history.replaceState(null, "", "#/ranking/" + r.e.ticker);
+        X.definirSetor("");
+        return;
+      }
       ui.aberto = null;
       abrir(a.getAttribute("data-abrir"), true);
     });

@@ -86,7 +86,7 @@
       '<section class="teia-cab">' +
       '<span class="olho"><span class="capitulo">VS</span>' + esc(L("Comparar empresas", "Compare companies")) + "</span>" +
       (ativo
-        ? "<h1>" + esc(ativo.nome + ": " + (ativo.n === 1 ? L("uma empresa", "one company") : L("as " + ativo.n + " empresas lado a lado", "all " + ativo.n + " companies side by side"))) + "</h1>" +
+        ? "<h1>" + esc(ativo.curto + ": " + (ativo.n === 1 ? L("uma empresa", "one company") : L("as " + ativo.n + " empresas lado a lado", "all " + ativo.n + " companies side by side"))) + "</h1>" +
           '<p class="mudo">' + esc(L(
             "Com o filtro de setor, entram todas as empresas do setor. O placar tem uma linha por empresa; percentis e faixas continuam medidos contra todas as ações líquidas, e a mediana do setor aparece ao lado da do mercado.",
             "With the sector filter on, every company in the sector is included. The scorecard has one row per company; percentiles and bands are still measured against all liquid stocks, and the sector median sits next to the market median.")) + "</p></section>" +

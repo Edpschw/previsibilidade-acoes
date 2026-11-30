@@ -284,7 +284,7 @@
       '<div class="seg g-periodo" role="group" aria-label="' + esc(X.t("periodo")) + '">' + periodos.map(function (p) {
         return '<button type="button" data-periodo="' + p[0] + '" aria-pressed="' + (X.estado.periodo === p[0]) + '">' + p[1] + "</button>";
       }).join("") + "</div></div>" +
-      (ativo ? '<p class="aviso-setor">' + esc(L("Setor " + ativo.nome + ": a busca mostra só empresas dele. ", "Sector " + ativo.nome + ": the search lists only its companies. ")) +
+      (ativo ? '<p class="aviso-setor">' + esc(L("Setor " + ativo.curto + ": a busca mostra só empresas dele. ", "Sector " + ativo.curto + ": the search lists only its companies. ")) +
         '<button type="button" class="filtro-setor-limpar" id="g-limpar">' + esc(L("Ver todas as empresas", "See all companies")) + "</button></p>" : "") +
       '<div class="g-inds" id="g-inds"></div></section>' +
       '<div class="g-graficos" id="g-graficos"></div>' +

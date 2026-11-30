@@ -287,17 +287,20 @@
   }
 
   // ---------------------------------------------------------------- filtro global de setor
-  // Escolhido na barra sob o cabeçalho, vale para todas as abas e fica gravado no navegador.
-  // A chave é o nome em português, que não muda com o idioma; a tela mostra o nome no idioma atual.
+  // Escolhido na barra sob o cabeçalho, vale para todas as abas e fica gravado no navegador. Mostra os
+  // grupos de setores.js (os perfis setoriais do Ranking), não os 59 segmentos da B3: a chave é o id do
+  // grupo, que não muda com o idioma; a tela mostra o nome no idioma atual.
 
-  function setorChave(e) { return e.setor_b3 ? e.setor_b3.pt : e.setor.replace(/^Emp\. Adm\. Part\. ?- ?/, ""); }
+  var GRUPOS = window.RealTermsSetores;
+  function setorChave(e) { return GRUPOS.grupoDe(e).id; }
+  function nomeGrupo(g, curto) { var par = curto ? g.curto : g.nome; return estado.lingua === "en" ? par[1] : par[0]; }
 
   function setores() {
     var por = {};
     EMPRESAS.forEach(function (e) {
-      var k = setorChave(e);
-      if (!por[k]) por[k] = { chave: k, nome: setor(e), n: 0 };
-      por[k].n++;
+      var g = GRUPOS.grupoDe(e);
+      if (!por[g.id]) por[g.id] = { chave: g.id, nome: nomeGrupo(g), n: 0 };
+      por[g.id].n++;
     });
     return Object.keys(por).map(function (k) { return por[k]; })
       .sort(function (a, b) { return a.nome.localeCompare(b.nome, locale()); });
@@ -308,11 +311,12 @@
     return estado.setor ? EMPRESAS.filter(function (e) { return setorChave(e) === estado.setor; }) : EMPRESAS;
   }
 
-  /** setor escolhido, como {chave, nome no idioma da tela, n}; null sem filtro */
+  /** grupo escolhido, como {chave, nome e nome curto no idioma da tela, n}; null sem filtro */
   function setorAtivo() {
-    if (!estado.setor) return null;
+    var g = estado.setor && GRUPOS.POR_ID[estado.setor];
+    if (!g) return null;
     var lista = visiveis();
-    return lista.length ? { chave: estado.setor, nome: setor(lista[0]), n: lista.length } : null;
+    return lista.length ? { chave: g.id, nome: nomeGrupo(g), curto: nomeGrupo(g, true), n: lista.length } : null;
   }
 
   function definirSetor(chave) {
@@ -1179,6 +1183,12 @@
       });
     });
     var guardado = ler("setor");
+    if (guardado && !GRUPOS.POR_ID[guardado]) {
+      // escolha gravada antes dos grupos: o nome de um segmento da B3 vira o grupo dele
+      var antigo = EMPRESAS.filter(function (e) { return GRUPOS.segmentoDe(e) === guardado; })[0];
+      guardado = antigo ? setorChave(antigo) : "";
+      gravar("setor", guardado);
+    }
     if (guardado && EMPRESAS.some(function (e) { return setorChave(e) === guardado; })) estado.setor = guardado;
     $("#setor-global").addEventListener("change", function (ev) { definirSetor(ev.target.value); });
     $("#setor-limpar").addEventListener("click", function () { definirSetor(""); });
@@ -1215,7 +1225,7 @@
     D: D, EMPRESAS: EMPRESAS, POR_TICKER: POR_TICKER, estado: estado,
     t: t, tf: tf, L: L, mapa: mapa, locale: locale,
     dinheiro: dinheiro, porAcao: porAcao, pct: pct, vezes: vezes, nf: nf, data: data, esc: esc,
-    nomeCurto: nomeCurto, setor: setor, setorChave: setorChave, visiveis: visiveis, setorAtivo: setorAtivo, definirSetor: definirSetor, score: score, nivelScore: nivelScore, indicadores: indicadores,
+    nomeCurto: nomeCurto, setor: setor, setorChave: setorChave, grupoSetor: GRUPOS.grupoDe, visiveis: visiveis, setorAtivo: setorAtivo, definirSetor: definirSetor, score: score, nivelScore: nivelScore, indicadores: indicadores,
     linhas: linhas, observarSecoes: observarSecoes, componentes: componentes,
     // séries para o curso da página inicial (inicio.js)
     serie: serie, porAcaoAnual: porAcaoAnual, qtd: qtd, multiplos: multiplos, precosAno: precosAno, cotacaoDe: cotacaoDe,

@@ -428,6 +428,7 @@ Abaixo, a análise de cada perfil. "O que analisar" inclui pontos que os dados p
 - **Regra geral:** cada empresa recebe o perfil do seu segmento na classificação da B3. Sem classificação da B3, vale a da CVM.
 - **Exceções:** duas holdings seguem o negócio principal, ITSA4 em financeiro e SIMH3 em transporte.
 - **Segmentos novos:** caem em "Holdings e outros", com pesos iguais, até ganharem um perfil.
+- **Onde fica:** a lista de segmentos de cada perfil está em `setores.js`, que também agrupa o filtro de setor do site: filtrar um setor mostra exatamente os pares com que o Ranking compara cada empresa.
 
 ## 5. O que a nota não faz
 
