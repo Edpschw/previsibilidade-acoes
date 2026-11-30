@@ -80,6 +80,13 @@
   }
   function traco(d, cls, s) { return '<path pathLength="1" d="' + d + '" class="d ' + (cls || "") + '"' + atraso(s || 0) + "/>"; }
   function caixa(x, y, w, h, cls, s) { return '<rect pathLength="1" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" class="d ' + (cls || "") + '"' + atraso(s || 0) + "/>"; }
+  /** ponta de seta em p, apontando na direção dir ([dx, dy]) */
+  function seta(p, dir, cls, s) {
+    var n = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1]), u = [dir[0] / n, dir[1] / n];
+    var f = function (x, y) { return x.toFixed(1) + " " + y.toFixed(1); };
+    var bx = p[0] - 9 * u[0], by = p[1] - 9 * u[1];
+    return traco("M" + f(bx - 5 * u[1], by + 5 * u[0]) + " L" + f(p[0], p[1]) + " L" + f(bx + 5 * u[1], by - 5 * u[0]), "linha " + (cls || ""), s);
+  }
   function barraH(x, y, w, h, cls, s) {
     return '<rect x="' + x + '" y="' + y + '" width="' + Math.max(1, w) + '" height="' + h + '" rx="2" class="b ' + (cls || "") + '"' + atraso(s || 0) + "/>";
   }
@@ -164,13 +171,24 @@
           ", worth " + b(din(hojeMoeda(vm))) + " together. The lessons' example is " + b(c.nm) + "; switch it any time.");
       },
       visual: function () {
-        var corpo = "";
-        [[40, 170, L("Básico", "Basics")], [160, 120, L("Ler a empresa", "Reading")], [280, 66, L("Avançado", "Advanced")]].forEach(function (d, j) {
-          corpo += caixa(d[0], d[1], 100, 220 - d[1], j === 2 ? "ac" : "", 0.1 + j * 0.3) +
-            txt(d[0] + 50, d[1] - 10, d[2], "rot" + (j === 2 ? " ac" : ""), "middle") +
-            txt(d[0] + 12, d[1] + 24, "0" + (j + 1), "num");
+        // três degraus (os níveis) com as aulas de cada um; a trajetória passa acima deles, com folga: no
+        // ponto em que cruza a borda do degrau seguinte, fica 11 px ou mais acima do topo. Nomes sob o eixo.
+        var niveis = [[164, L("Básico", "Basics"), "01–05"], [118, L("Ler a empresa", "Reading"), "06–12"], [68, L("Avançado", "Advanced"), "13–18"]];
+        var corpo = traco("M24 214 H396", "eixo", 0), pts = [];
+        niveis.forEach(function (n, j) {
+          var cx = 90 + j * 120, x0 = cx - 40, ac = j === 2 ? "ac" : "";
+          corpo += '<rect x="' + x0 + '" y="' + n[0] + '" width="80" height="' + (214 - n[0]) + '" class="fundo ' + ac + '"' + atraso(0.3 + j * 0.3) + "/>" +
+            caixa(x0, n[0], 80, 214 - n[0], ac, 0.1 + j * 0.3) +
+            txt(x0 + 10, n[0] + 18, n[2], "num " + ac) +
+            txt(cx, 234, n[1], "rot " + ac, "middle");
+          pts.push([cx, n[0] - 28]);
         });
-        corpo += traco("M20 220 H400", "eixo", 0) + traco("M90 150 L210 100 L330 46", "linha ac", 1.0);
+        var fim = [pts[2][0] + 42, pts[2][1] - 17.5];  // segue a direção do último trecho (120 × −50) além do degrau
+        corpo += traco("M" + pts.concat([fim]).map(function (p) { return p[0] + " " + p[1]; }).join(" L"), "linha ac", 1.0) +
+          seta(fim, [120, -50], "ac", 1.9);
+        pts.forEach(function (p, j) {
+          corpo += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" class="no ' + (j === 2 ? "ac" : "") + '"' + atraso(1.0 + j * 0.3) + "/>";
+        });
         return figura(corpo, L("Três níveis do curso", "Three course levels"));
       },
       link: function () { return ["#/curso/1", L("Começar pela aula 1", "Start with lesson 1")]; },
@@ -221,12 +239,14 @@
       },
       visual: function (c) {
         var corpo = "", lado = 15, gap = 4, cols = 18, lin = 10, x0 = (420 - cols * (lado + gap)) / 2, y0 = 18;
+        // a ação destacada fica na última fileira: a linha até o rótulo sai da borda da grade sem passar por cima de outra
+        var col = 11, cx = x0 + col * (lado + gap) + lado / 2, base = y0 + (lin - 1) * (lado + gap) + lado;
         for (var r = 0; r < lin; r++) for (var k = 0; k < cols; k++) {
-          var um = r === 4 && k === 11;
+          var um = r === lin - 1 && k === col;
           corpo += '<rect x="' + (x0 + k * (lado + gap)) + '" y="' + (y0 + r * (lado + gap)) + '" width="' + lado + '" height="' + lado + '" rx="2" class="q' + (um ? " ac" : "") + '"' + atraso(0.02 * (r + k)) + "/>";
         }
-        corpo += traco("M" + (x0 + 11 * (lado + gap) + lado / 2) + " " + (y0 + 4 * (lado + gap) + lado) + " V232", "linha ac", 0.9) +
-          txt(x0 + 11 * (lado + gap) + lado / 2, 250, L("1 ação = 1 fatia de " + X.qtd(c.circ), "1 share = 1 slice of " + X.qtd(c.circ)), "rot ac", "middle");
+        corpo += traco("M" + cx + " " + base + " V232", "linha ac", 0.9) +
+          txt(cx, 250, L("1 ação = 1 fatia de " + X.qtd(c.circ), "1 share = 1 slice of " + X.qtd(c.circ)), "rot ac", "middle");
         return figura(corpo, L("A empresa dividida em ações", "The company split into shares"));
       },
       link: function () { return ["#/acoes", L("Ver todas as empresas", "See every company")]; },

@@ -823,6 +823,8 @@ body[data-pagina="inicio"] #app { max-width: none; padding: 0; min-height: 0; }
 .c-vis .pt { fill: rgba(106,168,255,.55); opacity: 0; animation: c-surge .4s ease forwards; animation-delay: var(--atraso, 0s); }
 .c-vis .no { fill: var(--c-bg); stroke: var(--c-texto); stroke-width: 2; opacity: 0; animation: c-surge .4s ease forwards; animation-delay: var(--atraso, 0s); }
 .c-vis .no.ac { stroke: var(--c-ac); fill: var(--c-ac); }
+.c-vis .fundo { fill: rgba(150,180,200,.07); opacity: 0; animation: c-surge .6s ease forwards; animation-delay: var(--atraso, 0s); }
+.c-vis .fundo.ac { fill: var(--c-ac); fill-opacity: .1; }
 .c-vis .ponto { opacity: 0; animation: c-surge .4s ease forwards; animation-delay: var(--atraso, 0s); fill: var(--c-texto); }
 .c-vis .ponto.ac { fill: var(--c-ac); } .c-vis .ponto.c1 { fill: var(--c-c1); } .c-vis .ponto.amb { fill: var(--c-amb); }
 .c-vis .leg { opacity: 0; animation: c-surge .5s ease forwards; animation-delay: var(--atraso, 0s); }
@@ -900,7 +902,7 @@ body[data-pagina="inicio"] #app { max-width: none; padding: 0; min-height: 0; }
   .c-lead { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .c-vis .d, .c-vis .b, .c-vis .bv, .c-vis .q, .c-vis .pt, .c-vis .no, .c-vis .ponto, .c-vis .leg, .c-slide .c-texto > *, .c-slide .c-lado > *, .c-menu { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
+  .c-vis .d, .c-vis .b, .c-vis .bv, .c-vis .q, .c-vis .pt, .c-vis .no, .c-vis .fundo, .c-vis .ponto, .c-vis .leg, .c-slide .c-texto > *, .c-slide .c-lado > *, .c-menu { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
 }
 
 /* aba Qualidade (qualidade.js) ------------------------------------- */
