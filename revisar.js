@@ -350,7 +350,10 @@
               "Value restated in the next year's filing, used by the database. In this year's filing, code " + c.c + " was another account: " + outra[1] + " = " + bruto(outra[0], u)) :
               L("Valor reapresentado na DFP seguinte: a DFP deste ano não trouxe a linha", "Value restated in the next year's filing: this year's filing did not include the line"));
           }
-          return '<td class="num' + (s ? " rv-usada" : "") + (reap.indexOf(k) >= 0 && !d.reap[k] ? " rv-reap" : "") + '"' + (dica.length ? ' title="' + esc(dica.join("\n")) + '"' : "") + ">" + bruto(c.v[k], u) + "</td>";
+          var conf = c.x && c.x[k];
+          if (conf) dica.push(L("O arquivo da CVM traz " + conf.length + " valores diferentes para esta linha neste ano: ", "The CVM file has " + conf.length + " different values for this line this year: ") +
+            conf.map(function (x) { return bruto(x, u); }).join(" · ") + L(". A base fica com o último.", ". The database keeps the last one."));
+          return '<td class="num' + (s ? " rv-usada" : "") + (reap.indexOf(k) >= 0 && !d.reap[k] ? " rv-reap" : "") + (conf ? " rv-conflito" : "") + '"' + (dica.length ? ' title="' + esc(dica.join("\n")) + '"' : "") + ">" + bruto(c.v[k], u) + "</td>";
         }).join("") + '<td class="rv-col-m">' + botaoMarcar(e.ticker, chave, T(DEMOS.filter(function (x) { return x[0] === ui.demo; })[0][1]) + " " + c.c + " · " + c.d) + "</td></tr>";
     }).join("");
     return '<div class="tabela-wrap rv-tab"><table class="tabela-dem rv-tabela rv-brutos">' + cab + "<tbody>" + corpo + "</tbody></table></div>";
@@ -495,7 +498,8 @@
         return '<button type="button" data-demo="' + d[0] + '" aria-pressed="' + (ui.demo === d[0]) + '">' + esc(T(d[1])) + "</button>";
       }).join("") + "</div></div>" +
       '<p class="mudo rv-nota-tab">' + L("Linhas da DFP (formulário anual) até o segundo nível, mais o lucro por ação e os ajustes do caixa operacional, em R$ mil (LPA em R$ por ação). Em destaque, as células que alimentam uma série do site naquele ano; ≠ indica que a descrição da conta mudou em outro ano.",
-        "Lines of the annual filing (DFP) down to the second level, plus earnings per share and the operating cash flow adjustments, in R$ thousand (EPS in R$ per share). Highlighted: the cells that feed one of the site's series that year; ≠ means the account's description changed in another year.") + "</p>" +
+        "Lines of the annual filing (DFP) down to the second level, plus earnings per share and the operating cash flow adjustments, in R$ thousand (EPS in R$ per share). Highlighted: the cells that feed one of the site's series that year; ≠ means the account's description changed in another year.") +
+        L(" Sublinhada: veio da DFP do ano seguinte. Moldura tracejada: o arquivo da CVM traz mais de um valor para a linha naquele ano.", " Underlined: it came from the next year's filing. Dashed frame: the CVM file has more than one value for the line that year.") + "</p>" +
       '<div id="rv-brutos">' + (b ? tabelaBrutos(e, b) : '<p class="mudo">' + L("O arquivo com as demonstrações desta empresa ainda não foi gerado (scripts/processar.py).", "The file with this company's statements has not been generated yet (scripts/processar.py).") + "</p>") + "</div></section>" +
 
       '<section class="cartao bloco"><h3>' + L("Ações", "Shares") + "</h3>" + secaoAcoes(e, b) + "</section>" +

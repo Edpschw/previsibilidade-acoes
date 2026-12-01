@@ -713,30 +713,48 @@ def _bruta_interessa(c):
     return nivel(c) <= 2 or c.startswith("3.99") or (c.startswith("6.01.01.") and nivel(c) == 3)
 
 
-def capturar_bruta(cnpj, tipo, ano_ex, ultimo, l):
+def capturar_bruta(cnpj, tipo, ano_ex, ultimo, l, arquivo):
     """guarda a linha como entregue: a do próprio exercício (ÚLTIMO) e, à parte, a do mesmo ano
-    reapresentada na DFP seguinte (PENÚLTIMO), que a base usa quando falta a do próprio exercício"""
+    reapresentada na DFP seguinte (PENÚLTIMO), que a base usa quando falta a do próprio exercício. Vale a
+    última lida, como na base; quando o mesmo arquivo traz valores diferentes para a mesma linha (AMOB3 em
+    2023: dois "Resultado Bruto"), todos ficam guardados para a aba Revisar mostrar"""
     c = l["CD_CONTA"]
     if not _bruta_interessa(c):
         return
     demo = tipo.split("_")[0].lower()   # DRE_con → dre, DFC_MI_ind → dfc
     reg = BRUTOS.setdefault(cnpj, {}).setdefault(demo, {}).setdefault(ano_ex, {
-        "tipo": None, "esc": None, "v": {}, "d": {}, "usadas": {}, "pen": {}, "pen_d": {}, "pen_usadas": {}, "pen_tipo": None})
+        "tipo": None, "esc": None, "v": {}, "d": {}, "usadas": {}, "conf": {},
+        "pen": {}, "pen_d": {}, "pen_usadas": {}, "pen_tipo": None, "pen_arq": {}, "pen_conf": {}})
     # LPA em R$ por ação, sem escala; o resto em R$ mil, como na base
     v = float(l["VL_CONTA"] or 0) if c.startswith("3.99") else num(l)
     if ultimo:
         reg["tipo"], reg["esc"] = reg["tipo"] or tipo, reg["esc"] or l["ESCALA_MOEDA"].upper()
+        if c in reg["v"] and reg["v"][c] != v:
+            reg["conf"].setdefault(c, [reg["v"][c]]).append(v)
         reg["v"][c], reg["d"][c] = v, l["DS_CONTA"].strip()
     else:
         reg["pen_tipo"] = reg["pen_tipo"] or tipo
-        reg["pen"][c], reg["pen_d"][c] = v, l["DS_CONTA"].strip()
+        if c in reg["pen"] and reg["pen_arq"].get(c) == arquivo and reg["pen"][c] != v:
+            reg["pen_conf"].setdefault(c, [reg["pen"][c]]).append(v)
+        elif reg["pen_arq"].get(c) != arquivo:
+            reg["pen_conf"].pop(c, None)
+        reg["pen"][c], reg["pen_d"][c], reg["pen_arq"][c] = v, l["DS_CONTA"].strip(), arquivo
 
 
 def marcar_bruta(cnpj, demo, ano_ex, ultimo, codigo, chave):
     """a linha alimentou a série naquele ano (chamado só quando a base grava o valor)"""
     reg = BRUTOS.get(cnpj, {}).get(demo, {}).get(ano_ex)
-    if reg is not None:
-        reg["usadas" if ultimo else "pen_usadas"][codigo] = chave
+    if reg is None:
+        return
+    if ultimo:
+        reg["usadas"][codigo] = chave
+        # a linha do próprio exercício toma o lugar da reapresentada que tinha entrado antes (na Cosan de 2013,
+        # o documento de dezembro traz o exercício terminado em março como "ano anterior", no mesmo ano)
+        for c, k in list(reg["pen_usadas"].items()):
+            if k == chave:
+                del reg["pen_usadas"][c]
+    else:
+        reg["pen_usadas"][codigo] = chave
 
 
 def _ordem_conta(c):
@@ -764,7 +782,8 @@ def brutos_da_empresa(cnpj, anos):
     entre anos (6.01.01.05 já foi depreciação e hoje é impairment na Petrobras): por isso série e descrição
     vão ano a ano. Da DFP seguinte entra a linha que a base usou (a WIZC3 não pôs o total 6.02 na DFP de 2021)
     e o ano inteiro quando falta a DFP própria; a: {posição do ano: [valor, descrição]} da DFP do próprio ano
-    quando ela tinha outra conta no mesmo código."""
+    quando ela tinha outra conta no mesmo código; x: {posição do ano: valores} quando o arquivo traz valores
+    diferentes para a mesma linha (a base fica com o último)."""
     out = {}
     for demo, por_ano in sorted(BRUTOS.get(cnpj, {}).items()):
         regs = [por_ano.get(a) for a in anos]
@@ -778,11 +797,11 @@ def brutos_da_empresa(cnpj, anos):
                 # a DFP do ano não trouxe a linha que a base procura (a Petrobras de 2012 abria o investimento
                 # por segmento; o imobilizado veio da DFP de 2013): fica a reapresentação, e a do ano na dica
                 outra = (r["v"][c], r["d"][c]) if c in r["v"] else None
-                return r["pen"][c], r["pen_d"][c], r["pen_usadas"][c], True, outra
+                return r["pen"][c], r["pen_d"][c], r["pen_usadas"][c], True, outra, r["pen_conf"].get(c)
             if c in r["v"]:
-                return r["v"][c], r["d"][c], r["usadas"].get(c, ""), False, None
+                return r["v"][c], r["d"][c], r["usadas"].get(c, ""), False, None, r["conf"].get(c)
             if c in r["pen"] and r["tipo"] is None:
-                return r["pen"][c], r["pen_d"][c], "", True, None
+                return r["pen"][c], r["pen_d"][c], "", True, None, r["pen_conf"].get(c)
             return None
 
         codigos = set()
@@ -809,6 +828,9 @@ def brutos_da_empresa(cnpj, anos):
             do_ano = {str(k): [_num_bruto(x[4][0], c), x[4][1]] for k, x in enumerate(cel) if x and x[4]}
             if do_ano:
                 linha["a"] = do_ano   # {posição do ano: [valor, descrição] na DFP do próprio ano}
+            conflitos = {str(k): [_num_bruto(y, c) for y in x[5]] for k, x in enumerate(cel) if x and x[5]}
+            if conflitos:
+                linha["x"] = conflitos   # {posição do ano: valores diferentes que o arquivo traz para a linha}
             contas.append(linha)
         out[demo] = {
             "tipo": [(r["tipo"] or r["pen_tipo"]) if r else None for r in regs],
@@ -854,17 +876,32 @@ def extrair_ano(zf, ano, cnpjs, base, itr=False):
         nome = nomes.get(tipo)
         if not nome:
             return
-        versoes = {}
+        versoes, ultima_ref = {}, {}
         cache = []
         for l in ler_csv_zip(zf, nome):
             if l["CNPJ_CIA"] not in cnpjs:
                 continue
             chave = (l["CNPJ_CIA"], l["DT_REFER"])  # o ITR tem um documento por trimestre
             versoes[chave] = max(int(l["VERSAO"] or 0), versoes.get(chave, 0))
+            ultima_ref[l["CNPJ_CIA"]] = max(l["DT_REFER"], ultima_ref.get(l["CNPJ_CIA"], ""))
             cache.append(l)
+        vistas = set()
         for l in cache:
             if int(l["VERSAO"] or 0) != versoes[(l["CNPJ_CIA"], l["DT_REFER"])]:
                 continue
+            # DFP: um documento por empresa no arquivo do ano. Quando vêm dois, fica o mais recente, o mesmo
+            # que já valia nas séries de uma linha: a Tenda entregou o 1º trimestre de 2023 como DFP, e a Cosan,
+            # ao mudar o exercício em 2013, o de abril a março e o de transição até dezembro. Antes, os dois
+            # entravam nas somas (capex, dividendos e a depreciação do EBITDA)
+            if not itr and l["DT_REFER"] != ultima_ref[l["CNPJ_CIA"]]:
+                continue
+            # a mesma linha repetida no arquivo da CVM conta uma vez (União Pet, AMOB3, BRST3 e SAUD3 em
+            # 2022–2023: a linha vinha duas ou três vezes e a soma saía em dobro ou em triplo)
+            ident = (l["CNPJ_CIA"], l["DT_REFER"], l["VERSAO"], l["ORDEM_EXERC"], l.get("DT_INI_EXERC"),
+                     l["DT_FIM_EXERC"], l["CD_CONTA"], l["DS_CONTA"], l["VL_CONTA"])
+            if ident in vistas:
+                continue
+            vistas.add(ident)
             ordem = l["ORDEM_EXERC"]
             if ordem not in ("ÚLTIMO", "PENÚLTIMO"):
                 continue
@@ -896,7 +933,7 @@ def extrair_ano(zf, ano, cnpjs, base, itr=False):
                     if tipo.endswith("_ind"):
                         gravar(cnpj, a, u, "_individual", 1)
                     if not itr:
-                        capturar_bruta(cnpj, tipo, a, u, l)
+                        capturar_bruta(cnpj, tipo, a, u, l, ano)
                         atual.update(linha=l, demo=tipo.split("_")[0].lower(), ano=a, ultimo=u)
                     yield l, a, u
         atual.update(linha=None, demo=None, ano=None, ultimo=None)
@@ -1014,8 +1051,16 @@ def extrair_ano(zf, ano, cnpjs, base, itr=False):
                 q("QT_ACAO_ORDIN_CAP_INTEGR"), q("QT_ACAO_PREF_CAP_INTEGR"),
                 q("QT_ACAO_ORDIN_TESOURO"), q("QT_ACAO_PREF_TESOURO"), "ITR" if itr else "DFP")
     if nome and not itr:
+        # a contagem do exercício: o documento mais recente da empresa no arquivo, na última versão entregue
+        # (a mesma escolha das demonstrações; antes valia a última linha lida)
+        ref, ver = {}, {}
         for l in ler_csv_zip(zf, nome):
-            if l["CNPJ_CIA"] in cnpjs:
+            if l["CNPJ_CIA"] in cnpjs and int(float(l["QT_ACAO_TOTAL_CAP_INTEGR"] or 0)) > 0:
+                ref[l["CNPJ_CIA"]] = max(l["DT_REFER"], ref.get(l["CNPJ_CIA"], ""))
+                ver[(l["CNPJ_CIA"], l["DT_REFER"])] = max(int(l.get("VERSAO") or 0), ver.get((l["CNPJ_CIA"], l["DT_REFER"]), 0))
+        for l in ler_csv_zip(zf, nome):
+            if l["CNPJ_CIA"] in ref and l["DT_REFER"] == ref[l["CNPJ_CIA"]] \
+                    and int(l.get("VERSAO") or 0) == ver[(l["CNPJ_CIA"], l["DT_REFER"])]:
                 total = int(float(l["QT_ACAO_TOTAL_CAP_INTEGR"] or 0))
                 tes = int(float(l["QT_ACAO_TOTAL_TESOURO"] or 0))
                 if total > 0:

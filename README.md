@@ -162,7 +162,7 @@ A auditoria tem três camadas:
 
 5. **Revisão à mão** (aba Revisar, `#/revisar`). Empresa por empresa, a base do site ao lado das linhas da DFP de onde ela vem; cada célula da base que não bate com a soma dessas linhas fica em amarelo. `test_dados.py` confere o mesmo nas séries de uma linha só (receita, lucros, ativo, patrimônio e fluxos de caixa): mais de 26 mil células batem.
 
-A comparação da base com as linhas da CVM achou dois problemas ainda abertos, ambos nas séries que somam linhas (capex, dividendos pagos e a depreciação que entra no EBITDA): o arquivo da CVM repete linhas idênticas de algumas empresas (AMOB3, AUAU3, BRST3 e SAUD3 em 2022–2023: o valor sai em dobro ou em triplo) e traz dois documentos de uma mesma empresa com datas de referência diferentes (Tenda em 2023, Cosan em 2013: os dois entram na soma). São 23 células; a aba Revisar as mostra em amarelo.
+A comparação da base com as linhas da CVM achou dois erros do processamento nas séries que somam linhas (capex, dividendos pagos e a depreciação que entra no EBITDA), já corrigidos com teste em `test_regras.py`: o arquivo da CVM repetia linhas idênticas de algumas empresas (AMOB3, AUAU3, BRST3 e SAUD3 em 2022–2023), e o valor saía em dobro ou em triplo; e trazia dois documentos de uma mesma empresa (Tenda em 2023, que entregou o 1º trimestre como DFP; Cosan em 2013, que mudou o exercício social), e os dois entravam na soma. Achou também valores diferentes para a mesma linha no mesmo arquivo (AMOB3, BRST3 e SAUD3): a base fica com o último, e a aba Revisar marca a célula com os valores na dica.
 
 O cruzamento do preço de fim de exercício com o histórico diário achou um erro do processamento: em 2020 e 2024 a base guardava o fechamento do pregão anterior ao último do ano, porque a B3 tinha respondido 404 ao arquivo diário do último pregão e a marca do 404 nunca mais deixava pedir de novo. No fim do ano a marca agora é ignorada (`baixar_dia(insistir=True)`), com teste em `test_regras.py`.
 
@@ -173,6 +173,8 @@ Problemas que a auditoria revelou e que o processamento já trata:
 | Empresa sem controladas só publica a demonstração individual | Sanepar, TIM (consolidado zerado) | consolidado quando existe e não está zerado; senão individual |
 | Código de negociação errado ou ausente no FCA | BTG ("000000"), CSN Mineração ("25585"), CSN ("4030"), Marfrig ("ADR"), B3 (sem linha) | tickers pela lista de emissores da B3, casada por código CVM; do FCA só entra código com raiz começando por letra e classe de ação (3 a 8 ou 11) |
 | B3 cadastra o CNPJ de uma filial | Tupy | casamento pelo código CVM |
+| Linha repetida no arquivo da DFP | União Pet, Automob, BRST3 e SAUD3 em 2022–2023 (capex, dividendos e depreciação em dobro ou triplo) | a linha idêntica conta uma vez |
+| Dois documentos da empresa no arquivo anual | Tenda 2023 (1º trimestre entregue como DFP), Cosan 2013 (troca do exercício social) | fica o documento mais recente, nas demonstrações e na contagem de ações |
 | Ações declaradas em escala errada | CSN Mineração 2025 (×10), Vivo 2020–21 (em milhares), IMC 2025 (×20) | continuidade do valor de mercado + LPA declarado + mediana da série |
 | Lucro da controladora preenchido com zero | CSN Mineração 2023–24 | usa o lucro consolidado |
 | Ações mudaram depois do balanço | Gafisa, Azul, Light, Toky | valor de mercado com a quantidade atual da B3 |

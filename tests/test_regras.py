@@ -27,6 +27,10 @@ def linha_dre(cnpj, conta, nome, valor, versao=1):
             f"{conta};{nome};{valor};S")
 
 
+def linha_dfp(cnpj, conta, nome, valor, ref="2025-12-31", ini="2025-01-01", fim="2025-12-31", ordem="ÚLTIMO", versao=1):
+    return f"{cnpj};{ref};{versao};EMPRESA;000001;DF;REAL;MIL;{ordem};{ini};{fim};{conta};{nome};{valor};S"
+
+
 def zip_dfp(arquivos):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
@@ -154,6 +158,39 @@ class Cadastro(unittest.TestCase):
             self.assertTrue(P.codigo_fca_valido(cod), cod)
         self.assertFalse(P.codigo_fca_valido("PETR"))     # sem classe
         self.assertFalse(P.codigo_fca_valido("PETR2"))    # direito de subscrição, não ação
+
+
+class ArquivoDaCvm(unittest.TestCase):
+    """leitura do arquivo anual da DFP: linha repetida e mais de um documento da empresa no mesmo arquivo"""
+
+    def setUp(self):
+        P.BRUTOS.clear()
+        self.addCleanup(P.BRUTOS.clear)
+
+    def test_linha_repetida_conta_uma_vez(self):
+        # União Pet (AUAU3), DFP de 2023: cada linha vinha três vezes, e capex e dividendos saíam em triplo
+        c = "53.153.938/0001-08"
+        dfc = [linha_dfp(c, "6.01", "Caixa Líquido Atividades Operacionais", 500),
+               linha_dfp(c, "6.02.04", "Aquisição de ativo imobilizado", -150),
+               linha_dfp(c, "6.02.06", "Aquisição de intangível", -50.7),
+               linha_dfp(c, "6.03.02", "Dividendos pagos", -11)] * 3
+        base = {}
+        P.extrair_ano(zip_dfp({"DFC_MI_con": dfc}), 2025, {c}, base)
+        self.assertAlmostEqual(base[c][2025]["capex"], 200.7)
+        self.assertEqual(base[c][2025]["dividendos_pagos"], 11)
+        self.assertEqual(base[c][2025]["fco"], 500)
+
+    def test_dois_documentos_no_arquivo_fica_o_mais_recente(self):
+        # Tenda, DFP de 2023: o 1º trimestre (31/03) entregue como DFP entrava na soma do capex do ano (31/12)
+        c = "71.476.527/0001-35"
+        dre = [linha_dfp(c, "3.01", "Receita de Venda de Bens e/ou Serviços", 651, ref="2025-03-31", fim="2025-03-31"),
+               linha_dfp(c, "3.01", "Receita de Venda de Bens e/ou Serviços", 2903)]
+        dfc = [linha_dfp(c, "6.02.01", "Aquisição de ativo imobilizado e intangível", -19.5, ref="2025-03-31", fim="2025-03-31"),
+               linha_dfp(c, "6.02.01", "Aquisição de ativo imobilizado e intangível", -30.7)]
+        base = {}
+        P.extrair_ano(zip_dfp({"DRE_con": dre, "DFC_MI_con": dfc}), 2025, {c}, base)
+        self.assertEqual(base[c][2025]["receita"], 2903)
+        self.assertAlmostEqual(base[c][2025]["capex"], 30.7)
 
 
 class DemonstracoesComoEntregues(unittest.TestCase):
