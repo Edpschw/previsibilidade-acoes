@@ -25,7 +25,7 @@
   "nome": "BRASILAGRO - CIA BRAS DE PROP AGRICOLAS",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.7% × pagos em 2025 (DFP) 9.0%"
+  "msg": "proventos 12m (B3) 1.8% × pagos em 2025 (DFP) 9.2%"
  },
  {
   "ticker": "AGRO3",
@@ -95,7 +95,7 @@
   "nome": "ANIMA HOLDING S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 2.6% × pagos em 2025 (DFP) 0.0%"
+  "msg": "proventos 12m (B3) 2.4% × pagos em 2025 (DFP) 0.0%"
  },
  {
   "ticker": "ARML3",
@@ -109,7 +109,7 @@
   "nome": "ARMAC LOCAÇÃO, LOGÍSTICA E SERVIÇOS S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 8.3% × pagos em 2025 (DFP) 1.7%"
+  "msg": "proventos 12m (B3) 7.9% × pagos em 2025 (DFP) 1.6%"
  },
  {
   "ticker": "ASAI3",
@@ -144,7 +144,7 @@
   "nome": "AXIA Energia S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 9.0%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 8.9%"
  },
  {
   "ticker": "AZEV3",
@@ -200,7 +200,7 @@
   "nome": "AZEVEDO E TRAVASSOS S.A.",
   "sev": "baixa",
   "regra": "preço mudou de escala",
-  "msg": "AZEV3: 0.25 no fim de 2025 → 16.25 hoje (evento societário ou movimento forte)"
+  "msg": "AZEV3: 0.25 no fim de 2025 → 14.16 hoje (evento societário ou movimento forte)"
  },
  {
   "ticker": "AZUL3",
@@ -305,14 +305,14 @@
   "nome": "Grupo Casas Bahia S.A. - Em Recuperação Judicial",
   "sev": "baixa",
   "regra": "preço mudou de escala",
-  "msg": "BHIA3: 3.15 no fim de 2025 → 0.72 hoje (evento societário ou movimento forte)"
+  "msg": "BHIA3: 3.15 no fim de 2025 → 0.71 hoje (evento societário ou movimento forte)"
  },
  {
   "ticker": "BMEB4",
   "nome": "BCO MERCANTIL DO BRASIL S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 6.2% × pagos em 2025 (DFP) 2.1%"
+  "msg": "proventos 12m (B3) 6.3% × pagos em 2025 (DFP) 2.1%"
  },
  {
   "ticker": "BMGB4",
@@ -375,7 +375,7 @@
   "nome": "BRBI BR Partners S.A",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 15.9%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 16.0%"
  },
  {
   "ticker": "BRKM5",
@@ -515,7 +515,7 @@
   "nome": "COSAN S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 17.7%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 17.2%"
  },
  {
   "ticker": "CSED3",
@@ -536,7 +536,7 @@
   "nome": "CIA SIDERURGICA NACIONAL",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 13.5%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 13.1%"
  },
  {
   "ticker": "CURY3",
@@ -592,7 +592,7 @@
   "nome": "DEXCO S.A.",
   "sev": "média",
   "regra": "P/L extremo",
-  "msg": "4162.0x"
+  "msg": "4185.0x"
  },
  {
   "ticker": "EGIE3",
@@ -620,7 +620,7 @@
   "nome": "ENERGISA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.9% × pagos em 2025 (DFP) 9.5%"
+  "msg": "proventos 12m (B3) 0.9% × pagos em 2025 (DFP) 9.4%"
  },
  {
   "ticker": "ENJU3",
@@ -655,21 +655,21 @@
   "nome": "ENJOEI S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 3.0% × pagos em 2025 (DFP) 0.0%"
+  "msg": "proventos 12m (B3) 3.1% × pagos em 2025 (DFP) 0.0%"
  },
  {
   "ticker": "ENJU3",
   "nome": "ENJOEI S.A.",
   "sev": "baixa",
   "regra": "preço mudou de escala",
-  "msg": "ENJU3: 1.07 no fim de 2025 → 6.65 hoje (evento societário ou movimento forte)"
+  "msg": "ENJU3: 1.07 no fim de 2025 → 6.60 hoje (evento societário ou movimento forte)"
  },
  {
   "ticker": "EQTL3",
   "nome": "EQUATORIAL S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.3% × pagos em 2025 (DFP) 11.1%"
+  "msg": "proventos 12m (B3) 0.3% × pagos em 2025 (DFP) 11.0%"
  },
  {
   "ticker": "EUCA4",
@@ -690,14 +690,14 @@
   "nome": "EVEN CONSTRUTORA E INCORPORADORA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 4.2% × pagos em 2025 (DFP) 21.0%"
+  "msg": "proventos 12m (B3) 4.2% × pagos em 2025 (DFP) 21.4%"
  },
  {
   "ticker": "EZTC3",
   "nome": "EZ TEC EMPREEND. E PARTICIPACOES S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 2.4% × pagos em 2025 (DFP) 11.1%"
+  "msg": "proventos 12m (B3) 2.4% × pagos em 2025 (DFP) 11.0%"
  },
  {
   "ticker": "FESA4",
@@ -802,7 +802,7 @@
   "nome": "GRENDENE S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 35.9% × pagos em 2025 (DFP) 5.8%"
+  "msg": "proventos 12m (B3) 35.3% × pagos em 2025 (DFP) 5.7%"
  },
  {
   "ticker": "HBOR3",
@@ -851,7 +851,7 @@
   "nome": "HBR Realty Empreendimentos Imobiliários S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 91.0% × pagos em 2025 (DFP) 0.6%"
+  "msg": "proventos 12m (B3) 81.5% × pagos em 2025 (DFP) 0.6%"
  },
  {
   "ticker": "HBSA3",
@@ -956,7 +956,7 @@
   "nome": "Jalles Machado S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.3% × pagos em 2025 (DFP) 2.9%"
+  "msg": "proventos 12m (B3) 0.3% × pagos em 2025 (DFP) 2.8%"
  },
  {
   "ticker": "JALL3",
@@ -977,7 +977,7 @@
   "nome": "JSL S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 27.2% × pagos em 2025 (DFP) 5.4%"
+  "msg": "proventos 12m (B3) 26.4% × pagos em 2025 (DFP) 5.2%"
  },
  {
   "ticker": "KEPL3",
@@ -991,7 +991,7 @@
   "nome": "KEPLER WEBER S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.9% × pagos em 2025 (DFP) 11.6%"
+  "msg": "proventos 12m (B3) 1.9% × pagos em 2025 (DFP) 11.3%"
  },
  {
   "ticker": "LEVE3",
@@ -1012,7 +1012,7 @@
   "nome": "Lojas Quero Quero S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 7.0%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 7.2%"
  },
  {
   "ticker": "LOGG3",
@@ -1033,7 +1033,7 @@
   "nome": "LWSA S/A",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 8.4% × pagos em 2025 (DFP) 1.5%"
+  "msg": "proventos 12m (B3) 8.5% × pagos em 2025 (DFP) 1.5%"
  },
  {
   "ticker": "MATD3",
@@ -1061,7 +1061,7 @@
   "nome": "MARFRIG GLOBAL FOODS S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 15.5%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 14.9%"
  },
  {
   "ticker": "MDNE3",
@@ -1075,7 +1075,7 @@
   "nome": "MOURA DUBEUX ENGENHARIA S/A",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 20.3% × pagos em 2025 (DFP) 4.7%"
+  "msg": "proventos 12m (B3) 20.5% × pagos em 2025 (DFP) 4.8%"
  },
  {
   "ticker": "MELK3",
@@ -1117,7 +1117,7 @@
   "nome": "MAGAZINE LUIZA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.8% × pagos em 2025 (DFP) 2.7%"
+  "msg": "proventos 12m (B3) 0.7% × pagos em 2025 (DFP) 2.4%"
  },
  {
   "ticker": "MLAS3",
@@ -1138,7 +1138,7 @@
   "nome": "GRUPO MULTILASER S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 2.3% × pagos em 2025 (DFP) 0.0%"
+  "msg": "proventos 12m (B3) 2.2% × pagos em 2025 (DFP) 0.0%"
  },
  {
   "ticker": "MOTV3",
@@ -1166,7 +1166,7 @@
   "nome": "MOVIDA PARTICIPACOES SA",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 9.9% × pagos em 2025 (DFP) 1.7%"
+  "msg": "proventos 12m (B3) 9.3% × pagos em 2025 (DFP) 1.6%"
  },
  {
   "ticker": "MTRE3",
@@ -1187,7 +1187,7 @@
   "nome": "IOCHPE MAXION S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 5.9%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 5.7%"
  },
  {
   "ticker": "NATU3",
@@ -1229,14 +1229,14 @@
   "nome": "ONCOCLÍNICAS DO BRASIL SERVIÇOS MÉDICOS S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 5.0%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 5.2%"
  },
  {
   "ticker": "ONCO3",
   "nome": "ONCOCLÍNICAS DO BRASIL SERVIÇOS MÉDICOS S.A.",
   "sev": "baixa",
   "regra": "preço mudou de escala",
-  "msg": "ONCO3: 2.71 no fim de 2025 → 0.66 hoje (evento societário ou movimento forte)"
+  "msg": "ONCO3: 2.71 no fim de 2025 → 0.63 hoje (evento societário ou movimento forte)"
  },
  {
   "ticker": "OPCT3",
@@ -1327,7 +1327,7 @@
   "nome": "MARCOPOLO S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 5.8% × pagos em 2025 (DFP) 30.7%"
+  "msg": "proventos 12m (B3) 5.9% × pagos em 2025 (DFP) 31.0%"
  },
  {
   "ticker": "POSI3",
@@ -1376,7 +1376,7 @@
   "nome": "RUMO S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.6% × pagos em 2025 (DFP) 4.6%"
+  "msg": "proventos 12m (B3) 0.6% × pagos em 2025 (DFP) 4.5%"
  },
  {
   "ticker": "RAIZ55",
@@ -1509,7 +1509,7 @@
   "nome": "GUARARAPES CONFECCOES S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 5.1% × pagos em 2025 (DFP) 34.0%"
+  "msg": "proventos 12m (B3) 5.1% × pagos em 2025 (DFP) 33.8%"
  },
  {
   "ticker": "SANB11",
@@ -1565,21 +1565,21 @@
   "nome": "CIA SANEAMENTO BASICO EST SAO PAULO",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 14.1% × pagos em 2025 (DFP) 2.2%"
+  "msg": "proventos 12m (B3) 14.0% × pagos em 2025 (DFP) 2.2%"
  },
  {
   "ticker": "SBSP3",
   "nome": "CIA SANEAMENTO BASICO EST SAO PAULO",
   "sev": "baixa",
   "regra": "preço mudou de escala",
-  "msg": "SBSP3: 133.39 no fim de 2025 → 29.95 hoje (evento societário ou movimento forte)"
+  "msg": "SBSP3: 133.39 no fim de 2025 → 30.18 hoje (evento societário ou movimento forte)"
  },
  {
   "ticker": "SEER3",
   "nome": "SER EDUCACIONAL S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 7.3% × pagos em 2025 (DFP) 1.3%"
+  "msg": "proventos 12m (B3) 6.8% × pagos em 2025 (DFP) 1.2%"
  },
  {
   "ticker": "SIMH3",
@@ -1614,14 +1614,14 @@
   "nome": "SMARTFIT ESCOLA DE GINÁSTICA E DANÇA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 4.9% × pagos em 2025 (DFP) 1.5%"
+  "msg": "proventos 12m (B3) 4.9% × pagos em 2025 (DFP) 1.4%"
  },
  {
   "ticker": "SMTO3",
   "nome": "SAO MARTINHO S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.3% × pagos em 2025 (DFP) 7.6%"
+  "msg": "proventos 12m (B3) 1.3% × pagos em 2025 (DFP) 7.5%"
  },
  {
   "ticker": "SMTO3",
@@ -1663,7 +1663,7 @@
   "nome": "TAURUS ARMAS S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.1% × pagos em 2025 (DFP) 3.7%"
+  "msg": "proventos 12m (B3) 0.1% × pagos em 2025 (DFP) 3.6%"
  },
  {
   "ticker": "TEND3",
@@ -1761,7 +1761,7 @@
   "nome": "TPI - TRIUNFO PARTICIP. E INVEST. S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 3.9% × pagos em 2025 (DFP) 0.0%"
+  "msg": "proventos 12m (B3) 4.0% × pagos em 2025 (DFP) 0.0%"
  },
  {
   "ticker": "TPIS3",
@@ -1782,7 +1782,7 @@
   "nome": "TUPY S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 7.0%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 6.5%"
  },
  {
   "ticker": "VALE3",
@@ -1838,7 +1838,14 @@
   "nome": "TELEFÔNICA BRASIL S.A",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 7.0% × pagos em 2025 (DFP) 2.0%"
+  "msg": "proventos 12m (B3) 7.0% × pagos em 2025 (DFP) 1.9%"
+ },
+ {
+  "ticker": "VLID3",
+  "nome": "VALID SOLUÇÕES S.A.",
+  "sev": "info",
+  "regra": "DY 12m × DY do exercício",
+  "msg": "proventos 12m (B3) 3.3% × pagos em 2025 (DFP) 10.9%"
  },
  {
   "ticker": "VTRU3",
@@ -1859,14 +1866,14 @@
   "nome": "VITRU EDUCAÇÃO S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 3.7% × pagos em 2025 (DFP) 0.1%"
+  "msg": "proventos 12m (B3) 3.6% × pagos em 2025 (DFP) 0.1%"
  },
  {
   "ticker": "VULC3",
   "nome": "VULCABRAS S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 5.6% × pagos em 2025 (DFP) 26.8%"
+  "msg": "proventos 12m (B3) 5.7% × pagos em 2025 (DFP) 27.3%"
  },
  {
   "ticker": "VVEO3",
