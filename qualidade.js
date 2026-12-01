@@ -557,7 +557,17 @@
     });
   }
 
-  window.RealTermsQualidade = { render: render };
+  /** para a aba Revisar: nome do cruzamento, regra e os valores de um caso [ok, quando, a, b, ticker?], formatados */
+  function descrever(id, c) {
+    var d = C[id] || { n: [id, id], r: ["", ""], u: "", a: ["A", "A"], b: ["B", "B"], cmp: ["pct", "Diferença", "Difference"] };
+    return {
+      nome: T(d.n), regra: T(d.r), ok: !!c[0], ticker: c[4] || "",
+      quando: c[1] == null ? "" : typeof c[1] === "number" ? String(c[1]) : X.data(c[1]),
+      a: T(d.a) + ": " + valor(c[2], d.u), b: T(d.b) + ": " + valor(c[3], d.u), cmp: L(d.cmp[1], d.cmp[2]) + ": " + comparar(c[2], c[3], d),
+    };
+  }
+
+  window.RealTermsQualidade = { render: render, carregar: carregar, descrever: descrever };
   // aberta direto pelo endereço: app.js roda a rota antes deste arquivo carregar
   if (document.body.getAttribute("data-pagina") === "qualidade") render(document.getElementById("app"));
 })();

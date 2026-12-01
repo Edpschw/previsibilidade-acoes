@@ -57,6 +57,31 @@ class Base(unittest.TestCase):
                 self.assertNotIn(t, vistos, f"{t} em {vistos.get(t)} e {e['nome']}")
                 vistos[t] = e["nome"]
 
+    def test_base_bate_com_a_linha_da_cvm(self):
+        """as séries de uma linha só são a própria linha da DFP (data/brutos, aba Revisar); capex, dividendos e
+        EBITDA somam linhas e ficam de fora: o arquivo da CVM repete linhas de algumas empresas"""
+        pasta = ARQ.parent / "brutos"
+        if not pasta.exists():
+            self.skipTest("sem data/brutos")
+        series = {"receita": "dre", "lucro_bruto": "dre", "ebit": "dre", "lucro_liquido": "dre", "ativo_total": "bpa",
+                  "pl": "bpp", "fco": "dfc", "fci": "dfc", "fcf": "dfc", "var_caixa": "dfc"}
+        conferidos = 0
+        for e in self.d["empresas"]:
+            arq = pasta / f"{e['ticker']}.js"
+            self.assertTrue(arq.exists(), f"sem data/brutos/{e['ticker']}.js")
+            t = arq.read_text(encoding="utf-8")
+            b = json.loads(t[t.index("={") + 1:].rstrip().rstrip(";"))
+            for serie, demo in series.items():
+                contas = (b["dem"].get(demo) or {}).get("contas", [])
+                for k, ano in enumerate(e["anos"]):
+                    v, j = e["series"][serie][k], b["anos"].index(ano)
+                    opcoes = [x["v"][j] for x in contas if x.get("u") and x["u"][j] == serie and x["v"][j] is not None]
+                    if v is None or not opcoes:
+                        continue
+                    conferidos += 1
+                    self.assertTrue(any(abs(o - v) <= 1 for o in opcoes), f"{e['ticker']} {serie} {ano}: base {v}, CVM {opcoes}")
+        self.assertGreater(conferidos, 10_000)
+
     def test_ticker_no_formato_da_b3(self):
         # raiz de 4 caracteres começando por letra e a classe; o FCA já pôs "000000" no BTG e "25585" na CSN Mineração
         for e in self.d["empresas"]:

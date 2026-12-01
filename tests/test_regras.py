@@ -156,6 +156,45 @@ class Cadastro(unittest.TestCase):
         self.assertFalse(P.codigo_fca_valido("PETR2"))    # direito de subscrição, não ação
 
 
+class DemonstracoesComoEntregues(unittest.TestCase):
+    """data/brutos (aba Revisar): as linhas da DFP como entregues e a série do site que cada uma alimenta"""
+
+    def setUp(self):
+        P.BRUTOS.clear()
+        self.addCleanup(P.BRUTOS.clear)
+
+    def test_linhas_series_e_ano_que_so_existe_na_dfp_seguinte(self):
+        c = "11.111.111/0001-11"
+        pen = (f"{c};2025-12-31;1;EMPRESA;000001;DF;REAL;MIL;PENÚLTIMO;2024-01-01;2024-12-31;"
+               "3.01;Receita de Venda de Bens e/ou Serviços;900;S")
+        zf = zip_dfp({"DRE_con": [
+            linha_dre(c, "3.01", "Receita de Venda de Bens e/ou Serviços", 1000), pen,
+            linha_dre(c, "3.02", "Custo dos Bens e/ou Serviços Vendidos", -600),
+            linha_dre(c, "3.03", "Resultado Bruto", 400),
+            linha_dre(c, "3.11", "Lucro/Prejuízo Consolidado do Período", 200),
+            linha_dre(c, "3.11.01", "Atribuído a Sócios da Empresa Controladora", 190),
+            linha_dre(c, "3.99.01.01", "ON", 1.9),
+            linha_dre(c, "3.04.01.01", "Despesas com vendas, detalhe", -5),   # 3º nível fora da DRE: não fica
+        ]})
+        base = {}
+        P.extrair_ano(zf, 2025, {c}, base)
+        dre = P.brutos_da_empresa(c, [2024, 2025])["dem"]["dre"]
+        linhas = {x["c"]: x for x in dre["contas"]}
+        self.assertEqual(linhas["3.01"]["v"], [900, 1000])
+        self.assertEqual(linhas["3.01"]["u"], ["receita", "receita"])    # 2024 só existe reapresentado
+        self.assertEqual(dre["reap"], [1, 0])
+        self.assertEqual(linhas["3.99.01.01"]["v"], [None, 1.9])           # LPA em R$, sem escala
+        self.assertEqual(linhas["3.99.01.01"]["u"], ["", "lpa_on"])
+        self.assertNotIn("u", linhas["3.02"])                             # custo não alimenta série
+        self.assertEqual(linhas["3.11.01"]["u"], ["", "lucro_controladora"])
+        self.assertNotIn("3.04.01.01", linhas)
+        self.assertEqual(base[c][2025]["receita"], 1000)                  # a base segue igual
+
+    def test_descricao_que_so_muda_de_maiuscula_nao_conta(self):
+        self.assertEqual(P._mesmo_texto("Depreciação, Depleção e Amortização"), P._mesmo_texto("depreciação, depleção e amortização "))
+        self.assertNotEqual(P._mesmo_texto("Depreciação"), P._mesmo_texto("Impairment"))
+
+
 class UltimosDozeMeses(unittest.TestCase):
     def test_soma_exercicio_mais_acumulado_menos_acumulado_anterior(self):
         # Petrobras: lucro 2025 = 110,6 bi; 9M/2026 = 125,0 bi; 9M/2025 = 95,0 bi

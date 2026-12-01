@@ -45,6 +45,10 @@ COMPOSICAO = {}
 SAIDA = RAIZ / "data" / "empresas.js"
 # agenda de proventos à parte: empresas.js tem a forma que scripts/carregar_base.py confere campo a campo
 SAIDA_AGENDA = RAIZ / "data" / "agenda.js"
+# demonstrações como entregues à CVM, por empresa, para a aba Revisar (revisar.js): as linhas da DRE, do
+# balanço e do fluxo de caixa de cada DFP e qual série do site cada uma alimenta. BRUTOS[cnpj][demo][ano]
+BRUTOS = {}
+SAIDA_BRUTOS = RAIZ / "data" / "brutos"
 
 URL_ITR = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS/itr_cia_aberta_{ano}.zip"
 URL_DFP = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/dfp_cia_aberta_{ano}.zip"
@@ -703,6 +707,139 @@ def nivel(codigo):
     return codigo.count(".")
 
 
+def _bruta_interessa(c):
+    """linhas guardadas para a aba Revisar: até o 2º nível de cada demonstração, o LPA (3.99…) e os
+    ajustes do caixa operacional (6.01.01.…, onde estão depreciação e amortização)"""
+    return nivel(c) <= 2 or c.startswith("3.99") or (c.startswith("6.01.01.") and nivel(c) == 3)
+
+
+def capturar_bruta(cnpj, tipo, ano_ex, ultimo, l):
+    """guarda a linha como entregue: a do próprio exercício (ÚLTIMO) e, à parte, a do mesmo ano
+    reapresentada na DFP seguinte (PENÚLTIMO), que a base usa quando falta a do próprio exercício"""
+    c = l["CD_CONTA"]
+    if not _bruta_interessa(c):
+        return
+    demo = tipo.split("_")[0].lower()   # DRE_con → dre, DFC_MI_ind → dfc
+    reg = BRUTOS.setdefault(cnpj, {}).setdefault(demo, {}).setdefault(ano_ex, {
+        "tipo": None, "esc": None, "v": {}, "d": {}, "usadas": {}, "pen": {}, "pen_d": {}, "pen_usadas": {}, "pen_tipo": None})
+    # LPA em R$ por ação, sem escala; o resto em R$ mil, como na base
+    v = float(l["VL_CONTA"] or 0) if c.startswith("3.99") else num(l)
+    if ultimo:
+        reg["tipo"], reg["esc"] = reg["tipo"] or tipo, reg["esc"] or l["ESCALA_MOEDA"].upper()
+        reg["v"][c], reg["d"][c] = v, l["DS_CONTA"].strip()
+    else:
+        reg["pen_tipo"] = reg["pen_tipo"] or tipo
+        reg["pen"][c], reg["pen_d"][c] = v, l["DS_CONTA"].strip()
+
+
+def marcar_bruta(cnpj, demo, ano_ex, ultimo, codigo, chave):
+    """a linha alimentou a série naquele ano (chamado só quando a base grava o valor)"""
+    reg = BRUTOS.get(cnpj, {}).get(demo, {}).get(ano_ex)
+    if reg is not None:
+        reg["usadas" if ultimo else "pen_usadas"][codigo] = chave
+
+
+def _ordem_conta(c):
+    return [int(x) if x.isdigit() else 0 for x in c.split(".")]
+
+
+def _num_bruto(v, c):
+    """valor no arquivo: LPA com 4 casas, R$ mil com 3 (empresa que entrega em reais); inteiro sem .0"""
+    if v is None:
+        return None
+    v = round(v, 4) if c.startswith("3.99") else round(v, 3)
+    return int(v) if float(v).is_integer() else v
+
+
+def _mesmo_texto(d):
+    """descrição sem diferença de maiúscula, espaço e pontuação ("Depreciação e Amortização" = "depreciação e amortização")"""
+    return re.sub(r"[^\w]+", " ", d).strip().casefold()
+
+
+def brutos_da_empresa(cnpj, anos):
+    """{dem: {dre, bpa, bpp, dfc}, comp}: as linhas da DFP alinhadas aos anos da base e a composição do
+    capital de cada formulário. Cada linha: {c: código, d: descrição mais recente, v: valores, u: série do
+    site que a linha alimentou em cada ano ("" se nenhuma), o: {ano: descrição} dos anos em que a descrição
+    era outra, r: posições dos anos cujo valor veio da DFP seguinte}. O mesmo código pode mudar de conteúdo
+    entre anos (6.01.01.05 já foi depreciação e hoje é impairment na Petrobras): por isso série e descrição
+    vão ano a ano. Da DFP seguinte entra a linha que a base usou (a WIZC3 não pôs o total 6.02 na DFP de 2021)
+    e o ano inteiro quando falta a DFP própria; a: {posição do ano: [valor, descrição]} da DFP do próprio ano
+    quando ela tinha outra conta no mesmo código."""
+    out = {}
+    for demo, por_ano in sorted(BRUTOS.get(cnpj, {}).items()):
+        regs = [por_ano.get(a) for a in anos]
+
+        def celula(r, c):
+            """(valor, descrição, série, veio da DFP seguinte?, (valor, descrição) da DFP do próprio ano quando
+            a base usou a reapresentação no lugar dela) da conta c num ano"""
+            if not r:
+                return None
+            if c in r["pen_usadas"]:
+                # a DFP do ano não trouxe a linha que a base procura (a Petrobras de 2012 abria o investimento
+                # por segmento; o imobilizado veio da DFP de 2013): fica a reapresentação, e a do ano na dica
+                outra = (r["v"][c], r["d"][c]) if c in r["v"] else None
+                return r["pen"][c], r["pen_d"][c], r["pen_usadas"][c], True, outra
+            if c in r["v"]:
+                return r["v"][c], r["d"][c], r["usadas"].get(c, ""), False, None
+            if c in r["pen"] and r["tipo"] is None:
+                return r["pen"][c], r["pen_d"][c], "", True, None
+            return None
+
+        codigos = set()
+        for r in regs:
+            if r:
+                codigos |= {c for c in set(r["v"]) | set(r["pen"]) if celula(r, c)}
+        if not codigos:
+            continue
+        contas = []
+        for c in sorted(codigos, key=_ordem_conta):
+            cel = [celula(r, c) for r in regs]
+            descs = [(a, x[1]) for a, x in zip(anos, cel) if x]
+            ultima = descs[-1][1]
+            linha = {"c": c, "d": ultima, "v": [_num_bruto(x[0], c) if x else None for x in cel]}
+            usos = [x[2] if x else "" for x in cel]
+            if any(usos):
+                linha["u"] = usos
+            outras = {str(a): d for a, d in descs if _mesmo_texto(d) != _mesmo_texto(ultima)}
+            if outras:
+                linha["o"] = outras
+            reap = [k for k, x in enumerate(cel) if x and x[3]]
+            if reap:
+                linha["r"] = reap
+            do_ano = {str(k): [_num_bruto(x[4][0], c), x[4][1]] for k, x in enumerate(cel) if x and x[4]}
+            if do_ano:
+                linha["a"] = do_ano   # {posição do ano: [valor, descrição] na DFP do próprio ano}
+            contas.append(linha)
+        out[demo] = {
+            "tipo": [(r["tipo"] or r["pen_tipo"]) if r else None for r in regs],
+            "esc": [r["esc"] if r else None for r in regs],
+            "reap": [int(bool(r) and r["tipo"] is None) for r in regs],
+            "contas": contas,
+        }
+    comp = COMPOSICAO.get(cnpj, {})
+    return {"dem": out, "comp": [[d, *comp[d]] for d in sorted(comp)]}
+
+
+def escrever_brutos(empresas):
+    """data/brutos/<TICKER>.js de cada empresa da base; apaga o de quem saiu"""
+    SAIDA_BRUTOS.mkdir(parents=True, exist_ok=True)
+    vivos = set()
+    for e in empresas:
+        dados = {"t": e["ticker"], "cnpj": e["cnpj"], "anos": e["anos"], **brutos_da_empresa(e["cnpj"], e["anos"])}
+        js = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
+        arq = SAIDA_BRUTOS / f"{e['ticker']}.js"
+        texto = (f"// Gerado por scripts/processar.py — não edite à mão.\n"
+                 f"(window.BRUTOS=window.BRUTOS||{{}})[{json.dumps(e['ticker'])}]={js};\n")
+        if not arq.exists() or arq.read_text(encoding="utf-8") != texto:
+            arq.write_text(texto, encoding="utf-8")
+        vivos.add(arq.name)
+    for arq in SAIDA_BRUTOS.glob("*.js"):
+        if arq.name not in vivos:
+            arq.unlink()
+    total = sum(f.stat().st_size for f in SAIDA_BRUTOS.glob("*.js"))
+    print(f"demonstrações como entregues: {len(vivos)} empresas → {SAIDA_BRUTOS.relative_to(RAIZ)} ({total / 1e6:.1f} MB)")
+
+
 def extrair_ano(zf, ano, cnpjs, base, itr=False):
     """Preenche base[cnpj][periodo][conta] com o que interessa de cada demonstração.
 
@@ -739,6 +876,8 @@ def extrair_ano(zf, ano, cnpjs, base, itr=False):
             else:
                 yield l, int(l["DT_FIM_EXERC"][:4]), ordem == "ÚLTIMO"
 
+    atual = {"linha": None, "demo": None, "ano": None, "ultimo": None}
+
     def linhas_pref(*tipos):
         """Consolidado quando existe; senão o individual (empresas sem controladas, ~1/3 da base,
         como a Sanepar, só entregam o individual). A escolha é por empresa, na ordem dada."""
@@ -756,7 +895,11 @@ def extrair_ano(zf, ano, cnpjs, base, itr=False):
                 for l, a, u in regs:
                     if tipo.endswith("_ind"):
                         gravar(cnpj, a, u, "_individual", 1)
+                    if not itr:
+                        capturar_bruta(cnpj, tipo, a, u, l)
+                        atual.update(linha=l, demo=tipo.split("_")[0].lower(), ano=a, ultimo=u)
                     yield l, a, u
+        atual.update(linha=None, demo=None, ano=None, ultimo=None)
 
     def gravar(cnpj, ano_ex, ultimo, chave, valor, somar=False):
         reg = base.setdefault(cnpj, {}).setdefault(ano_ex, {})
@@ -766,6 +909,9 @@ def extrair_ano(zf, ano, cnpjs, base, itr=False):
             return
         if chave in reg and ultimo and not origem.get(chave):
             reg.pop(chave)
+        l = atual["linha"]
+        if l is not None and not chave.startswith("_") and l["CNPJ_CIA"] == cnpj:
+            marcar_bruta(cnpj, atual["demo"], ano_ex, ultimo, l["CD_CONTA"], chave)
         if somar and chave in reg:
             reg[chave] += valor
         else:
@@ -1575,6 +1721,7 @@ def main():
     ag = json.dumps({"gerado_em": dados["gerado_em"], "empresas": agenda}, ensure_ascii=False, separators=(",", ":"))
     SAIDA_AGENDA.write_text(f"// Gerado por scripts/processar.py — não edite à mão.\nwindow.AGENDA = {ag};\n", encoding="utf-8")
     print(f"{len(empresas)} empresas → {SAIDA.relative_to(RAIZ)} ({SAIDA.stat().st_size / 1e6:.1f} MB)")
+    escrever_brutos(empresas)
     from versionar import versionar
     versionar()  # ?v= dos assets no index.html acompanha o conteúdo
 
