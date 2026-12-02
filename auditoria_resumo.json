@@ -1,9 +1,9 @@
 {
- "gerado_em": "2026-12-01 11:56",
+ "gerado_em": "2026-12-02 18:20",
  "empresas": 189,
  "cobertura": 1.0,
  "emissores_negociados": 302,
- "cotacoes_em": "2026-11-30",
+ "cotacoes_em": "2026-12-01",
  "graves": [
   "AZUL3|LPA divergente",
   "ENEV3|LPA divergente",
@@ -11,9 +11,9 @@
   "TFCO4|LPA divergente"
  ],
  "por_severidade": {
-  "info": 145,
-  "baixa": 92,
-  "média": 30,
+  "info": 146,
+  "baixa": 93,
+  "média": 31,
   "alta": 4
  }
 }

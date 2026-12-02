@@ -42,5 +42,16 @@
 "info": 145,
 "cobertura": 1.0,
 "empresas": 189
+},
+{
+"data": "2026-12-01",
+"testes": 15256,
+"ok": 15164,
+"alta": 4,
+"media": 31,
+"baixa": 93,
+"info": 146,
+"cobertura": 1.0,
+"empresas": 189
 }
 ]

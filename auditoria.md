@@ -1,6 +1,6 @@
 # Auditoria da base
 
-Gerada em 01/12/2026 sobre `data/empresas.js` de 2026-12-01 11:56 (balanços até 2025, cotações até 2026-11-30). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 02/12/2026 sobre `data/empresas.js` de 2026-12-02 18:20 (balanços até 2025, cotações até 2026-12-01). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
@@ -8,7 +8,7 @@ Gerada em 01/12/2026 sobre `data/empresas.js` de 2026-12-01 11:56 (balanços at�
 |---|---|
 | Emissores com ação ON/PN/unit negociada na B3 nos últimos 21 pregões (raiz do ticker) | 302 |
 | Tickers de ação negociados nesse período | 387 |
-| Emissores de ações na lista oficial da B3 (tipo 1) | 566 |
+| Emissores de ações na lista oficial da B3 (tipo 1) | 567 |
 | Companhias ativas na CVM com ação na B3 (FCA + lista da B3) | 344 |
 | Empresas na base | 189 |
 | … das quais negociaram no período | 189 |
@@ -40,9 +40,9 @@ nenhuma
 | alta | LPA divergente | 4 |
 | média | ações B3 × DFP | 16 |
 | média | margem líquida extrema | 5 |
+| média | DY acima de 30% | 3 |
 | média | receita não positiva | 2 |
 | média | LPA com sinal trocado na DRE | 2 |
-| média | DY acima de 30% | 2 |
 | média | P/L extremo | 1 |
 | média | P/VP extremo | 1 |
 | média | buraco no histórico | 1 |
@@ -51,14 +51,14 @@ nenhuma
 | baixa | salto de ações | 10 |
 | baixa | LPA com sinal trocado na DRE | 9 |
 | baixa | controladora × consolidado | 9 |
-| baixa | preço mudou de escala | 7 |
+| baixa | preço mudou de escala | 8 |
 | baixa | sem últimos 12 meses | 4 |
 | baixa | ITR atrasado | 3 |
 | baixa | fluxo de caixa não fecha | 3 |
 | baixa | LPA declarado por lote de mil | 3 |
 | baixa | dividendos > 3× lucro | 2 |
 | baixa | unit sem composição | 1 |
-| info | DY 12m × DY do exercício | 48 |
+| info | DY 12m × DY do exercício | 49 |
 | info | quebra de base | 45 |
 | info | evento pelo LPA reapresentado | 20 |
 | info | ajuste de base inferido | 15 |
@@ -74,11 +74,12 @@ nenhuma
 | ENEV3 | ENEVA | alta | LPA divergente | 2025: calculado R$ 0.60 × declarado R$ 1.00 (razão 0.60) |
 | HBRE3 | HBR Realty Empreendimentos Imobiliários | alta | LPA divergente | 2025: calculado R$ 0.27 × declarado R$ 0.94 (razão 0.28) |
 | TFCO4 | TRACK & FIELD CO | alta | LPA divergente | 2025: calculado R$ 0.15 × declarado R$ 0.09 (razão 1.61) |
-| POMO4 | MARCOPOLO | média | DY acima de 30% | 31% (dividendo extraordinário ou valor de mercado subestimado) |
-| RIAA3 | GUARARAPES CONFECCOES | média | DY acima de 30% | 34% (dividendo extraordinário ou valor de mercado subestimado) |
+| POMO4 | MARCOPOLO | média | DY acima de 30% | 32% (dividendo extraordinário ou valor de mercado subestimado) |
+| RIAA3 | GUARARAPES CONFECCOES | média | DY acima de 30% | 36% (dividendo extraordinário ou valor de mercado subestimado) |
+| SYNE3 | SYN PROP & TECH | média | DY acima de 30% | 31% (dividendo extraordinário ou valor de mercado subestimado) |
 | HBSA3 | HIDROVIAS DO BRASIL | média | LPA com sinal trocado na DRE | 2025: lucro -140,918 mas LPA declarado +0.05 (erro de preenchimento da empresa) |
 | OBTC3 | ORANJEBTC | média | LPA com sinal trocado na DRE | 2025: lucro -469,986 mas LPA declarado +2.79 (erro de preenchimento da empresa) |
-| DXCO3 | DEXCO | média | P/L extremo | 4185.0x |
+| DXCO3 | DEXCO | média | P/L extremo | 4085.2x |
 | GFSA3 | GAFISA | média | P/VP extremo | 0.02x |
 | AUAU3 | União Pet Participações | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 2.11× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | AZEV3 | AZEVEDO E TRAVASSOS | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.19× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
@@ -111,9 +112,9 @@ As de severidade baixa e informativas ficam em `auditoria.json`.
 
 | Ticker | Cotação base | Cotação brapi | Valor de mercado base | brapi | Diferença |
 |---|---|---|---|---|---|
-| PETR4 | 41.83 | 41.83 | 577.5 bi | 577.7 bi | -0.0% |
-| VALE3 | 57.6 | 57.6 | 240.1 bi | 227.9 bi | +5.4% |
-| ITUB4 | 43.82 | 43.82 | 508.3 bi | 491.5 bi | +3.4% |
-| MGLU3 | 12.16 | 12.16 | 9.4 bi | 8.2 bi | +14.7% |
+| PETR4 | 41.79 | 41.9 | 578.7 bi | 573.1 bi | +1.0% |
+| VALE3 | 57.09 | 57.36 | 238.0 bi | 227.5 bi | +4.6% |
+| ITUB4 | 42.34 | 41.52 | 490.1 bi | 489.1 bi | +0.2% |
+| MGLU3 | 12.04 | 10.89 | 9.3 bi | 9.3 bi | -0.1% |
 
 A base usa a quantidade de ações atual informada pela B3, menos as ações em tesouraria do último balanço (mesmo critério do LPA). Fontes de mercado variam: algumas usam o total emitido, outras uma contagem defasada. A cotação é o teste mais direto, e deve bater exatamente.

@@ -1,0 +1,315 @@
+{
+ "data": "2026-12-01",
+ "numero": 7,
+ "tipo": "dia",
+ "titulo": "Tuesday, December 1, 2026",
+ "gerado_em": "2026-12-02 18:20",
+ "publicado_em": "2026-12-02T15:23-03:00",
+ "pregao": "2026-12-01",
+ "cambio": {
+  "de": 5.5501,
+  "para": 5.5686,
+  "data": "2026-12-01",
+  "real": -0.003322
+ },
+ "ptax_hoje": {
+  "data": "2026-12-02",
+  "valor": 5.5912
+ },
+ "universo": {
+  "n": 189,
+  "sobe": 38,
+  "desce": 149,
+  "mediana_brl": -0.017129,
+  "mediana_usd": -0.020395
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "HBOR3",
+    "pagina": "HBOR3",
+    "nome": "Helbor Empreendimentos",
+    "preco": 1.25,
+    "data": "2026-12-01",
+    "brl": 0.136364,
+    "usd": 0.132588
+   },
+   {
+    "t": "ALLD3",
+    "pagina": "ALLD3",
+    "nome": "Allied Tecnologia",
+    "preco": 8.27,
+    "data": "2026-12-01",
+    "brl": 0.086728,
+    "usd": 0.083118
+   },
+   {
+    "t": "HBRE3",
+    "pagina": "HBRE3",
+    "nome": "Hbr Realty Empreendimentos Imobiliários",
+    "preco": 1.53,
+    "data": "2026-12-01",
+    "brl": 0.06993,
+    "usd": 0.066376
+   },
+   {
+    "t": "LJQQ3",
+    "pagina": "LJQQ3",
+    "nome": "Lojas Quero Quero",
+    "preco": 1.54,
+    "data": "2026-12-01",
+    "brl": 0.062069,
+    "usd": 0.058541
+   },
+   {
+    "t": "MLAS3",
+    "pagina": "MLAS3",
+    "nome": "Grupo Multilaser",
+    "preco": 2.44,
+    "data": "2026-12-01",
+    "brl": 0.06087,
+    "usd": 0.057345
+   }
+  ],
+  "fim": [
+   {
+    "t": "RENT3",
+    "pagina": "RENT3",
+    "nome": "Localiza Rent A Car",
+    "preco": 31.6,
+    "data": "2026-12-01",
+    "brl": -0.093777,
+    "usd": -0.096788
+   },
+   {
+    "t": "SIMH3",
+    "pagina": "SIMH3",
+    "nome": "Simpar",
+    "preco": 7.23,
+    "data": "2026-12-01",
+    "brl": -0.109606,
+    "usd": -0.112564
+   },
+   {
+    "t": "MOVI3",
+    "pagina": "MOVI3",
+    "nome": "Movida Participacoes",
+    "preco": 7.05,
+    "data": "2026-12-01",
+    "brl": -0.12531,
+    "usd": -0.128216
+   },
+   {
+    "t": "PMAM3",
+    "pagina": "PMAM3",
+    "nome": "Paranapanema",
+    "preco": 0.17,
+    "data": "2026-12-01",
+    "brl": -0.15,
+    "usd": -0.152824
+   },
+   {
+    "t": "AZEV3",
+    "pagina": "AZEV3",
+    "nome": "Azevedo e Travassos",
+    "preco": 11.5,
+    "data": "2026-12-01",
+    "brl": -0.187853,
+    "usd": -0.190551
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-02",
+   "2026-12-02"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "ALOS3",
+     "pagina": "ALOS3",
+     "nome": "Allos",
+     "tipo": "dividendo",
+     "valor": 0.29191864,
+     "usd": 0.05221,
+     "yield": 0.010168,
+     "com": "2026-11-19",
+     "pag": "2026-12-02",
+     "outros": []
+    }
+   ],
+   "total": 1
+  }
+ },
+ "mudancas": {
+  "desde": "2026-11-30",
+  "balancos": {
+   "topo": [
+    {
+     "t": "PMAM3",
+     "pagina": "PMAM3",
+     "nome": "Paranapanema",
+     "periodo": "Q3 2026",
+     "rec": 560452,
+     "rec_var": -0.061521,
+     "ll": 4462583,
+     "ll_var": null,
+     "ll_txt": "back to profit"
+    },
+    {
+     "t": "BPAC11",
+     "pagina": "BPAC11",
+     "nome": "Bco Btg Pactual",
+     "periodo": "Q3 2026",
+     "rec": 29361519,
+     "rec_var": -0.058948,
+     "ll": 19862493,
+     "ll_var": 0.031741,
+     "ll_txt": null
+    }
+   ],
+   "fim": [],
+   "total": 2
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [
+    {
+     "t": "SMFT3",
+     "pagina": "SMFT3",
+     "nome": "Smartfit Escola de Ginástica e Dança",
+     "tipo": "jcp",
+     "valor": 0.89039735,
+     "usd": 0.15925,
+     "yield": 0.042179,
+     "com": "2026-12-01",
+     "pag": "2027-01-14",
+     "outros": []
+    },
+    {
+     "t": "CAML3",
+     "pagina": "CAML3",
+     "nome": "Camil Alimentos",
+     "tipo": "dividendo",
+     "valor": 0.19057603,
+     "usd": 0.034085,
+     "yield": 0.037663,
+     "com": "2026-11-30",
+     "pag": "2026-12-08",
+     "outros": []
+    },
+    {
+     "t": "CPLE3",
+     "pagina": "CPLE3",
+     "nome": "Cia Paranaense de Energia - Copel",
+     "tipo": "jcp",
+     "valor": 0.16834338,
+     "usd": 0.030109,
+     "yield": 0.010608,
+     "com": "2026-11-30",
+     "pag": "2026-12-23",
+     "outros": []
+    },
+    {
+     "t": "CPLE3",
+     "pagina": "CPLE3",
+     "nome": "Cia Paranaense de Energia - Copel",
+     "tipo": "jcp",
+     "valor": 0.12491079,
+     "usd": 0.022341,
+     "yield": 0.007871,
+     "com": "2026-11-30",
+     "pag": null,
+     "outros": []
+    },
+    {
+     "t": "ISAE4",
+     "pagina": "ISAE4",
+     "nome": "Isa Energia Brasil",
+     "tipo": "jcp",
+     "valor": 0.188959,
+     "usd": 0.033796,
+     "yield": 0.007101,
+     "com": "2026-11-25",
+     "pag": "2026-12-07",
+     "outros": [
+      "ISAE3"
+     ]
+    },
+    {
+     "t": "JHSF3",
+     "pagina": "JHSF3",
+     "nome": "Jhsf Participacoes",
+     "tipo": "dividendo",
+     "valor": 0.06915634,
+     "usd": 0.012369,
+     "yield": 0.006512,
+     "com": "2026-11-30",
+     "pag": "2026-12-09",
+     "outros": []
+    },
+    {
+     "t": "ITSA4",
+     "pagina": "ITSA4",
+     "nome": "Itaúsa",
+     "tipo": "jcp",
+     "valor": 0.0242425,
+     "usd": 0.004336,
+     "yield": 0.001738,
+     "com": "2026-11-30",
+     "pag": "2027-01-04",
+     "outros": [
+      "ITSA3"
+     ]
+    },
+    {
+     "t": "BBDC4",
+     "pagina": "BBDC4",
+     "nome": "Bco Bradesco",
+     "tipo": "jcp",
+     "valor": 0.01897481,
+     "usd": 0.003394,
+     "yield": 0.001231,
+     "com": "2026-12-01",
+     "pag": "2027-01-04",
+     "outros": [
+      "BBDC3"
+     ]
+    },
+    {
+     "t": "ITUB4",
+     "pagina": "ITUB4",
+     "nome": "Itau Unibanco Holding",
+     "tipo": "jcp",
+     "valor": 0.018182,
+     "usd": 0.003252,
+     "yield": 0.000429,
+     "com": "2026-11-30",
+     "pag": "2027-01-04",
+     "outros": [
+      "ITUB3"
+     ]
+    }
+   ],
+   "total": 9
+  }
+ },
+ "aula": {
+  "n": 7,
+  "total": 18,
+  "palavra": "EARNINGS",
+  "pergunta": "From revenue to profit, step by step"
+ },
+ "frase": "The real fell 0.3% against the dollar; 38 of 189 stocks gained in reais; 1 dividend payment is due in the next session; 2 companies filed results."
+}
