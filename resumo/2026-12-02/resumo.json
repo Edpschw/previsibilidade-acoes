@@ -1,0 +1,175 @@
+{
+ "data": "2026-12-02",
+ "numero": 8,
+ "tipo": "dia",
+ "titulo": "Wednesday, December 2, 2026",
+ "gerado_em": "2026-12-03 22:10",
+ "publicado_em": "2026-12-03T19:12-03:00",
+ "pregao": "2026-12-02",
+ "cambio": {
+  "de": 5.5686,
+  "para": 5.5912,
+  "data": "2026-12-02",
+  "real": -0.004042
+ },
+ "ptax_hoje": {
+  "data": "2026-12-03",
+  "valor": 5.6065
+ },
+ "universo": {
+  "n": 189,
+  "sobe": 20,
+  "desce": 163,
+  "mediana_brl": -0.020664,
+  "mediana_usd": -0.024623
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "WIZC3",
+    "pagina": "WIZC3",
+    "nome": "Wiz Co Participações e Corretagem de Seguros",
+    "preco": 6.8,
+    "data": "2026-12-02",
+    "brl": 0.0625,
+    "usd": 0.058205
+   },
+   {
+    "t": "PFRM3",
+    "pagina": "PFRM3",
+    "nome": "Profarma Distrib Prod Farmaceuticos",
+    "preco": 8.0,
+    "data": "2026-12-02",
+    "brl": 0.038961,
+    "usd": 0.034761
+   },
+   {
+    "t": "EMBJ3",
+    "pagina": "EMBJ3",
+    "nome": "Embraer",
+    "preco": 110.39,
+    "data": "2026-12-02",
+    "brl": 0.03468,
+    "usd": 0.030498
+   },
+   {
+    "t": "HAPV3",
+    "pagina": "HAPV3",
+    "nome": "Hapvida Participações e Investimentos",
+    "preco": 7.31,
+    "data": "2026-12-02",
+    "brl": 0.022378,
+    "usd": 0.018245
+   },
+   {
+    "t": "VIVT3",
+    "pagina": "VIVT3",
+    "nome": "Telefônica Brasil",
+    "preco": 35.19,
+    "data": "2026-12-02",
+    "brl": 0.020296,
+    "usd": 0.016172
+   }
+  ],
+  "fim": [
+   {
+    "t": "GRND3",
+    "pagina": "GRND3",
+    "nome": "Grendene",
+    "preco": 3.77,
+    "data": "2026-12-02",
+    "brl": -0.084951,
+    "usd": -0.08865
+   },
+   {
+    "t": "CVCB3",
+    "pagina": "CVCB3",
+    "nome": "Cvc Brasil Operadora e Agência de Viagens",
+    "preco": 0.82,
+    "data": "2026-12-02",
+    "brl": -0.088889,
+    "usd": -0.092572
+   },
+   {
+    "t": "AZEV3",
+    "pagina": "AZEV3",
+    "nome": "Azevedo e Travassos",
+    "preco": 10.35,
+    "data": "2026-12-02",
+    "brl": -0.1,
+    "usd": -0.103638
+   },
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 10.7,
+    "data": "2026-12-02",
+    "brl": -0.111296,
+    "usd": -0.114888
+   },
+   {
+    "t": "LJQQ3",
+    "pagina": "LJQQ3",
+    "nome": "Lojas Quero Quero",
+    "preco": 1.32,
+    "data": "2026-12-02",
+    "brl": -0.142857,
+    "usd": -0.146322
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-03",
+   "2026-12-03"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "UGPA3",
+     "pagina": "UGPA3",
+     "nome": "Ultrapar Participacoes",
+     "tipo": "dividendo",
+     "valor": 1.0,
+     "usd": 0.178364,
+     "yield": 0.032216,
+     "com": "2026-11-23",
+     "pag": "2026-12-03",
+     "outros": []
+    }
+   ],
+   "total": 1
+  }
+ },
+ "mudancas": {
+  "desde": "2026-12-01",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 8,
+  "total": 18,
+  "palavra": "BALANCE",
+  "pergunta": "What it owns and what it owes"
+ },
+ "frase": "The real fell 0.4% against the dollar; 20 of 189 stocks gained in reais; 1 dividend payment is due in the next session."
+}
