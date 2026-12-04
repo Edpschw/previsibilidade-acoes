@@ -1,0 +1,175 @@
+{
+ "data": "2026-12-03",
+ "numero": 9,
+ "tipo": "dia",
+ "titulo": "Thursday, December 3, 2026",
+ "gerado_em": "2026-12-04 11:36",
+ "publicado_em": "2026-12-04T08:38-03:00",
+ "pregao": "2026-12-03",
+ "cambio": {
+  "de": 5.5912,
+  "para": 5.6065,
+  "data": "2026-12-03",
+  "real": -0.002729
+ },
+ "ptax_hoje": {
+  "data": "2026-12-03",
+  "valor": 5.6065
+ },
+ "universo": {
+  "n": 189,
+  "sobe": 28,
+  "desce": 155,
+  "mediana_brl": -0.016071,
+  "mediana_usd": -0.018757
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "VVEO3",
+    "pagina": "VVEO3",
+    "nome": "Cm Hospitalar",
+    "preco": 0.57,
+    "data": "2026-12-03",
+    "brl": 0.055556,
+    "usd": 0.052675
+   },
+   {
+    "t": "SLCE3",
+    "pagina": "SLCE3",
+    "nome": "Slc Agricola",
+    "preco": 17.76,
+    "data": "2026-12-03",
+    "brl": 0.047788,
+    "usd": 0.044928
+   },
+   {
+    "t": "BRKM5",
+    "pagina": "BRKM5",
+    "nome": "Braskem",
+    "preco": 1.93,
+    "data": "2026-12-03",
+    "brl": 0.043243,
+    "usd": 0.040396
+   },
+   {
+    "t": "RAIZ55",
+    "pagina": "RAIZ55",
+    "nome": "Raízen",
+    "preco": 0.1755,
+    "data": "2026-12-03",
+    "brl": 0.035398,
+    "usd": 0.032573
+   },
+   {
+    "t": "KEPL3",
+    "pagina": "KEPL3",
+    "nome": "Kepler Weber",
+    "preco": 7.57,
+    "data": "2026-12-03",
+    "brl": 0.031335,
+    "usd": 0.028521
+   }
+  ],
+  "fim": [
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 9.92,
+    "data": "2026-12-03",
+    "brl": -0.072897,
+    "usd": -0.075427
+   },
+   {
+    "t": "AZZA3",
+    "pagina": "AZZA3",
+    "nome": "Azzas 2154",
+    "preco": 13.87,
+    "data": "2026-12-03",
+    "brl": -0.075333,
+    "usd": -0.077857
+   },
+   {
+    "t": "LJQQ3",
+    "pagina": "LJQQ3",
+    "nome": "Lojas Quero Quero",
+    "preco": 1.22,
+    "data": "2026-12-03",
+    "brl": -0.075758,
+    "usd": -0.07828
+   },
+   {
+    "t": "OBTC3",
+    "pagina": "OBTC3",
+    "nome": "Oranjebtc",
+    "preco": 5.01,
+    "data": "2026-12-03",
+    "brl": -0.077348,
+    "usd": -0.079866
+   },
+   {
+    "t": "ENJU3",
+    "pagina": "ENJU3",
+    "nome": "Enjoei",
+    "preco": 6.1,
+    "data": "2026-12-03",
+    "brl": -0.093611,
+    "usd": -0.096084
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-04",
+   "2026-12-04"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "BMGB4",
+     "pagina": "BMGB4",
+     "nome": "Banco Bmg",
+     "tipo": "jcp",
+     "valor": 0.1,
+     "usd": 0.017836,
+     "yield": 0.020202,
+     "com": "2026-11-23",
+     "pag": "2026-12-04",
+     "outros": []
+    }
+   ],
+   "total": 1
+  }
+ },
+ "mudancas": {
+  "desde": "2026-12-02",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 9,
+  "total": 18,
+  "palavra": "CASH",
+  "pergunta": "Profit isn't cash in hand"
+ },
+ "frase": "The real fell 0.3% against the dollar; 28 of 189 stocks gained in reais; 1 dividend payment is due in the next session."
+}
