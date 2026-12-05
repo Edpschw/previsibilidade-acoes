@@ -1,0 +1,205 @@
+{
+ "data": "2026-12-04",
+ "numero": 10,
+ "tipo": "dia",
+ "titulo": "Friday, December 4, 2026",
+ "gerado_em": "2026-12-05 04:27",
+ "publicado_em": "2026-12-05T01:30-03:00",
+ "pregao": "2026-12-04",
+ "cambio": {
+  "de": 5.6065,
+  "para": 5.6934,
+  "data": "2026-12-04",
+  "real": -0.015263
+ },
+ "ptax_hoje": {
+  "data": "2026-12-04",
+  "valor": 5.6934
+ },
+ "universo": {
+  "n": 189,
+  "sobe": 73,
+  "desce": 105,
+  "mediana_brl": -0.004065,
+  "mediana_usd": -0.019266
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "AZEV3",
+    "pagina": "AZEV3",
+    "nome": "Azevedo e Travassos",
+    "preco": 11.23,
+    "data": "2026-12-04",
+    "brl": 0.079808,
+    "usd": 0.063326
+   },
+   {
+    "t": "VITT3",
+    "pagina": "VITT3",
+    "nome": "Vittia",
+    "preco": 2.75,
+    "data": "2026-12-04",
+    "brl": 0.057692,
+    "usd": 0.041548
+   },
+   {
+    "t": "AZUL3",
+    "pagina": "AZUL3",
+    "nome": "Azul",
+    "preco": 11.48,
+    "data": "2026-12-04",
+    "brl": 0.056118,
+    "usd": 0.039998
+   },
+   {
+    "t": "SYNE3",
+    "pagina": "SYNE3",
+    "nome": "Syn Prop & Tech",
+    "preco": 2.79,
+    "data": "2026-12-04",
+    "brl": 0.048872,
+    "usd": 0.032863
+   },
+   {
+    "t": "BRKM5",
+    "pagina": "BRKM5",
+    "nome": "Braskem",
+    "preco": 2.02,
+    "data": "2026-12-04",
+    "brl": 0.046632,
+    "usd": 0.030657
+   }
+  ],
+  "fim": [
+   {
+    "t": "LJQQ3",
+    "pagina": "LJQQ3",
+    "nome": "Lojas Quero Quero",
+    "preco": 1.15,
+    "data": "2026-12-04",
+    "brl": -0.057377,
+    "usd": -0.071765
+   },
+   {
+    "t": "QUAL3",
+    "pagina": "QUAL3",
+    "nome": "Qualicorp Consultoria e Corretora de Seguros",
+    "preco": 1.8,
+    "data": "2026-12-04",
+    "brl": -0.0625,
+    "usd": -0.076809
+   },
+   {
+    "t": "OBTC3",
+    "pagina": "OBTC3",
+    "nome": "Oranjebtc",
+    "preco": 4.69,
+    "data": "2026-12-04",
+    "brl": -0.063872,
+    "usd": -0.078161
+   },
+   {
+    "t": "POMO4",
+    "pagina": "POMO4",
+    "nome": "Marcopolo",
+    "preco": 3.16,
+    "data": "2026-12-04",
+    "brl": -0.073314,
+    "usd": -0.087458
+   },
+   {
+    "t": "DASA3",
+    "pagina": "DASA3",
+    "nome": "Diagnosticos da America",
+    "preco": 3.37,
+    "data": "2026-12-04",
+    "brl": -0.091644,
+    "usd": -0.105509
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-05",
+   "2026-12-07"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "ISAE4",
+     "pagina": "ISAE4",
+     "nome": "Isa Energia Brasil",
+     "tipo": "jcp",
+     "valor": 0.188959,
+     "usd": 0.033189,
+     "yield": 0.007177,
+     "com": "2026-11-25",
+     "pag": "2026-12-07",
+     "outros": [
+      "ISAE3"
+     ]
+    },
+    {
+     "t": "ISAE4",
+     "pagina": "ISAE4",
+     "nome": "Isa Energia Brasil",
+     "tipo": "jcp",
+     "valor": 0.188959,
+     "usd": 0.033189,
+     "yield": 0.007177,
+     "com": "2026-11-09",
+     "pag": "2026-12-07",
+     "outros": [
+      "ISAE3"
+     ]
+    },
+    {
+     "t": "ISAE4",
+     "pagina": "ISAE4",
+     "nome": "Isa Energia Brasil",
+     "tipo": "jcp",
+     "valor": 0.188959,
+     "usd": 0.033189,
+     "yield": 0.007177,
+     "com": "2026-10-08",
+     "pag": "2026-12-07",
+     "outros": [
+      "ISAE3"
+     ]
+    }
+   ],
+   "total": 3
+  }
+ },
+ "mudancas": {
+  "desde": "2026-12-03",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 10,
+  "total": 18,
+  "palavra": "MULTIPLES",
+  "pergunta": "Expensive or cheap?"
+ },
+ "frase": "The real fell 1.5% against the dollar; 73 of 189 stocks gained in reais; 3 dividend payments are due in the next session."
+}
