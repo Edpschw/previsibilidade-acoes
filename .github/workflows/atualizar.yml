@@ -22,9 +22,11 @@ jobs:
   atualizar:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Os segredos só entram no env da etapa que os usa: pip install, processamento e testes não os
+    # enxergam. No nível do job ficam apenas os indicadores de que existem ('true'/'false').
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}           # base de produção (opcional)
-      BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}  # envio do resumo diário por e-mail (opcional)
+      TEM_DATABASE_URL: ${{ secrets.DATABASE_URL != '' }}
+      TEM_BUTTONDOWN: ${{ secrets.BUTTONDOWN_API_KEY != '' }}
       DATABASE_URL_TESTE: postgresql://postgres:teste@localhost:5432/postgres
     # Postgres descartável para os testes da base (tests/test_base.py)
     services:
@@ -37,9 +39,9 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
@@ -48,7 +50,7 @@ jobs:
 
       # ZIPs da CVM, pregões da B3, fichas e PTAX (~400 MB). Só o que falta ou venceu é baixado de novo.
       - name: Cache das fontes
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: scripts/sources
           key: fontes-${{ github.run_id }}
@@ -114,7 +116,9 @@ jobs:
       # Carga no Postgres, conferida campo a campo com o JSON; se divergir, nada é gravado.
       - name: Carregar base (Postgres)
         id: base
-        if: env.DATABASE_URL != ''
+        if: env.TEM_DATABASE_URL == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python3 scripts/carregar_base.py
 
       - name: Avisar falha na base Postgres
@@ -132,8 +136,10 @@ jobs:
       # falhar, o site já está no ar e um issue avisa.
       - name: Resumo diário por e-mail (Buttondown)
         id: newsletter
-        if: ${{ !cancelled() && steps.publicar.outcome == 'success' && env.BUTTONDOWN_API_KEY != '' }}
+        if: ${{ !cancelled() && steps.publicar.outcome == 'success' && env.TEM_BUTTONDOWN == 'true' }}
         continue-on-error: true
+        env:
+          BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
         run: |
           python3 scripts/resumo.py --enviar
           git add resumo
