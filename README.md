@@ -8,7 +8,7 @@ Fundamentos, cotações, múltiplos (P/L, P/VP, DY, EV/EBITDA) e um índice de p
 
 ```bash
 python3 scripts/processar.py      # baixa o que faltar da CVM, B3 e BCB e gera data/empresas.js
-python3 ../financas-pessoais/dev-server.py 8750
+python3 ../dev-server.py 8750
 ```
 
 Abra http://localhost:8750. Como `data/empresas.js` é um script clássico, o `index.html` também abre direto pelo arquivo (`file://`).
