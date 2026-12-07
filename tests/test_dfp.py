@@ -5,6 +5,7 @@ da política de dividendos), e confere os arquivos data/dfp/ gerados por base-df
     python3 -m unittest tests.test_dfp     # a parte do Node é pulada se ele não estiver instalado
 """
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -28,18 +29,22 @@ class ArquivosDFP(unittest.TestCase):
     """Invariantes dos arquivos exportados: só conferidos, toda cifra com link da CVM, ajustado fecha com os itens."""
 
     def arquivos(self):
-        return sorted(PASTA.glob("*.js")) if PASTA.exists() else []
+        return sorted(p for p in PASTA.glob("*.js") if p.stem != "indice") if PASTA.exists() else []
 
     def ler(self, caminho):
         texto = caminho.read_text(encoding="utf-8")
         return json.loads(texto.split(f'["{caminho.stem}"]=', 1)[1].rstrip(";\n"))
 
-    def test_piloto_completo(self):
+    def test_indice_completo(self):
+        """indice.js lista cada arquivo exportado com o hash do conteúdo (o ?v= do carregamento)."""
         if not self.arquivos():
             self.skipTest("data/dfp/ ainda não gerado (base-dfp/exportar.py)")
-        js = (RAIZ / "dfp.js").read_text(encoding="utf-8")
+        texto = (PASTA / "indice.js").read_text(encoding="utf-8")
+        indice = json.loads(texto.split("window.DFP_INDICE=", 1)[1].rstrip(";\n"))
+        self.assertEqual(sorted(indice["arquivos"]), [c.stem for c in self.arquivos()])
         for c in self.arquivos():
-            self.assertIn(f'"{c.stem}"', js, f"{c.stem} sem entrada em PILOTO (dfp.js)")
+            self.assertEqual(indice["arquivos"][c.stem], hashlib.sha1(c.read_bytes()).hexdigest()[:10], c.stem)
+        self.assertIn('src="data/dfp/indice.js', (RAIZ / "index.html").read_text(encoding="utf-8"))
 
     def test_invariantes(self):
         for c in self.arquivos():
