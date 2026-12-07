@@ -146,11 +146,16 @@
       }).join("");
       var total = a.nao_recorrentes.length ? '<tr class="dfp-total"><td>' + t("dfp_soma") + "</td><td></td><td class=\"num\">" + din(soma.antes) +
         '</td><td class="num">' + din(soma.depois) + "</td><td></td></tr>" : "";
+      var cambio = (a.cambio || []).length ? '<div class="dfp-cambio"><p><b>' + t("dfp_cambio") + "</b>: " + din(a.cambio_total) +
+        ' <span class="mudo">· ' + esc(t("dfp_cambio_dica")) + (a.correcao_ir_cambio ? " " + R.tf("dfp_cambio_ir", din(a.correcao_ir_cambio)) : "") + "</span></p><ul>" +
+        a.cambio.map(function (x) {
+          return "<li>" + esc(x.descricao) + ': <span class="num ' + (x.valor < 0 ? "neg" : "") + '">' + din(x.valor) + "</span> " + prova(x.fonte) + "</li>";
+        }).join("") + "</ul></div>" : "";
       return '<details class="dfp-ano"><summary>' + resumo + "</summary>" +
         (a.lucro ? citacao(a.lucro.fonte) : "") +
         (linhas ? '<div class="tabela-wrap"><table class="tabela-dem dfp-tab"><thead><tr><th>' + t("dfp_col_item") + "</th><th>" + t("dfp_col_cat") +
           "</th><th>" + t("dfp_col_antes") + "</th><th>" + t("dfp_col_depois") + "</th><th>" + t("dfp_col_prova") + "</th></tr></thead><tbody>" +
-          linhas + total + "</tbody></table></div>" : "") + "</details>";
+          linhas + total + "</tbody></table></div>" : "") + cambio + "</details>";
     }).join("");
     el.innerHTML = '<div class="grafico" id="g-dfp"></div><p class="aviso">' + esc(t("dfp_aviso")) + "</p>" +
       '<p class="aviso">' + esc(L("* depois do IR estimado com 34%. ", "* after-tax figure estimated at 34%. ") +

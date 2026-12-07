@@ -59,8 +59,15 @@ class ArquivosDFP(unittest.TestCase):
                         soma += x["valor_liquido"]
                     else:
                         self.assertIsNone(x["valor_liquido"])
+                # câmbio não é não recorrente: fica fora da lista e do ajuste, só como informação
+                self.assertFalse([x for x in a["nao_recorrentes"] if x["categoria"] == "cambio"], (c.stem, a["exercicio"]))
+                for x in a.get("cambio") or []:
+                    self.assertEqual(x["categoria"], "cambio")
+                    self.assertTrue(x["fonte"]["link"].startswith("https://www.rad.cvm.gov.br/"), (c.stem, x["descricao"]))
+                if a.get("cambio"):
+                    self.assertAlmostEqual(a["cambio_total"], sum(x["valor"] for x in a["cambio"] if x["moeda"] == "BRL"), delta=1)
                 if a["lucro_ajustado"] is not None:
-                    self.assertAlmostEqual(a["lucro_ajustado"], a["lucro"]["valor"] - soma, delta=1, msg=(c.stem, a["exercicio"]))
+                    self.assertAlmostEqual(a["lucro_ajustado"], a["lucro"]["valor"] - soma - (a.get("correcao_ir_cambio") or 0), delta=1, msg=(c.stem, a["exercicio"]))
                 for p in a["proventos"]:
                     self.assertIn(p["conferido"], ("humano", "automatico"), c.stem)
 

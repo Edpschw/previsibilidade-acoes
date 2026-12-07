@@ -65,7 +65,7 @@ aderência ano a ano). Os arquivos `data/dfp/<TICKER>.js` vêm do repositório `
 não edite à mão) e só trazem itens conferidos; cada número leva documento, página, trecho e link da CVM. Sem
 conversão, itens em US$ ficam fora da soma. A citação principal é a DFP auditada (notas e demonstrações) sempre que o
 número está lá (regra `confere_dfp` da base-dfp, com o release como link secundário); número que só está no release
-ou no Relatório da Administração leva o selo "não auditado". Testes: `tests/test_dfp.py` (contas em `tests/dfp_contas.js` e
+ou no Relatório da Administração leva o selo "não auditado". Variação cambial (inclusive hedge cambial e conversão) não é não recorrente: fica no lucro ajustado e aparece em cada ano à parte, como "Efeito cambial no ano, não ajustado". Testes: `tests/test_dfp.py` (contas em `tests/dfp_contas.js` e
 invariantes dos arquivos).
 
 ## Automação
