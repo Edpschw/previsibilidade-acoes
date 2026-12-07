@@ -44,4 +44,10 @@ assert.strictEqual(p.comDado, 2);
 assert.strictEqual(p.sem_lucro, 1);
 assert.strictEqual(p.sem_dado, 1);
 
+// eventos sem auditoria (release ou Relatório da Administração) contados para o selo do ano
+assert.strictEqual(F.naoAuditados({ nao_recorrentes: [
+  { fonte: { auditado: false } }, { fonte: { auditado: true } }, { fonte: null }, { fonte: { auditado: false } },
+] }), 2);
+assert.strictEqual(F.naoAuditados({}), 0);
+
 console.log("ok");

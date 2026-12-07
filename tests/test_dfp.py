@@ -52,6 +52,9 @@ class ArquivosDFP(unittest.TestCase):
                     self.assertIn(x["conferido"], ("humano", "automatico"), c.stem)
                     self.assertTrue(x["fonte"]["link"].startswith("https://www.rad.cvm.gov.br/"), (c.stem, x["descricao"]))
                     self.assertTrue(x["fonte"]["trecho"], (c.stem, x["descricao"]))
+                    # origem declarada: DFP auditada, ou release/RA com o selo de não auditado
+                    self.assertIn(x["fonte"]["origem"], ("dfp", "release", "relatorio_administracao"), (c.stem, x["descricao"]))
+                    self.assertEqual(x["fonte"]["auditado"], x["fonte"]["origem"] == "dfp")
                     if x["moeda"] == "BRL":
                         soma += x["valor_liquido"]
                     else:

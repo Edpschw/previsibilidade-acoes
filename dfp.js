@@ -103,8 +103,19 @@
     if (!f) return "";
     var R = RT(), doc = R.estado.lingua === "en" ? (f.doc_en || f.doc) : f.doc;
     var rot = f.pagina ? R.L("p. ", "p. ") + f.pagina : R.L("documento", "document");
-    return '<a class="dfp-prova" href="' + R.esc(f.link) + '" target="_blank" rel="noopener" title="' + R.esc(doc + (f.trecho ? " — “" + f.trecho + "”" : "")) + '">' +
-      R.esc(rot) + " ↗</a>";
+    var link = function (g, rotulo) {
+      var d = R.estado.lingua === "en" ? (g.doc_en || g.doc) : g.doc;
+      return '<a class="dfp-prova" href="' + R.esc(g.link) + '" target="_blank" rel="noopener" title="' + R.esc(d + (g.trecho ? " — “" + g.trecho + "”" : "")) + '">' +
+        R.esc(rotulo) + " ↗</a>";
+    };
+    // fonte não auditada (release ou Relatório da Administração): selo; DFP com o release ao lado: link secundário
+    return link(f, rot) + (f.auditado === false ? ' <span class="selo dfp-na" title="' + R.esc(R.t("dfp_na_dica")) + '">' + R.t("dfp_na") + "</span>" : "") +
+      (f.secundaria ? ' <span class="dfp-sec">' + link(f.secundaria, R.t("dfp_release")) + "</span>" : "");
+  }
+
+  /** eventos do ano cuja fonte é o release ou o Relatório da Administração (sem auditoria) */
+  function naoAuditados(ano) {
+    return (ano.nao_recorrentes || []).filter(function (x) { return x.fonte && x.fonte.auditado === false; }).length;
   }
   function citacao(f) {
     if (!f) return "";
@@ -122,7 +133,8 @@
       var resumo = '<span class="num">' + ex + "</span> · " + t("dfp_lucro") + " " + din(a.lucro && a.lucro.valor) +
         (a.lucro_ajustado != null ? " · " + t("dfp_ajustado") + " <b>" + din(a.lucro_ajustado) + "</b>" + (a.ajustado_estimado ? ' <span class="selo">' + t("dfp_estimado") + "</span>" : "")
           : ' · <span class="mudo">' + t("dfp_sem_itens") + "</span>") +
-        ' <span class="mudo">· ' + R.tf(a.nao_recorrentes.length === 1 ? "dfp_item1" : "dfp_itens", a.nao_recorrentes.length) + (a.pendentes ? " · " + R.tf(a.pendentes === 1 ? "dfp_pendente1" : "dfp_pendentes", a.pendentes) : "") + "</span>";
+        ' <span class="mudo">· ' + R.tf(a.nao_recorrentes.length === 1 ? "dfp_item1" : "dfp_itens", a.nao_recorrentes.length) +
+        (naoAuditados(a) ? " · " + R.tf("dfp_na_n", naoAuditados(a)) : "") + (a.pendentes ? " · " + R.tf(a.pendentes === 1 ? "dfp_pendente1" : "dfp_pendentes", a.pendentes) : "") + "</span>";
       var linhas = a.nao_recorrentes.map(function (x) {
         var cat = CATEGORIAS[x.categoria] || CATEGORIAS.outros;
         var brl = x.moeda === "BRL";
@@ -191,6 +203,6 @@
   window.RealTermsDFP = {
     PILOTO: PILOTO, tickerDe: tickerDe, secoes: secoes, html: html, preencher: preencher,
     // contas (tests/dfp_contas.js)
-    emMil: emMil, somaItens: somaItens, series: series, placar: placar,
+    emMil: emMil, somaItens: somaItens, series: series, placar: placar, naoAuditados: naoAuditados,
   };
 })();

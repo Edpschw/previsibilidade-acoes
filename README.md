@@ -63,7 +63,9 @@ Na página da empresa (`#/TICKER`) de PETR4, VALE3, ITUB4, BBDC4, BBAS3, BBSE3, 
 ano, e a lista de eventos com o link da prova) e "Política de dividendos" (mínimo, proventos declarados, payout e
 aderência ano a ano). Os arquivos `data/dfp/<TICKER>.js` vêm do repositório `base-dfp` (`python3 exportar.py`,
 não edite à mão) e só trazem itens conferidos; cada número leva documento, página, trecho e link da CVM. Sem
-conversão, itens em US$ ficam fora da soma. Testes: `tests/test_dfp.py` (contas em `tests/dfp_contas.js` e
+conversão, itens em US$ ficam fora da soma. A citação principal é a DFP auditada (notas e demonstrações) sempre que o
+número está lá (regra `confere_dfp` da base-dfp, com o release como link secundário); número que só está no release
+ou no Relatório da Administração leva o selo "não auditado". Testes: `tests/test_dfp.py` (contas em `tests/dfp_contas.js` e
 invariantes dos arquivos).
 
 ## Automação
