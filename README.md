@@ -56,6 +56,18 @@ A CVM regera os ZIPs dos últimos anos quando há reapresentação. Use `python3
 
 Depois de editar `app.js` ou `style.css`, rode `python3 scripts/versionar.py` (o processamento já faz isso).
 
+## Dados conferidos da base-dfp (piloto, 11 empresas)
+
+Na página da empresa (`#/TICKER`) de PETR4, VALE3, ITUB4, BBDC4, BBAS3, BBSE3, PSSA3, WEGE3, EGIE3, RENT3 e PRIO3,
+`dfp.js` acrescenta duas seções: "Lucro ajustado e não recorrentes" (lucro dos controladores × lucro ajustado por
+ano, e a lista de eventos com o link da prova) e "Política de dividendos" (mínimo, proventos declarados, payout e
+aderência ano a ano). Os arquivos `data/dfp/<TICKER>.js` vêm do repositório `base-dfp` (`python3 exportar.py`,
+não edite à mão) e só trazem itens conferidos; cada número leva documento, página, trecho e link da CVM. Sem
+conversão, itens em US$ ficam fora da soma. A citação principal é a DFP auditada (notas e demonstrações) sempre que o
+número está lá (regra `confere_dfp` da base-dfp, com o release como link secundário); número que só está no release
+ou no Relatório da Administração leva o selo "não auditado". Variação cambial (inclusive hedge cambial e conversão) não é não recorrente: fica no lucro ajustado e aparece em cada ano à parte, como "Efeito cambial no ano, não ajustado". Testes: `tests/test_dfp.py` (contas em `tests/dfp_contas.js` e
+invariantes dos arquivos).
+
 ## Automação
 
 O GitHub Actions roda `.github/workflows/atualizar.yml` em todo dia útil, às 20h17 de Brasília (e sob demanda pela aba Actions):

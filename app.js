@@ -568,10 +568,13 @@
   }
 
   /** seções da página: [id, chave do rótulo] na ordem em que aparecem */
-  function secoesDe(i) {
+  function secoesDe(i, e) {
     var s = [["s-valuation", "sec_valuation"]];
     if (i.d12) s.push(["s-12m", "sec_12m"]);
-    s.push(["s-fund", "sec_fund"], ["s-hist", "sec_hist"], ["s-indice", "sec_indice"], ["s-dem", "sec_dem"], ["s-metodo", "sec_metodo"]);
+    s.push(["s-fund", "sec_fund"]);
+    // dados conferidos da base-dfp (dfp.js), só nas empresas do piloto
+    if (e && window.RealTermsDFP) s.push.apply(s, window.RealTermsDFP.secoes(e));
+    s.push(["s-hist", "sec_hist"], ["s-indice", "sec_indice"], ["s-dem", "sec_dem"], ["s-metodo", "sec_metodo"]);
     return s;
   }
   function capitulo(secs, id) {
@@ -589,7 +592,7 @@
     document.title = ticker + " · " + nomeCurto(e.nome) + " · Real Terms";
     estado.ticker = ticker;
     var i = indicadores(e), s = score(e), nv = nivelScore(s && s.total), cot = cotacaoDe(e, ticker);
-    var secs = secoesDe(i);
+    var secs = secoesDe(i, e);
     var raio = 44, circ = 2 * Math.PI * raio;
     var frase = resumo(e, i);
 
@@ -685,7 +688,8 @@
         '<span class="mudo sub">' + L("Até ", "To ") + data(i.d12.ate) + " · DFP + ITR</span></div>" + cartoes(doze12) + "</section>" : "") +
       '<section class="cartao secao" id="s-fund">' + titulo("s-fund", "", tf("fund_titulo", i.ano)) +
       '<span class="mudo sub">' + (estado.moeda === "usd" ? t("convertidos") : t("em_reais")) + "</span></div>" + cartoes(cards) +
-      (e.financeiro ? '<p class="aviso">' + t("aviso_fin") + "</p>" : "") + avisoCaixa(e, i) + "</section>";
+      (e.financeiro ? '<p class="aviso">' + t("aviso_fin") + "</p>" : "") + avisoCaixa(e, i) + "</section>" +
+      (window.RealTermsDFP ? window.RealTermsDFP.html(e, function (id) { return capitulo(secs, id); }) : "");
 
     var comp = '<section class="cartao secao" id="s-indice"><h2>' + capitulo(secs, "s-indice") + t("indice_titulo") + '</h2><div class="comp">' + (s ? componentes().map(function (c) {
       var v = s.componentes[c.id];
@@ -751,6 +755,7 @@
     });
     desenharEmpresa(e);
     observarSecoes();
+    if (window.RealTermsDFP) window.RealTermsDFP.preencher(e);
   }
 
   // ---------------------------------------------------------------- navegação por seções
@@ -1227,7 +1232,7 @@
     t: t, tf: tf, L: L, mapa: mapa, locale: locale,
     dinheiro: dinheiro, porAcao: porAcao, pct: pct, vezes: vezes, nf: nf, data: data, esc: esc,
     nomeCurto: nomeCurto, setor: setor, setorChave: setorChave, grupoSetor: GRUPOS.grupoDe, visiveis: visiveis, setorAtivo: setorAtivo, definirSetor: definirSetor, score: score, nivelScore: nivelScore, indicadores: indicadores,
-    linhas: linhas, observarSecoes: observarSecoes, componentes: componentes,
+    linhas: linhas, barras: barras, observarSecoes: observarSecoes, componentes: componentes,
     // séries para o curso da página inicial (inicio.js)
     serie: serie, porAcaoAnual: porAcaoAnual, qtd: qtd, multiplos: multiplos, precosAno: precosAno, cotacaoDe: cotacaoDe,
   };
