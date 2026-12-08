@@ -447,7 +447,7 @@
     var fora = c.fora.length ? '<div class="q-tabela"><table class="q-casos"><thead><tr><th>Ticker</th><th>' + L("Nome na B3", "B3 name") + '</th><th class="num">' + L("Volume por dia", "Daily volume") +
       "</th><th>" + L("Por que ficou de fora", "Why it is missing") + "</th></tr></thead><tbody>" + c.fora.map(function (x) {
         return "<tr><td><b>" + esc(x.t) + "</b></td><td>" + esc(x.nome) + '</td><td class="num">' + mil(x.volume / 1000) + '</td><td class="q-quebra">' + esc(x.motivo) + "</td></tr>";
-      }).join("") + "</tbody></table></div>" : '<p class="pos">' + L("Nenhum emissor acima do corte de liquidez ficou de fora da base.", "No issuer above the liquidity cut is missing from the database.") + "</p>";
+      }).join("") + "</tbody></table></div>" : '<p class="pos">' + (c.universo === "ibovespa" ? L("Nenhuma empresa do Ibovespa ficou de fora da base.", "No Ibovespa company is missing from the database.") : L("Nenhum emissor acima do corte de liquidez ficou de fora da base.", "No issuer above the liquidity cut is missing from the database.")) + "</p>";
     var ptax = Object.keys(q.gerais || {}).map(function (id) { return cartaoCruz(id, q.gerais[id], null); }).join("");
     return '<section class="cartao bloco"><h2>' + L("Vale para toda a base", "Applies to the whole database") + '</h2><p class="mudo">' +
       L("O câmbio que converte tudo para dólar, a cobertura da B3 até a base e a data de cada fonte: não dependem da empresa.",
@@ -455,7 +455,9 @@
       (ptax ? '<h3 class="q-grupo-tit">' + esc(T(GRUPOS.bcb)) + '</h3><div class="q-cards">' + ptax + "</div>" : "") +
       '<div class="q-duas"><div><h3>' + L("Da B3 até a base", "From B3 to the database") + "</h3>" +
       degrau(L("Emissores com ação negociada", "Issuers with traded shares"), c.emissores_negociados, L("últimos ", "last ") + c.pregoes + L(" pregões", " sessions")) +
-      degrau(L("Acima do corte de liquidez", "Above the liquidity cut"), c.acima_corte, L("R$ 1 mi por dia", "R$ 1 million a day")) +
+      (c.universo === "ibovespa"
+        ? degrau(L("Na carteira do Ibovespa", "In the Ibovespa portfolio"), c.acima_corte, L("e acima de R$ 1 mi por dia", "and above R$ 1 million a day"))
+        : degrau(L("Acima do corte de liquidez", "Above the liquidity cut"), c.acima_corte, L("R$ 1 mi por dia", "R$ 1 million a day"))) +
       degrau(L("Na base", "In the database"), c.na_base, pctTxt(c.cobertura, 0)) + fora +
       '<p class="mudo">' + L("Referências públicas de empresas listadas: ", "Public counts of listed companies: ") +
       c.referencias.map(function (r) { return esc(r[0]) + ": " + esc(r[1]); }).join(" · ") + "</p>" +

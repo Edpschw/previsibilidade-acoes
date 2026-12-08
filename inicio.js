@@ -263,8 +263,8 @@
       ],
       atencao: ["Tickers parecidos não são a mesma classe: confira o número final antes de comprar.", "Similar tickers aren't the same class: check the final number before buying."],
       pratica: function (c) {
-        return L("Os códigos de " + b(c.nm) + " são " + b(c.e.tickers.join(", ")) + ". Nos últimos 21 pregões, negociou em média " + b(din(hojeMoeda(c.e.liquidez / 1000))) + " por dia. O Real Terms só mostra empresas com pelo menos R$ 1 milhão por dia.",
-          b(c.nm) + "'s tickers are " + b(c.e.tickers.join(", ")) + ". Over the last 21 sessions it traded " + b(din(hojeMoeda(c.e.liquidez / 1000))) + " a day on average. Real Terms only shows companies trading at least R$ 1 million a day.");
+        return L("Os códigos de " + b(c.nm) + " são " + b(c.e.tickers.join(", ")) + ". Nos últimos 21 pregões, negociou em média " + b(din(hojeMoeda(c.e.liquidez / 1000))) + " por dia. O Real Terms só mostra as empresas do Ibovespa, todas com pelo menos R$ 1 milhão por dia.",
+          b(c.nm) + "'s tickers are " + b(c.e.tickers.join(", ")) + ". Over the last 21 sessions it traded " + b(din(hojeMoeda(c.e.liquidez / 1000))) + " a day on average. Real Terms only shows Ibovespa companies, all trading at least R$ 1 million a day.");
       },
       visual: function (c) {
         var corpo = traco("M210 22 V238", "eixo", 0), p = c.preco || 10;

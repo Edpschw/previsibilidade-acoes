@@ -13,6 +13,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 ARQ = Path(__file__).resolve().parent.parent / "data" / "empresas.js"
+import universo  # noqa: E402
+
+
+def no_universo(ticker):
+    """Com SOMENTE_IBOVESPA, os casos reais de empresas fora do índice ficam sem base para conferir."""
+    return not universo.SOMENTE_IBOVESPA or ticker[:4] in universo.raizes_ibovespa()
 
 
 def carregar():
@@ -28,6 +34,8 @@ class Base(unittest.TestCase):
         cls.por_ticker = {t: e for e in cls.d["empresas"] for t in e["tickers"]}
 
     def e(self, ticker):
+        if not no_universo(ticker):
+            self.skipTest(f"{ticker} fora do Ibovespa (scripts/universo.py)")
         self.assertIn(ticker, self.por_ticker, f"{ticker} saiu da base")
         return self.por_ticker[ticker]
 
@@ -36,6 +44,11 @@ class Base(unittest.TestCase):
 
     # ---- cobertura
     def test_tamanho_da_base(self):
+        if universo.SOMENTE_IBOVESPA:
+            # carteira do Ibovespa: 74 companhias em dez/2026; todas têm de estar na base, e só elas
+            cd = {e["cd_cvm"].lstrip("0") for e in self.d["empresas"]}
+            self.assertEqual(cd, universo.cd_cvms_ibovespa())
+            return
         # corte de liquidez de R$ 1 mi/dia: 188 empresas em nov/2026
         self.assertGreaterEqual(len(self.d["empresas"]), 150)
 
@@ -48,7 +61,8 @@ class Base(unittest.TestCase):
 
     def test_casos_que_ja_faltaram(self):
         for t in ("SAPR11", "B3SA3", "BPAC11", "CSNA3", "MBRF3", "CEAB3", "TUPY3", "TIMS3", "PETR4", "VALE3", "ITUB4"):
-            self.e(t)
+            if no_universo(t):
+                self.e(t)
 
     def test_ticker_em_uma_empresa_so(self):
         vistos = {}

@@ -1,20 +1,17 @@
 {
- "gerado_em": "2026-12-05 04:27",
- "empresas": 189,
+ "gerado_em": "2026-12-07 23:06",
+ "universo": "ibovespa",
+ "empresas": 74,
  "cobertura": 1.0,
  "emissores_negociados": 302,
- "cotacoes_em": "2026-12-04",
+ "cotacoes_em": "2026-12-07",
  "graves": [
-  "AZUL3|LPA divergente",
-  "ENEV3|LPA divergente",
-  "HBRE3|LPA divergente",
-  "RAIZ55|valor de mercado ausente",
-  "TFCO4|LPA divergente"
+  "ENEV3|LPA divergente"
  ],
  "por_severidade": {
-  "info": 145,
-  "baixa": 93,
-  "média": 33,
-  "alta": 5
+  "info": 58,
+  "baixa": 15,
+  "média": 6,
+  "alta": 1
  }
 }

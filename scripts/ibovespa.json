@@ -1,0 +1,529 @@
+{
+ "descricao": "Carteira teórica do Ibovespa, uma linha por companhia (cd_cvm sem zeros à esquerda), da maior para a menor participação. Define o universo do site quando SOMENTE_IBOVESPA = True em scripts/universo.py. Copiada de base-dfp/config/ibovespa.json; para atualizar, refaça pela API da B3 (GetPortfolioDay, índice IBOV).",
+ "fonte": "https://sistemaswebb3-listados.b3.com.br/indexProxy/indexCall/GetPortfolioDay (index IBOV); cd_cvm pelo cadastro de emissores da B3 (previsibilidade-acoes/scripts/sources/b3/empresas_b3.json)",
+ "data_carteira": "2026-12-07",
+ "empresas": [
+  {
+   "cd_cvm": "9512",
+   "ticker": "PETR4",
+   "outros_tickers": [
+    "PETR3"
+   ],
+   "nome": "Petrobras",
+   "peso": 12.589
+  },
+  {
+   "cd_cvm": "19348",
+   "ticker": "ITUB4",
+   "outros_tickers": [],
+   "nome": "Itaú Unibanco Holding",
+   "peso": 9.163
+  },
+  {
+   "cd_cvm": "4170",
+   "ticker": "VALE3",
+   "outros_tickers": [],
+   "nome": "Vale",
+   "peso": 9.058
+  },
+  {
+   "cd_cvm": "2437",
+   "ticker": "AXIA3",
+   "outros_tickers": [],
+   "nome": "Axia Energia (Eletrobras)",
+   "peso": 4.613
+  },
+  {
+   "cd_cvm": "14443",
+   "ticker": "SBSP3",
+   "outros_tickers": [],
+   "nome": "Sabesp",
+   "peso": 4.262
+  },
+  {
+   "cd_cvm": "906",
+   "ticker": "BBDC4",
+   "outros_tickers": [
+    "BBDC3"
+   ],
+   "nome": "Bradesco",
+   "peso": 3.883
+  },
+  {
+   "cd_cvm": "7617",
+   "ticker": "ITSA4",
+   "outros_tickers": [],
+   "nome": "Itaúsa",
+   "peso": 3.368
+  },
+  {
+   "cd_cvm": "20087",
+   "ticker": "EMBJ3",
+   "outros_tickers": [],
+   "nome": "Embraer",
+   "peso": 3.338
+  },
+  {
+   "cd_cvm": "21610",
+   "ticker": "B3SA3",
+   "outros_tickers": [],
+   "nome": "B3",
+   "peso": 3.263
+  },
+  {
+   "cd_cvm": "5410",
+   "ticker": "WEGE3",
+   "outros_tickers": [],
+   "nome": "WEG",
+   "peso": 3.046
+  },
+  {
+   "cd_cvm": "22616",
+   "ticker": "BPAC11",
+   "outros_tickers": [],
+   "nome": "BTG Pactual",
+   "peso": 2.862
+  },
+  {
+   "cd_cvm": "23264",
+   "ticker": "ABEV3",
+   "outros_tickers": [],
+   "nome": "Ambev",
+   "peso": 2.762
+  },
+  {
+   "cd_cvm": "21237",
+   "ticker": "ENEV3",
+   "outros_tickers": [],
+   "nome": "Eneva",
+   "peso": 2.276
+  },
+  {
+   "cd_cvm": "20010",
+   "ticker": "EQTL3",
+   "outros_tickers": [],
+   "nome": "Equatorial",
+   "peso": 1.915
+  },
+  {
+   "cd_cvm": "14311",
+   "ticker": "CPLE3",
+   "outros_tickers": [],
+   "nome": "Copel",
+   "peso": 1.905
+  },
+  {
+   "cd_cvm": "22187",
+   "ticker": "PRIO3",
+   "outros_tickers": [],
+   "nome": "PRIO",
+   "peso": 1.902
+  },
+  {
+   "cd_cvm": "1023",
+   "ticker": "BBAS3",
+   "outros_tickers": [],
+   "nome": "Banco do Brasil",
+   "peso": 1.833
+  },
+  {
+   "cd_cvm": "24821",
+   "ticker": "RDOR3",
+   "outros_tickers": [],
+   "nome": "Rede D'Or",
+   "peso": 1.673
+  },
+  {
+   "cd_cvm": "24295",
+   "ticker": "VBBR3",
+   "outros_tickers": [],
+   "nome": "Vibra Energia",
+   "peso": 1.591
+  },
+  {
+   "cd_cvm": "18465",
+   "ticker": "UGPA3",
+   "outros_tickers": [],
+   "nome": "Ultrapar",
+   "peso": 1.379
+  },
+  {
+   "cd_cvm": "3980",
+   "ticker": "GGBR4",
+   "outros_tickers": [],
+   "nome": "Gerdau",
+   "peso": 1.344
+  },
+  {
+   "cd_cvm": "13986",
+   "ticker": "SUZB3",
+   "outros_tickers": [],
+   "nome": "Suzano",
+   "peso": 1.342
+  },
+  {
+   "cd_cvm": "19739",
+   "ticker": "RENT3",
+   "outros_tickers": [],
+   "nome": "Localiza",
+   "peso": 1.173
+  },
+  {
+   "cd_cvm": "19445",
+   "ticker": "CSMG3",
+   "outros_tickers": [],
+   "nome": "Copasa",
+   "peso": 1.029
+  },
+  {
+   "cd_cvm": "17671",
+   "ticker": "VIVT3",
+   "outros_tickers": [],
+   "nome": "Telefônica Brasil (Vivo)",
+   "peso": 1.027
+  },
+  {
+   "cd_cvm": "17450",
+   "ticker": "RAIL3",
+   "outros_tickers": [],
+   "nome": "Rumo",
+   "peso": 0.986
+  },
+  {
+   "cd_cvm": "23159",
+   "ticker": "BBSE3",
+   "outros_tickers": [],
+   "nome": "BB Seguridade",
+   "peso": 0.923
+  },
+  {
+   "cd_cvm": "5258",
+   "ticker": "RADL3",
+   "outros_tickers": [],
+   "nome": "Raia Drogasil",
+   "peso": 0.913
+  },
+  {
+   "cd_cvm": "2453",
+   "ticker": "CMIG4",
+   "outros_tickers": [],
+   "nome": "Cemig",
+   "peso": 0.858
+  },
+  {
+   "cd_cvm": "15253",
+   "ticker": "ENGI11",
+   "outros_tickers": [],
+   "nome": "Energisa",
+   "peso": 0.782
+  },
+  {
+   "cd_cvm": "19992",
+   "ticker": "TOTS3",
+   "outros_tickers": [],
+   "nome": "Totvs",
+   "peso": 0.727
+  },
+  {
+   "cd_cvm": "24929",
+   "ticker": "TIMS3",
+   "outros_tickers": [],
+   "nome": "TIM",
+   "peso": 0.7
+  },
+  {
+   "cd_cvm": "18821",
+   "ticker": "MOTV3",
+   "outros_tickers": [],
+   "nome": "Motiva (CCR)",
+   "peso": 0.698
+  },
+  {
+   "cd_cvm": "25372",
+   "ticker": "ASAI3",
+   "outros_tickers": [],
+   "nome": "Assaí",
+   "peso": 0.592
+  },
+  {
+   "cd_cvm": "22357",
+   "ticker": "ALOS3",
+   "outros_tickers": [],
+   "nome": "Allos",
+   "peso": 0.554
+  },
+  {
+   "cd_cvm": "20788",
+   "ticker": "MBRF3",
+   "outros_tickers": [],
+   "nome": "Marfrig (MBRF)",
+   "peso": 0.536
+  },
+  {
+   "cd_cvm": "12653",
+   "ticker": "KLBN11",
+   "outros_tickers": [],
+   "nome": "Klabin",
+   "peso": 0.517
+  },
+  {
+   "cd_cvm": "18376",
+   "ticker": "ISAE4",
+   "outros_tickers": [],
+   "nome": "ISA Energia (ISA CTEEP)",
+   "peso": 0.509
+  },
+  {
+   "cd_cvm": "24260",
+   "ticker": "SMFT3",
+   "outros_tickers": [],
+   "nome": "Smart Fit",
+   "peso": 0.49
+  },
+  {
+   "cd_cvm": "17329",
+   "ticker": "EGIE3",
+   "outros_tickers": [],
+   "nome": "Engie Brasil Energia",
+   "peso": 0.481
+  },
+  {
+   "cd_cvm": "23795",
+   "ticker": "CXSE3",
+   "outros_tickers": [],
+   "nome": "Caixa Seguridade",
+   "peso": 0.473
+  },
+  {
+   "cd_cvm": "21881",
+   "ticker": "FLRY3",
+   "outros_tickers": [],
+   "nome": "Fleury",
+   "peso": 0.435
+  },
+  {
+   "cd_cvm": "20532",
+   "ticker": "SANB11",
+   "outros_tickers": [],
+   "nome": "Santander Brasil",
+   "peso": 0.409
+  },
+  {
+   "cd_cvm": "8656",
+   "ticker": "GOAU4",
+   "outros_tickers": [],
+   "nome": "Metalúrgica Gerdau",
+   "peso": 0.396
+  },
+  {
+   "cd_cvm": "20982",
+   "ticker": "MULT3",
+   "outros_tickers": [],
+   "nome": "Multiplan",
+   "peso": 0.39
+  },
+  {
+   "cd_cvm": "8133",
+   "ticker": "LREN3",
+   "outros_tickers": [],
+   "nome": "Lojas Renner",
+   "peso": 0.367
+  },
+  {
+   "cd_cvm": "20257",
+   "ticker": "TAEE11",
+   "outros_tickers": [],
+   "nome": "Taesa",
+   "peso": 0.36
+  },
+  {
+   "cd_cvm": "19836",
+   "ticker": "CSAN3",
+   "outros_tickers": [],
+   "nome": "Cosan",
+   "peso": 0.356
+  },
+  {
+   "cd_cvm": "18660",
+   "ticker": "CPFE3",
+   "outros_tickers": [],
+   "nome": "CPFL Energia",
+   "peso": 0.343
+  },
+  {
+   "cd_cvm": "25585",
+   "ticker": "CMIN3",
+   "outros_tickers": [],
+   "nome": "CSN Mineração",
+   "peso": 0.321
+  },
+  {
+   "cd_cvm": "16659",
+   "ticker": "PSSA3",
+   "outros_tickers": [],
+   "nome": "Porto Seguro",
+   "peso": 0.319
+  },
+  {
+   "cd_cvm": "21431",
+   "ticker": "HYPE3",
+   "outros_tickers": [],
+   "nome": "Hypera",
+   "peso": 0.296
+  },
+  {
+   "cd_cvm": "8672",
+   "ticker": "IGTI11",
+   "outros_tickers": [],
+   "nome": "Iguatemi",
+   "peso": 0.218
+  },
+  {
+   "cd_cvm": "14460",
+   "ticker": "CYRE3",
+   "outros_tickers": [],
+   "nome": "Cyrela",
+   "peso": 0.217
+  },
+  {
+   "cd_cvm": "25100",
+   "ticker": "CURY3",
+   "outros_tickers": [],
+   "nome": "Cury",
+   "peso": 0.175
+  },
+  {
+   "cd_cvm": "18724",
+   "ticker": "BRAP4",
+   "outros_tickers": [],
+   "nome": "Bradespar",
+   "peso": 0.171
+  },
+  {
+   "cd_cvm": "22470",
+   "ticker": "MGLU3",
+   "outros_tickers": [],
+   "nome": "Magazine Luiza",
+   "peso": 0.162
+  },
+  {
+   "cd_cvm": "26620",
+   "ticker": "AURE3",
+   "outros_tickers": [],
+   "nome": "Auren Energia",
+   "peso": 0.159
+  },
+  {
+   "cd_cvm": "17973",
+   "ticker": "COGN3",
+   "outros_tickers": [],
+   "nome": "Cogna",
+   "peso": 0.144
+  },
+  {
+   "cd_cvm": "19550",
+   "ticker": "NATU3",
+   "outros_tickers": [],
+   "nome": "Natura",
+   "peso": 0.141
+  },
+  {
+   "cd_cvm": "25291",
+   "ticker": "BRAV3",
+   "outros_tickers": [],
+   "nome": "Brava Energia",
+   "peso": 0.137
+  },
+  {
+   "cd_cvm": "21350",
+   "ticker": "DIRR3",
+   "outros_tickers": [],
+   "nome": "Direcional",
+   "peso": 0.121
+  },
+  {
+   "cd_cvm": "21016",
+   "ticker": "YDUQ3",
+   "outros_tickers": [],
+   "nome": "Yduqs",
+   "peso": 0.11
+  },
+  {
+   "cd_cvm": "14320",
+   "ticker": "USIM5",
+   "outros_tickers": [],
+   "nome": "Usiminas",
+   "peso": 0.106
+  },
+  {
+   "cd_cvm": "4030",
+   "ticker": "CSNA3",
+   "outros_tickers": [],
+   "nome": "CSN (Siderúrgica Nacional)",
+   "peso": 0.103
+  },
+  {
+   "cd_cvm": "8451",
+   "ticker": "POMO4",
+   "outros_tickers": [],
+   "nome": "Marcopolo",
+   "peso": 0.097
+  },
+  {
+   "cd_cvm": "24392",
+   "ticker": "HAPV3",
+   "outros_tickers": [],
+   "nome": "Hapvida",
+   "peso": 0.086
+  },
+  {
+   "cd_cvm": "20915",
+   "ticker": "MRVE3",
+   "outros_tickers": [],
+   "nome": "MRV",
+   "peso": 0.086
+  },
+  {
+   "cd_cvm": "24805",
+   "ticker": "VIVA3",
+   "outros_tickers": [],
+   "nome": "Vivara",
+   "peso": 0.08
+  },
+  {
+   "cd_cvm": "22349",
+   "ticker": "AZZA3",
+   "outros_tickers": [],
+   "nome": "Azzas 2154",
+   "peso": 0.079
+  },
+  {
+   "cd_cvm": "21148",
+   "ticker": "TEND3",
+   "outros_tickers": [],
+   "nome": "Tenda",
+   "peso": 0.079
+  },
+  {
+   "cd_cvm": "20931",
+   "ticker": "BEEF3",
+   "outros_tickers": [],
+   "nome": "Minerva",
+   "peso": 0.07
+  },
+  {
+   "cd_cvm": "24848",
+   "ticker": "CEAB3",
+   "outros_tickers": [],
+   "nome": "C&A Modas",
+   "peso": 0.067
+  },
+  {
+   "cd_cvm": "24716",
+   "ticker": "VAMO3",
+   "outros_tickers": [],
+   "nome": "Vamos",
+   "peso": 0.065
+  }
+ ]
+}

@@ -314,6 +314,9 @@ def main():
     for t, r in b3.items():
         vol_raiz[t[:4]] += r["volume"]
     raizes_liq = {r for r, v in vol_raiz.items() if v >= P.LIQUIDEZ_MIN}
+    import universo
+    if universo.SOMENTE_IBOVESPA:  # escopo do site: só a carteira do Ibovespa (scripts/universo.py)
+        raizes_liq &= universo.raizes_ibovespa()
 
     # B3 → base
     fora = []
@@ -348,6 +351,7 @@ def main():
     raizes_base = {t[:4] for e in empresas for t in e["tickers"] if t in b3}
     resumo = {
         "gerado_em": d["gerado_em"],
+        "universo": universo.escopo(),
         "empresas": len(empresas),
         # dos emissores acima do corte de liquidez, quantos estão na base
         "cobertura": round(len(raizes_base & raizes_liq) / max(len(raizes_liq), 1), 4),
@@ -360,6 +364,7 @@ def main():
     import qualidade as Q
     Q.gerar(d, achados, {
         "pregoes": n_pregoes, "emissores_negociados": len(raizes_b3), "acima_corte": len(raizes_liq),
+        "universo": universo.escopo(),
         "na_base": len(raizes_base & raizes_liq), "cobertura": resumo["cobertura"], "empresas": len(empresas),
         "lista_b3": sum(1 for r in lista_b3 if r.get("type") == "1"), "cvm_ativas": len(cad),
         "fora": [{"t": t, "nome": r["nome"], "volume": round(r["volume"]), "motivo": m} for t, r, m in fora],
@@ -389,7 +394,9 @@ def trava(novo, anterior):
         if anterior.get("cotacoes_em") and novo["cotacoes_em"] < anterior["cotacoes_em"]:
             problemas.append(f"cotações recuaram de {anterior['cotacoes_em']} para {novo['cotacoes_em']} "
                              "(pregão mais recente não foi baixado)")
-        if novo["empresas"] < anterior["empresas"] * 0.95:
+        # troca de universo (liquidez → Ibovespa) muda o tamanho de propósito: não compara com a anterior
+        mesmo_universo = anterior.get("universo", "liquidez") == novo.get("universo", "liquidez")
+        if mesmo_universo and novo["empresas"] < anterior["empresas"] * 0.95:
             problemas.append(f"base encolheu de {anterior['empresas']} para {novo['empresas']} empresas")
         novas = sorted(set(novo["graves"]) - set(anterior["graves"]))
         if len(novas) > 5:

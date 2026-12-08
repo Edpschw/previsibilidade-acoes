@@ -84,6 +84,23 @@ class BasePostgres(unittest.TestCase):
             self.assertEqual(self.contar(f"select count(*) from {t} where empresa_id not in (select id from empresa)"), 0, t)
         self.assertEqual(cb.comparar(menor, self.exportar(carga)), [])
 
+    def test_empresa_fora_do_ibovespa_fica_no_banco(self):
+        """Com universo.SOMENTE_IBOVESPA, quem sai do JSON só por estar fora do índice não é apagada:
+        as linhas dela são encerradas (carga_ate) e o histórico continua no banco (2026-12-08)."""
+        import universo
+        d = self.amostra(10)
+        d["empresas"][-1]["cd_cvm"] = "99999"  # fora da carteira
+        cb.publicar(self.conn, d)
+        menor = copy.deepcopy(d)
+        menor["empresas"] = d["empresas"][:-1]
+        with mock.patch.object(universo, "SOMENTE_IBOVESPA", True):
+            carga, resumo = cb.publicar(self.conn, menor)
+        self.assertEqual(resumo["expurgadas"], 0)
+        self.assertEqual(self.contar("select count(*) from empresa where cd_cvm = '99999'"), 1)
+        self.assertGreater(self.contar("select count(*) from fundamento_anual f join empresa e on e.id = f.empresa_id "
+                                       "where e.cd_cvm = '99999'"), 0)
+        self.assertEqual(cb.comparar(menor, self.exportar(carga)), [])
+
     def test_mesma_base_de_novo_nao_duplica_linhas(self):
         d = self.amostra()
         cb.publicar(self.conn, d)

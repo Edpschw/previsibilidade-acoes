@@ -1,45 +1,10 @@
 [
  {
-  "ticker": "ABCB4",
-  "nome": "BCO ABC BRASIL S.A.",
-  "sev": "info",
-  "regra": "só demonstração individual",
-  "msg": "a empresa não publica consolidado"
- },
- {
   "ticker": "ABEV3",
   "nome": "AMBEV S.A.",
   "sev": "info",
   "regra": "quebra de base",
   "msg": "2012: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "AGRO3",
-  "nome": "BRASILAGRO - CIA BRAS DE PROP AGRICOLAS",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2010→2011: ×10.5"
- },
- {
-  "ticker": "AGRO3",
-  "nome": "BRASILAGRO - CIA BRAS DE PROP AGRICOLAS",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.8% × pagos em 2025 (DFP) 9.5%"
- },
- {
-  "ticker": "AGRO3",
-  "nome": "BRASILAGRO - CIA BRAS DE PROP AGRICOLAS",
-  "sev": "baixa",
-  "regra": "ITR atrasado",
-  "msg": "último ITR é de 2026-03-31"
- },
- {
-  "ticker": "ALLD3",
-  "nome": "ALLIED TECNOLOGIA S.A.",
-  "sev": "info",
-  "regra": "caixa operacional > 2× EBITDA",
-  "msg": "2025: 2,179,430 × EBITDA 551,870; explicado por capital de giro (1,628,059)"
  },
  {
   "ticker": "ALOS3",
@@ -49,88 +14,11 @@
   "msg": "2011: grupamento 10:1 (a ficha da B3 não lista)"
  },
  {
-  "ticker": "AMER3",
-  "nome": "AMERICANAS S.A. - em Recuperação Judicial",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2023→2024: ×22.19 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "AMOB3",
-  "nome": "Automob Participações S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2024: calculado R$ -0.06 × declarado R$ -6.56 (razão 0.01)"
- },
- {
-  "ticker": "AMOB3",
-  "nome": "Automob Participações S.A.",
-  "sev": "info",
-  "regra": "caixa operacional > 2× EBITDA",
-  "msg": "2025: 1,089,712 × EBITDA 425,863; explicado por capital de giro (557,414)"
- },
- {
-  "ticker": "ANIM3",
-  "nome": "ANIMA HOLDING S.A.",
-  "sev": "baixa",
-  "regra": "LPA com sinal trocado na DRE",
-  "msg": "2021: lucro -87,665 mas LPA declarado +0.24 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "ANIM3",
-  "nome": "ANIMA HOLDING S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2014: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "ANIM3",
-  "nome": "ANIMA HOLDING S.A.",
-  "sev": "baixa",
-  "regra": "controladora × consolidado",
-  "msg": "lucro da controladora 123,755 × consolidado 256,665 em 2025"
- },
- {
-  "ticker": "ANIM3",
-  "nome": "ANIMA HOLDING S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 2.6% × pagos em 2025 (DFP) 0.0%"
- },
- {
-  "ticker": "ARML3",
-  "nome": "ARMAC LOCAÇÃO, LOGÍSTICA E SERVIÇOS S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2021: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "ARML3",
-  "nome": "ARMAC LOCAÇÃO, LOGÍSTICA E SERVIÇOS S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 8.7% × pagos em 2025 (DFP) 1.8%"
- },
- {
   "ticker": "ASAI3",
   "nome": "SENDAS DISTRIBUIDORA S.A.",
   "sev": "info",
   "regra": "só demonstração individual",
   "msg": "a empresa não publica consolidado"
- },
- {
-  "ticker": "AUAU3",
-  "nome": "União Pet Participações S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2025: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "AUAU3",
-  "nome": "União Pet Participações S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 2.11× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
  },
  {
   "ticker": "AURE3",
@@ -147,118 +35,6 @@
   "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 9.5%"
  },
  {
-  "ticker": "AZEV3",
-  "nome": "AZEVEDO E TRAVASSOS S.A.",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2020→2021: ×2.75 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "AZEV3",
-  "nome": "AZEVEDO E TRAVASSOS S.A.",
-  "sev": "info",
-  "regra": "ajuste de base inferido",
-  "msg": "2025: 1:3 pela contagem"
- },
- {
-  "ticker": "AZEV3",
-  "nome": "AZEVEDO E TRAVASSOS S.A.",
-  "sev": "média",
-  "regra": "margem líquida extrema",
-  "msg": "-177% em 2025 (holding, ganho não recorrente ou receita mal identificada)"
- },
- {
-  "ticker": "AZEV3",
-  "nome": "AZEVEDO E TRAVASSOS S.A.",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2018→2019: ×0.0"
- },
- {
-  "ticker": "AZEV3",
-  "nome": "AZEVEDO E TRAVASSOS S.A.",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2019→2020: ×14.6"
- },
- {
-  "ticker": "AZEV3",
-  "nome": "AZEVEDO E TRAVASSOS S.A.",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2021→2022: ×5.0"
- },
- {
-  "ticker": "AZEV3",
-  "nome": "AZEVEDO E TRAVASSOS S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 0.19× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "AZEV3",
-  "nome": "AZEVEDO E TRAVASSOS S.A.",
-  "sev": "baixa",
-  "regra": "preço mudou de escala",
-  "msg": "AZEV3: 0.25 no fim de 2025 → 11.23 hoje (evento societário ou movimento forte)"
- },
- {
-  "ticker": "AZUL3",
-  "nome": "AZUL S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ -8.60 × declarado R$ -0.42 (razão 20.47)"
- },
- {
-  "ticker": "AZUL3",
-  "nome": "AZUL S.A.",
-  "sev": "baixa",
-  "regra": "LPA com sinal trocado na DRE",
-  "msg": "2021: lucro -4,213,208 mas LPA declarado +0.16 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "AZUL3",
-  "nome": "AZUL S.A.",
-  "sev": "baixa",
-  "regra": "LPA com sinal trocado na DRE",
-  "msg": "2023: lucro 2,340,930 mas LPA declarado -0.09 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "AZUL3",
-  "nome": "AZUL S.A.",
-  "sev": "baixa",
-  "regra": "LPA com sinal trocado na DRE",
-  "msg": "2024: lucro 9,190,174 mas LPA declarado -0.35 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "AZUL3",
-  "nome": "AZUL S.A.",
-  "sev": "alta",
-  "regra": "LPA divergente",
-  "msg": "2025: calculado R$ 0.04 × declarado R$ 0.16 (razão 0.26)"
- },
- {
-  "ticker": "AZUL3",
-  "nome": "AZUL S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2020: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "AZUL3",
-  "nome": "AZUL S.A.",
-  "sev": "info",
-  "regra": "PL negativo",
-  "msg": "patrimônio líquido negativo em 2025 (P/VP e ROE não se aplicam)"
- },
- {
-  "ticker": "AZUL3",
-  "nome": "AZUL S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 0.13× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
   "ticker": "B3SA3",
   "nome": "B3 S.A. - BRASIL, BOLSA, BALCÃO",
   "sev": "info",
@@ -271,62 +47,6 @@
   "sev": "info",
   "regra": "evento pelo LPA reapresentado",
   "msg": "2015: bonificacao 1:1.2 (a ficha da B3 não lista)"
- },
- {
-  "ticker": "BHIA3",
-  "nome": "Grupo Casas Bahia S.A. - Em Recuperação Judicial",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2024→2025: ×6.88 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "BHIA3",
-  "nome": "Grupo Casas Bahia S.A. - Em Recuperação Judicial",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2023: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "BHIA3",
-  "nome": "Grupo Casas Bahia S.A. - Em Recuperação Judicial",
-  "sev": "info",
-  "regra": "caixa operacional > 2× EBITDA",
-  "msg": "2025: 15,129,000 × EBITDA 2,380,000; explicado por capital de giro (13,512,000)"
- },
- {
-  "ticker": "BHIA3",
-  "nome": "Grupo Casas Bahia S.A. - Em Recuperação Judicial",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 1.55× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "BHIA3",
-  "nome": "Grupo Casas Bahia S.A. - Em Recuperação Judicial",
-  "sev": "baixa",
-  "regra": "preço mudou de escala",
-  "msg": "BHIA3: 3.15 no fim de 2025 → 0.65 hoje (evento societário ou movimento forte)"
- },
- {
-  "ticker": "BMEB4",
-  "nome": "BCO MERCANTIL DO BRASIL S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 6.6% × pagos em 2025 (DFP) 2.2%"
- },
- {
-  "ticker": "BMGB4",
-  "nome": "BANCO BMG S/A",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2019: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "BMGB4",
-  "nome": "BANCO BMG S/A",
-  "sev": "baixa",
-  "regra": "fluxo de caixa não fecha",
-  "msg": "2021: operacional + investimento + financiamento = 244,471 × variação do caixa declarada 0 (erro de extração ou de preenchimento)"
  },
  {
   "ticker": "BPAC11",
@@ -362,97 +82,6 @@
   "sev": "baixa",
   "regra": "receita salta",
   "msg": "2019→2020: ×6.3"
- },
- {
-  "ticker": "BRBI11",
-  "nome": "BRBI BR Partners S.A",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2020→2021: ×0.2"
- },
- {
-  "ticker": "BRBI11",
-  "nome": "BRBI BR Partners S.A",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 18.2%"
- },
- {
-  "ticker": "BRKM5",
-  "nome": "BRASKEM S.A.",
-  "sev": "info",
-  "regra": "PL negativo",
-  "msg": "patrimônio líquido negativo em 2025 (P/VP e ROE não se aplicam)"
- },
- {
-  "ticker": "BRSR6",
-  "nome": "BANCO DO ESTADO DO RIO GRANDE DO SUL SA",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ 1.52 × declarado R$ 310665.00 (razão 0.00)"
- },
- {
-  "ticker": "BRST3",
-  "nome": "BRISANET SERVIÇOS DE TELECOMUNICAÇÕES S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2023: calculado R$ 0.13 × declarado R$ 0.43 (razão 0.29)"
- },
- {
-  "ticker": "BRST3",
-  "nome": "BRISANET SERVIÇOS DE TELECOMUNICAÇÕES S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2024: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "CAML3",
-  "nome": "CAMIL ALIMENTOS S.A.",
-  "sev": "baixa",
-  "regra": "sem últimos 12 meses",
-  "msg": "sem ITR posterior ao último balanço anual (atraso, exercício fora de jan–dez ou plano de contas)"
- },
- {
-  "ticker": "CASH3",
-  "nome": "MÉLIUZ S.A.",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2022→2023: ×10.01 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "CASH3",
-  "nome": "MÉLIUZ S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2020: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "CASH3",
-  "nome": "MÉLIUZ S.A.",
-  "sev": "info",
-  "regra": "ajuste de base inferido",
-  "msg": "2021: 1:6 pela contagem"
- },
- {
-  "ticker": "CBAV3",
-  "nome": "COMPANHIA BRASILEIRA DE ALUMÍNIO",
-  "sev": "baixa",
-  "regra": "LPA declarado por lote de mil",
-  "msg": "2024: declarado R$ -277.00 ≈ 1000 × calculado R$ -0.28 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "CBAV3",
-  "nome": "COMPANHIA BRASILEIRA DE ALUMÍNIO",
-  "sev": "baixa",
-  "regra": "LPA declarado por lote de mil",
-  "msg": "2025: declarado R$ 185.91 ≈ 1000 × calculado R$ 0.19 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "CBAV3",
-  "nome": "COMPANHIA BRASILEIRA DE ALUMÍNIO",
-  "sev": "baixa",
-  "regra": "fluxo de caixa não fecha",
-  "msg": "2021: operacional + investimento + financiamento = 641,895 × variação do caixa declarada 816,621 (erro de extração ou de preenchimento)"
  },
  {
   "ticker": "CEAB3",
@@ -501,7 +130,7 @@
   "nome": "CIA PARANAENSE DE ENERGIA - COPEL",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 8.9% × pagos em 2025 (DFP) 2.8%"
+  "msg": "proventos 12m (B3) 9.0% × pagos em 2025 (DFP) 2.8%"
  },
  {
   "ticker": "CSAN3",
@@ -525,13 +154,6 @@
   "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 18.3%"
  },
  {
-  "ticker": "CSED3",
-  "nome": "CRUZEIRO DO SUL EDUCACIONAL S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2021: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
   "ticker": "CSMG3",
   "nome": "CIA SANEAMENTO DE MINAS GERAIS-COPASA MG",
   "sev": "info",
@@ -543,46 +165,11 @@
   "nome": "CIA SIDERURGICA NACIONAL",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 15.6%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 15.9%"
  },
  {
   "ticker": "CURY3",
   "nome": "Cury Construtora e Incorporadora S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2020: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "CVCB3",
-  "nome": "CVC BRASIL OPERADORA E AGÊNCIA DE VIAGENS S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2017: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "DESK3",
-  "nome": "DESKTOP S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ 0.95 × declarado R$ 0.53 (razão 1.79)"
- },
- {
-  "ticker": "DESK3",
-  "nome": "DESKTOP S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2022: calculado R$ 0.55 × declarado R$ 0.23 (razão 2.39)"
- },
- {
-  "ticker": "DESK3",
-  "nome": "DESKTOP S.A.",
-  "sev": "info",
-  "regra": "ajuste de base inferido",
-  "msg": "2021: 1:3 pela contagem"
- },
- {
-  "ticker": "DEXP3",
-  "nome": "DEXXOS PARTICIPAÇÕES S.A.",
   "sev": "info",
   "regra": "quebra de base",
   "msg": "2020: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
@@ -593,20 +180,6 @@
   "sev": "média",
   "regra": "DY acima de 30%",
   "msg": "32% (dividendo extraordinário ou valor de mercado subestimado)"
- },
- {
-  "ticker": "DXCO3",
-  "nome": "DEXCO S.A.",
-  "sev": "baixa",
-  "regra": "controladora × consolidado",
-  "msg": "lucro da controladora 1,182 × consolidado 63,065 em 2025"
- },
- {
-  "ticker": "DXCO3",
-  "nome": "DEXCO S.A.",
-  "sev": "média",
-  "regra": "P/L extremo",
-  "msg": "3847.2x"
  },
  {
   "ticker": "EGIE3",
@@ -634,175 +207,14 @@
   "nome": "ENERGISA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.9% × pagos em 2025 (DFP) 10.0%"
- },
- {
-  "ticker": "ENJU3",
-  "nome": "ENJOEI S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ -0.16 × declarado R$ -0.54 (razão 0.29)"
- },
- {
-  "ticker": "ENJU3",
-  "nome": "ENJOEI S.A.",
-  "sev": "baixa",
-  "regra": "LPA com sinal trocado na DRE",
-  "msg": "2023: lucro -52,971 mas LPA declarado +0.26 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "ENJU3",
-  "nome": "ENJOEI S.A.",
-  "sev": "info",
-  "regra": "caixa operacional > 2× EBITDA",
-  "msg": "2025: 23,165 × EBITDA 10,435; explicado por itens que não mexem no caixa (impairment, provisões: 8,455) — o EBITDA contábil fica abaixo do 'ajustado' que a empresa divulga"
- },
- {
-  "ticker": "ENJU3",
-  "nome": "ENJOEI S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 0.10× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "ENJU3",
-  "nome": "ENJOEI S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 3.2% × pagos em 2025 (DFP) 0.0%"
- },
- {
-  "ticker": "ENJU3",
-  "nome": "ENJOEI S.A.",
-  "sev": "baixa",
-  "regra": "preço mudou de escala",
-  "msg": "ENJU3: 1.07 no fim de 2025 → 6.22 hoje (evento societário ou movimento forte)"
+  "msg": "proventos 12m (B3) 0.9% × pagos em 2025 (DFP) 10.2%"
  },
  {
   "ticker": "EQTL3",
   "nome": "EQUATORIAL S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.4% × pagos em 2025 (DFP) 11.7%"
- },
- {
-  "ticker": "EUCA4",
-  "nome": "EUCATEX S.A. INDUSTRIA E COMERCIO",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2017: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "EVEN3",
-  "nome": "EVEN CONSTRUTORA E INCORPORADORA S.A.",
-  "sev": "baixa",
-  "regra": "LPA declarado por lote de mil",
-  "msg": "2021: declarado R$ 1123.00 ≈ 1000 × calculado R$ 1.13 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "EVEN3",
-  "nome": "EVEN CONSTRUTORA E INCORPORADORA S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 4.9% × pagos em 2025 (DFP) 25.0%"
- },
- {
-  "ticker": "EZTC3",
-  "nome": "EZ TEC EMPREEND. E PARTICIPACOES S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 2.7% × pagos em 2025 (DFP) 13.1%"
- },
- {
-  "ticker": "FESA4",
-  "nome": "CIA FERRO LIGAS DA BAHIA - FERBASA",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 5.1%"
- },
- {
-  "ticker": "FIQE3",
-  "nome": "Unifique Telecomunicações S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2021: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "GFSA3",
-  "nome": "GAFISA S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ -0.25 × declarado R$ -0.42 (razão 0.60)"
- },
- {
-  "ticker": "GFSA3",
-  "nome": "GAFISA S.A.",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2021→2022: ×0.15 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "GFSA3",
-  "nome": "GAFISA S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2016: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "GFSA3",
-  "nome": "GAFISA S.A.",
-  "sev": "média",
-  "regra": "P/VP extremo",
-  "msg": "0.02x"
- },
- {
-  "ticker": "GFSA3",
-  "nome": "GAFISA S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 16.37× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "GFSA3",
-  "nome": "GAFISA S.A.",
-  "sev": "baixa",
-  "regra": "preço mudou de escala",
-  "msg": "GFSA3: 5.35 no fim de 2025 → 0.20 hoje (evento societário ou movimento forte)"
- },
- {
-  "ticker": "GFSA3",
-  "nome": "GAFISA S.A.",
-  "sev": "baixa",
-  "regra": "ITR atrasado",
-  "msg": "último ITR é de 2026-03-31"
- },
- {
-  "ticker": "GGPS3",
-  "nome": "GPS PARTICIPAÇÕES E EMPREENDIMENTOS S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2021: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "GMAT3",
-  "nome": "GRUPO MATEUS S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ 0.33 × declarado R$ 0.15 (razão 2.19)"
- },
- {
-  "ticker": "GMAT3",
-  "nome": "GRUPO MATEUS S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2021: calculado R$ 0.34 × declarado R$ 0.16 (razão 2.15)"
- },
- {
-  "ticker": "GMAT3",
-  "nome": "GRUPO MATEUS S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2022: calculado R$ 0.48 × declarado R$ 0.22 (razão 2.17)"
+  "msg": "proventos 12m (B3) 1.0% × pagos em 2025 (DFP) 11.8%"
  },
  {
   "ticker": "GOAU4",
@@ -810,97 +222,6 @@
   "sev": "baixa",
   "regra": "controladora × consolidado",
   "msg": "lucro da controladora 476,492 × consolidado 1,413,724 em 2025"
- },
- {
-  "ticker": "GRND3",
-  "nome": "GRENDENE S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 39.7% × pagos em 2025 (DFP) 6.4%"
- },
- {
-  "ticker": "HBOR3",
-  "nome": "HELBOR EMPREENDIMENTOS S.A.",
-  "sev": "baixa",
-  "regra": "controladora × consolidado",
-  "msg": "lucro da controladora 11,260 × consolidado 92,028 em 2025"
- },
- {
-  "ticker": "HBRE3",
-  "nome": "HBR Realty Empreendimentos Imobiliários S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2024: calculado R$ 0.46 × declarado R$ 1.31 (razão 0.35)"
- },
- {
-  "ticker": "HBRE3",
-  "nome": "HBR Realty Empreendimentos Imobiliários S.A.",
-  "sev": "alta",
-  "regra": "LPA divergente",
-  "msg": "2025: calculado R$ 0.27 × declarado R$ 0.94 (razão 0.28)"
- },
- {
-  "ticker": "HBRE3",
-  "nome": "HBR Realty Empreendimentos Imobiliários S.A.",
-  "sev": "info",
-  "regra": "ajuste de base inferido",
-  "msg": "2020: 3:1 pela contagem"
- },
- {
-  "ticker": "HBRE3",
-  "nome": "HBR Realty Empreendimentos Imobiliários S.A.",
-  "sev": "baixa",
-  "regra": "controladora × consolidado",
-  "msg": "lucro da controladora 27,498 × consolidado 96,823 em 2025"
- },
- {
-  "ticker": "HBRE3",
-  "nome": "HBR Realty Empreendimentos Imobiliários S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 1.88× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "HBRE3",
-  "nome": "HBR Realty Empreendimentos Imobiliários S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 80.9% × pagos em 2025 (DFP) 0.6%"
- },
- {
-  "ticker": "HBSA3",
-  "nome": "HIDROVIAS DO BRASIL S.A.",
-  "sev": "baixa",
-  "regra": "LPA com sinal trocado na DRE",
-  "msg": "2020: lucro -105,545 mas LPA declarado +0.14 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "HBSA3",
-  "nome": "HIDROVIAS DO BRASIL S.A.",
-  "sev": "baixa",
-  "regra": "LPA com sinal trocado na DRE",
-  "msg": "2021: lucro -339,132 mas LPA declarado +0.45 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "HBSA3",
-  "nome": "HIDROVIAS DO BRASIL S.A.",
-  "sev": "média",
-  "regra": "LPA com sinal trocado na DRE",
-  "msg": "2025: lucro -140,918 mas LPA declarado +0.05 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "HBSA3",
-  "nome": "HIDROVIAS DO BRASIL S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2011: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "HBSA3",
-  "nome": "HIDROVIAS DO BRASIL S.A.",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2013→2014: ×24.4"
  },
  {
   "ticker": "IGTI11",
@@ -915,27 +236,6 @@
   "sev": "baixa",
   "regra": "receita salta",
   "msg": "2012→2013: ×0.1"
- },
- {
-  "ticker": "INTB3",
-  "nome": "Intelbras S.A. Ind. de Telecomunicação Eletrônica Brasileira",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2021: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "IRBR3",
-  "nome": "IRB - BRASIL RESSEGUROS S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2022: calculado R$ -7.70 × declarado R$ -0.26 (razão 29.62)"
- },
- {
-  "ticker": "IRBR3",
-  "nome": "IRB - BRASIL RESSEGUROS S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 2.5% × pagos em 2025 (DFP) 0.0%"
  },
  {
   "ticker": "ISAE4",
@@ -959,104 +259,6 @@
   "msg": "+201% em 2025 (holding, ganho não recorrente ou receita mal identificada)"
  },
  {
-  "ticker": "JALL3",
-  "nome": "Jalles Machado S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2021: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "JALL3",
-  "nome": "Jalles Machado S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.4% × pagos em 2025 (DFP) 3.0%"
- },
- {
-  "ticker": "JALL3",
-  "nome": "Jalles Machado S.A.",
-  "sev": "baixa",
-  "regra": "sem últimos 12 meses",
-  "msg": "sem ITR posterior ao último balanço anual (atraso, exercício fora de jan–dez ou plano de contas)"
- },
- {
-  "ticker": "JSLG3",
-  "nome": "JSL S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ 0.65 × declarado R$ 0.19 (razão 3.38)"
- },
- {
-  "ticker": "JSLG3",
-  "nome": "JSL S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 30.2% × pagos em 2025 (DFP) 5.9%"
- },
- {
-  "ticker": "KEPL3",
-  "nome": "KEPLER WEBER S.A.",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2021→2022: ×2.98 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "KEPL3",
-  "nome": "KEPLER WEBER S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.9% × pagos em 2025 (DFP) 11.1%"
- },
- {
-  "ticker": "LEVE3",
-  "nome": "MAHLE METAL LEVE S.A.",
-  "sev": "info",
-  "regra": "evento pelo LPA reapresentado",
-  "msg": "2012: desdobramento 1:3 (a ficha da B3 não lista)"
- },
- {
-  "ticker": "LIGT3",
-  "nome": "LIGHT S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 4.32× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "LJQQ3",
-  "nome": "Lojas Quero Quero S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 9.1%"
- },
- {
-  "ticker": "LOGG3",
-  "nome": "LOG COMMERCIAL PROPERTIES E PARTICIPAÇÕES",
-  "sev": "info",
-  "regra": "ajuste de base inferido",
-  "msg": "2016: 4:1 pela contagem"
- },
- {
-  "ticker": "LOGG3",
-  "nome": "LOG COMMERCIAL PROPERTIES E PARTICIPAÇÕES",
-  "sev": "média",
-  "regra": "margem líquida extrema",
-  "msg": "+146% em 2025 (holding, ganho não recorrente ou receita mal identificada)"
- },
- {
-  "ticker": "LWSA3",
-  "nome": "LWSA S/A",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 9.4% × pagos em 2025 (DFP) 1.7%"
- },
- {
-  "ticker": "MATD3",
-  "nome": "HOSPITAL MATER DEI S.A.",
-  "sev": "info",
-  "regra": "ajuste de base inferido",
-  "msg": "2020: 3:1 pela contagem"
- },
- {
   "ticker": "MBRF3",
   "nome": "MARFRIG GLOBAL FOODS S.A.",
   "sev": "baixa",
@@ -1075,28 +277,7 @@
   "nome": "MARFRIG GLOBAL FOODS S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 16.4%"
- },
- {
-  "ticker": "MDNE3",
-  "nome": "MOURA DUBEUX ENGENHARIA S/A",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2020: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "MDNE3",
-  "nome": "MOURA DUBEUX ENGENHARIA S/A",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 22.5% × pagos em 2025 (DFP) 5.2%"
- },
- {
-  "ticker": "MELK3",
-  "nome": "Melnick Desenvolvimento Imobiliário S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2020: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 16.6%"
  },
  {
   "ticker": "MGLU3",
@@ -1131,28 +312,7 @@
   "nome": "MAGAZINE LUIZA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.8% × pagos em 2025 (DFP) 2.9%"
- },
- {
-  "ticker": "MLAS3",
-  "nome": "GRUPO MULTILASER S.A.",
-  "sev": "média",
-  "regra": "buraco no histórico",
-  "msg": "sem DFP em 2018"
- },
- {
-  "ticker": "MLAS3",
-  "nome": "GRUPO MULTILASER S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2021: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "MLAS3",
-  "nome": "GRUPO MULTILASER S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 2.1% × pagos em 2025 (DFP) 0.0%"
+  "msg": "proventos 12m (B3) 0.9% × pagos em 2025 (DFP) 3.4%"
  },
  {
   "ticker": "MOTV3",
@@ -1160,48 +320,6 @@
   "sev": "info",
   "regra": "ajuste de base inferido",
   "msg": "2012: 1:3 pela contagem"
- },
- {
-  "ticker": "MOVI3",
-  "nome": "MOVIDA PARTICIPACOES SA",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2017: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "MOVI3",
-  "nome": "MOVIDA PARTICIPACOES SA",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2014→2015: ×20.1"
- },
- {
-  "ticker": "MOVI3",
-  "nome": "MOVIDA PARTICIPACOES SA",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 12.3% × pagos em 2025 (DFP) 2.2%"
- },
- {
-  "ticker": "MTRE3",
-  "nome": "Mitre Realty Empreendimentos e Participações S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2020: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "MYPK3",
-  "nome": "IOCHPE MAXION S.A.",
-  "sev": "baixa",
-  "regra": "controladora × consolidado",
-  "msg": "lucro da controladora 98,383 × consolidado 217,134 em 2025"
- },
- {
-  "ticker": "MYPK3",
-  "nome": "IOCHPE MAXION S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 5.9%"
  },
  {
   "ticker": "NATU3",
@@ -1215,119 +333,7 @@
   "nome": "NATURA COSMÉTICOS S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 2.6%"
- },
- {
-  "ticker": "OBTC3",
-  "nome": "ORANJEBTC S.A. - EDUCAÇÃO E INVESTIMENTO",
-  "sev": "média",
-  "regra": "LPA com sinal trocado na DRE",
-  "msg": "2025: lucro -469,986 mas LPA declarado +2.79 (erro de preenchimento da empresa)"
- },
- {
-  "ticker": "OBTC3",
-  "nome": "ORANJEBTC S.A. - EDUCAÇÃO E INVESTIMENTO",
-  "sev": "média",
-  "regra": "receita não positiva",
-  "msg": "receita 0 em 2025"
- },
- {
-  "ticker": "ONCO3",
-  "nome": "ONCOCLÍNICAS DO BRASIL SERVIÇOS MÉDICOS S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2021: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "ONCO3",
-  "nome": "ONCOCLÍNICAS DO BRASIL SERVIÇOS MÉDICOS S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 6.0%"
- },
- {
-  "ticker": "ONCO3",
-  "nome": "ONCOCLÍNICAS DO BRASIL SERVIÇOS MÉDICOS S.A.",
-  "sev": "baixa",
-  "regra": "preço mudou de escala",
-  "msg": "ONCO3: 2.71 no fim de 2025 → 0.55 hoje (evento societário ou movimento forte)"
- },
- {
-  "ticker": "OPCT3",
-  "nome": "Oceanpact Serviços Maritimos S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 2.38× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "ORVR3",
-  "nome": "Orizon Valorização de Resíduos S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ 0.69 × declarado R$ 0.44 (razão 1.57)"
- },
- {
-  "ticker": "ORVR3",
-  "nome": "Orizon Valorização de Resíduos S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2021: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "ORVR3",
-  "nome": "Orizon Valorização de Resíduos S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 5.71× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "PASS3",
-  "nome": "Compass Gás e Energia S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2020: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "PGMN3",
-  "nome": "EMPREENDIMENTOS PAGUE MENOS S.A.",
-  "sev": "info",
-  "regra": "evento pelo LPA reapresentado",
-  "msg": "2013: bonificacao 1:1.3 (a ficha da B3 não lista)"
- },
- {
-  "ticker": "PINE4",
-  "nome": "BCO PINE S.A",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ -0.48 × declarado R$ -0.24 (razão 2.00)"
- },
- {
-  "ticker": "PMAM3",
-  "nome": "PARANAPANEMA S.A. - EM RECUPERAÇÃO JUDICIAL",
-  "sev": "info",
-  "regra": "PL negativo",
-  "msg": "patrimônio líquido negativo em 2025 (P/VP e ROE não se aplicam)"
- },
- {
-  "ticker": "PMAM3",
-  "nome": "PARANAPANEMA S.A. - EM RECUPERAÇÃO JUDICIAL",
-  "sev": "média",
-  "regra": "margem líquida extrema",
-  "msg": "-237% em 2025 (holding, ganho não recorrente ou receita mal identificada)"
- },
- {
-  "ticker": "PMAM3",
-  "nome": "PARANAPANEMA S.A. - EM RECUPERAÇÃO JUDICIAL",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 34.99× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "PMAM3",
-  "nome": "PARANAPANEMA S.A. - EM RECUPERAÇÃO JUDICIAL",
-  "sev": "baixa",
-  "regra": "preço mudou de escala",
-  "msg": "PMAM3: 0.68 no fim de 2025 → 0.15 hoje (evento societário ou movimento forte)"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 2.5%"
  },
  {
   "ticker": "POMO4",
@@ -1351,13 +357,6 @@
   "msg": "proventos 12m (B3) 6.9% × pagos em 2025 (DFP) 36.6%"
  },
  {
-  "ticker": "POSI3",
-  "nome": "POSITIVO TECNOLOGIA S.A.",
-  "sev": "baixa",
-  "regra": "dividendos > 3× lucro",
-  "msg": "pagou 39,706 com lucro 12,234 em 2025"
- },
- {
   "ticker": "PRIO3",
   "nome": "PRIO S.A.",
   "sev": "info",
@@ -1379,13 +378,6 @@
   "msg": "2013→2014: ×110.8"
  },
  {
-  "ticker": "PTBL3",
-  "nome": "PBG S/A",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ 0.83 × declarado R$ 154529.00 (razão 0.00)"
- },
- {
   "ticker": "RAIL3",
   "nome": "RUMO S.A.",
   "sev": "info",
@@ -1397,105 +389,7 @@
   "nome": "RUMO S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.7% × pagos em 2025 (DFP) 4.9%"
- },
- {
-  "ticker": "RAIZ55",
-  "nome": "RAÍZEN S.A.",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2021→2022: ×5.93 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "RAIZ55",
-  "nome": "RAÍZEN S.A.",
-  "sev": "alta",
-  "regra": "valor de mercado ausente",
-  "msg": "há cotação mas não há quantidade de ações"
- },
- {
-  "ticker": "RAIZ55",
-  "nome": "RAÍZEN S.A.",
-  "sev": "baixa",
-  "regra": "sem últimos 12 meses",
-  "msg": "sem ITR posterior ao último balanço anual (atraso, exercício fora de jan–dez ou plano de contas)"
- },
- {
-  "ticker": "RANI3",
-  "nome": "IRANI PAPEL E EMBALAGEM S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2019: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "RAPT4",
-  "nome": "RANDONCORP S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 9.6%"
- },
- {
-  "ticker": "RCSL4",
-  "nome": "RECRUSUL S.A.",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2022→2023: ×3.36 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "RCSL4",
-  "nome": "RECRUSUL S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2020: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "RCSL4",
-  "nome": "RECRUSUL S.A.",
-  "sev": "info",
-  "regra": "ajuste de base inferido",
-  "msg": "2024: 4:1 pela contagem"
- },
- {
-  "ticker": "RCSL4",
-  "nome": "RECRUSUL S.A.",
-  "sev": "info",
-  "regra": "PL negativo",
-  "msg": "patrimônio líquido negativo em 2025 (P/VP e ROE não se aplicam)"
- },
- {
-  "ticker": "RCSL4",
-  "nome": "RECRUSUL S.A.",
-  "sev": "média",
-  "regra": "margem líquida extrema",
-  "msg": "-1077% em 2025 (holding, ganho não recorrente ou receita mal identificada)"
- },
- {
-  "ticker": "RCSL4",
-  "nome": "RECRUSUL S.A.",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2013→2014: ×0.1"
- },
- {
-  "ticker": "RCSL4",
-  "nome": "RECRUSUL S.A.",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2017→2018: ×127.5"
- },
- {
-  "ticker": "RCSL4",
-  "nome": "RECRUSUL S.A.",
-  "sev": "baixa",
-  "regra": "receita salta",
-  "msg": "2024→2025: ×0.1"
- },
- {
-  "ticker": "RCSL4",
-  "nome": "RECRUSUL S.A.",
-  "sev": "baixa",
-  "regra": "preço mudou de escala",
-  "msg": "RCSL4: 6.71 no fim de 2025 → 0.51 hoje (evento societário ou movimento forte)"
+  "msg": "proventos 12m (B3) 0.7% × pagos em 2025 (DFP) 5.1%"
  },
  {
   "ticker": "RDOR3",
@@ -1505,67 +399,11 @@
   "msg": "2019: desdobramento 1:2 (a ficha da B3 não lista)"
  },
  {
-  "ticker": "RECV3",
-  "nome": "PETRORECÔNCAVO S.A.",
-  "sev": "info",
-  "regra": "ajuste de base inferido",
-  "msg": "2021: 1:3 pela contagem"
- },
- {
-  "ticker": "RIAA3",
-  "nome": "GUARARAPES CONFECCOES S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2019: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "RIAA3",
-  "nome": "GUARARAPES CONFECCOES S.A.",
-  "sev": "média",
-  "regra": "DY acima de 30%",
-  "msg": "39% (dividendo extraordinário ou valor de mercado subestimado)"
- },
- {
-  "ticker": "RIAA3",
-  "nome": "GUARARAPES CONFECCOES S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 6.0% × pagos em 2025 (DFP) 39.5%"
- },
- {
   "ticker": "SANB11",
   "nome": "BCO SANTANDER (BRASIL) S.A.",
   "sev": "info",
   "regra": "quebra de base",
   "msg": "2013: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "SAPR11",
-  "nome": "CIA SANEAMENTO DO PARANA - SANEPAR",
-  "sev": "info",
-  "regra": "caixa operacional > 2× EBITDA",
-  "msg": "2025: 7,060,384 × EBITDA 2,963,757; explicado por capital de giro (3,308,683)"
- },
- {
-  "ticker": "SAPR11",
-  "nome": "CIA SANEAMENTO DO PARANA - SANEPAR",
-  "sev": "info",
-  "regra": "só demonstração individual",
-  "msg": "a empresa não publica consolidado"
- },
- {
-  "ticker": "SAUD3",
-  "nome": "BRADSAÚDE S.A.",
-  "sev": "info",
-  "regra": "evento pelo LPA reapresentado",
-  "msg": "2012: desdobramento 1:3 (a ficha da B3 não lista)"
- },
- {
-  "ticker": "SAUD3",
-  "nome": "BRADSAÚDE S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 5.36× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
  },
  {
   "ticker": "SBSP3",
@@ -1593,35 +431,7 @@
   "nome": "CIA SANEAMENTO BASICO EST SAO PAULO",
   "sev": "baixa",
   "regra": "preço mudou de escala",
-  "msg": "SBSP3: 133.39 no fim de 2025 → 28.75 hoje (evento societário ou movimento forte)"
- },
- {
-  "ticker": "SEER3",
-  "nome": "SER EDUCACIONAL S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 7.1% × pagos em 2025 (DFP) 1.2%"
- },
- {
-  "ticker": "SIMH3",
-  "nome": "SIMPAR S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ 1.34 × declarado R$ 3.53 (razão 0.38)"
- },
- {
-  "ticker": "SIMH3",
-  "nome": "SIMPAR S.A.",
-  "sev": "baixa",
-  "regra": "controladora × consolidado",
-  "msg": "lucro da controladora 39,471 × consolidado 215,250 em 2025"
- },
- {
-  "ticker": "SIMH3",
-  "nome": "SIMPAR S.A.",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 0.66× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
+  "msg": "SBSP3: 133.39 no fim de 2025 → 28.70 hoje (evento societário ou movimento forte)"
  },
  {
   "ticker": "SMFT3",
@@ -1635,63 +445,7 @@
   "nome": "SMARTFIT ESCOLA DE GINÁSTICA E DANÇA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 9.6% × pagos em 2025 (DFP) 1.5%"
- },
- {
-  "ticker": "SMTO3",
-  "nome": "SAO MARTINHO S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.3% × pagos em 2025 (DFP) 7.6%"
- },
- {
-  "ticker": "SMTO3",
-  "nome": "SAO MARTINHO S.A.",
-  "sev": "baixa",
-  "regra": "sem últimos 12 meses",
-  "msg": "sem ITR posterior ao último balanço anual (atraso, exercício fora de jan–dez ou plano de contas)"
- },
- {
-  "ticker": "SOJA3",
-  "nome": "BOA SAFRA SEMENTES S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2020: calculado R$ 7.95 × declarado R$ 0.99 (razão 8.00)"
- },
- {
-  "ticker": "SOJA3",
-  "nome": "BOA SAFRA SEMENTES S.A.",
-  "sev": "info",
-  "regra": "evento pelo LPA reapresentado",
-  "msg": "2021: desdobramento 1:8 (a ficha da B3 não lista)"
- },
- {
-  "ticker": "SOJA3",
-  "nome": "BOA SAFRA SEMENTES S.A.",
-  "sev": "baixa",
-  "regra": "controladora × consolidado",
-  "msg": "lucro da controladora 20,000 × consolidado 101,130 em 2025"
- },
- {
-  "ticker": "SYNE3",
-  "nome": "SYN PROP & TECH S.A.",
-  "sev": "média",
-  "regra": "DY acima de 30%",
-  "msg": "31% (dividendo extraordinário ou valor de mercado subestimado)"
- },
- {
-  "ticker": "TASA4",
-  "nome": "TAURUS ARMAS S.A.",
-  "sev": "info",
-  "regra": "quebra de base",
-  "msg": "2014: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "TASA4",
-  "nome": "TAURUS ARMAS S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.1% × pagos em 2025 (DFP) 3.7%"
+  "msg": "proventos 12m (B3) 5.5% × pagos em 2025 (DFP) 1.6%"
  },
  {
   "ticker": "TEND3",
@@ -1699,34 +453,6 @@
   "sev": "info",
   "regra": "quebra de base",
   "msg": "2016: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
- },
- {
-  "ticker": "TFCO4",
-  "nome": "TRACK & FIELD CO S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2022: calculado R$ 0.10 × declarado R$ 0.06 (razão 1.66)"
- },
- {
-  "ticker": "TFCO4",
-  "nome": "TRACK & FIELD CO S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2023: calculado R$ 0.12 × declarado R$ 0.07 (razão 1.64)"
- },
- {
-  "ticker": "TFCO4",
-  "nome": "TRACK & FIELD CO S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2024: calculado R$ 0.12 × declarado R$ 0.08 (razão 1.65)"
- },
- {
-  "ticker": "TFCO4",
-  "nome": "TRACK & FIELD CO S.A.",
-  "sev": "alta",
-  "regra": "LPA divergente",
-  "msg": "2025: calculado R$ 0.15 × declarado R$ 0.09 (razão 1.61)"
  },
  {
   "ticker": "TIMS3",
@@ -1762,55 +488,6 @@
   "sev": "info",
   "regra": "evento pelo LPA reapresentado",
   "msg": "2011: desdobramento 1:5 (a ficha da B3 não lista)"
- },
- {
-  "ticker": "TPIS3",
-  "nome": "TPI - TRIUNFO PARTICIP. E INVEST. S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2023: calculado R$ -0.05 × declarado R$ -0.18 (razão 0.25)"
- },
- {
-  "ticker": "TPIS3",
-  "nome": "TPI - TRIUNFO PARTICIP. E INVEST. S.A.",
-  "sev": "baixa",
-  "regra": "LPA divergente",
-  "msg": "2024: calculado R$ 0.21 × declarado R$ 0.82 (razão 0.25)"
- },
- {
-  "ticker": "TPIS3",
-  "nome": "TPI - TRIUNFO PARTICIP. E INVEST. S.A.",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2024→2025: ×0.25 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "TPIS3",
-  "nome": "TPI - TRIUNFO PARTICIP. E INVEST. S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 4.4% × pagos em 2025 (DFP) 0.0%"
- },
- {
-  "ticker": "TPIS3",
-  "nome": "TPI - TRIUNFO PARTICIP. E INVEST. S.A.",
-  "sev": "baixa",
-  "regra": "ITR atrasado",
-  "msg": "último ITR é de 2026-03-31"
- },
- {
-  "ticker": "TUPY3",
-  "nome": "TUPY S.A.",
-  "sev": "info",
-  "regra": "caixa operacional > 2× EBITDA",
-  "msg": "2025: 915,137 × EBITDA 225,013; explicado por itens que não mexem no caixa (impairment, provisões: 527,295) — o EBITDA contábil fica abaixo do 'ajustado' que a empresa divulga"
- },
- {
-  "ticker": "TUPY3",
-  "nome": "TUPY S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 6.7%"
  },
  {
   "ticker": "VALE3",
@@ -1852,7 +529,7 @@
   "nome": "Vivara Participações S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 4.6% × pagos em 2025 (DFP) 14.3%"
+  "msg": "proventos 12m (B3) 4.6% × pagos em 2025 (DFP) 14.5%"
  },
  {
   "ticker": "VIVT3",
@@ -1867,55 +544,6 @@
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
   "msg": "proventos 12m (B3) 7.1% × pagos em 2025 (DFP) 2.0%"
- },
- {
-  "ticker": "VLID3",
-  "nome": "VALID SOLUÇÕES S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 3.4% × pagos em 2025 (DFP) 11.2%"
- },
- {
-  "ticker": "VTRU3",
-  "nome": "VITRU EDUCAÇÃO S.A.",
-  "sev": "baixa",
-  "regra": "salto de ações",
-  "msg": "2021→2022: ×2.74 sem evento que explique (emissão ou escala)"
- },
- {
-  "ticker": "VTRU3",
-  "nome": "VITRU EDUCAÇÃO S.A.",
-  "sev": "info",
-  "regra": "ajuste de base inferido",
-  "msg": "2024: 15:1 pela contagem"
- },
- {
-  "ticker": "VTRU3",
-  "nome": "VITRU EDUCAÇÃO S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 3.8% × pagos em 2025 (DFP) 0.1%"
- },
- {
-  "ticker": "VULC3",
-  "nome": "VULCABRAS S.A.",
-  "sev": "média",
-  "regra": "DY acima de 30%",
-  "msg": "31% (dividendo extraordinário ou valor de mercado subestimado)"
- },
- {
-  "ticker": "VULC3",
-  "nome": "VULCABRAS S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 6.5% × pagos em 2025 (DFP) 31.1%"
- },
- {
-  "ticker": "VVEO3",
-  "nome": "CM Hospitalar S.A",
-  "sev": "média",
-  "regra": "ações B3 × DFP",
-  "msg": "valor de mercado com ações da B3 hoje é 4.05× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
  },
  {
   "ticker": "WEGE3",
