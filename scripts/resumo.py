@@ -242,8 +242,9 @@ def retrato(d, agenda, F):
                           "rec_ano": e["series"]["receita"][-1], "ll_ano": e["series"]["lucro_liquido"][-1],
                           "ttm": t.get("ate"), "rec": t.get("receita"), "ll": t.get("lucro_liquido"),
                           "indice": ((e.get("score") or {}).get("brl") or {}).get("total")}
+    import universo
     return {"data": F.isoformat(), "gerado_em": d["gerado_em"], "cotacoes_em": d.get("cotacoes_em"),
-            "empresas": emp, "proventos": sorted(chave_provento(x) for lst in agenda.values() for x in lst)}
+            "escopo": universo.escopo(), "empresas": emp, "proventos": sorted(chave_provento(x) for lst in agenda.values() for x in lst)}
 
 
 def balanco(b, periodo_txt, rec, ll):
@@ -286,7 +287,16 @@ def comparar(ant, atual):
     por_indice = lambda x: (x["indice"] is None, -(x["indice"] or 0), x["t"])
     entraram = [{"t": B[c]["t"], "pagina": B[c]["t"], "nome": B[c]["nome"], "indice": B[c]["indice"]} for c in set(B) - set(A)]
     sairam = [{"t": A[c]["t"], "pagina": None, "nome": A[c]["nome"], "indice": A[c]["indice"]} for c in set(A) - set(B)]
-    return {"desde": ant.get("data"),
+    # troca de universo (liquidez → Ibovespa, scripts/universo.py): as saídas em massa não viram lista,
+    # só um aviso com quantas saíram; quem entrou continua listado
+    escopo = atual.get("escopo", "liquidez")
+    extra = {}
+    if ant.get("escopo", "liquidez") != escopo:
+        extra = {"escopo": escopo, "sairam_escopo": len(sairam), "empresas": len(B)}
+        sairam = []
+    elif escopo == "ibovespa":
+        extra = {"escopo": escopo}
+    return {**extra, "desde": ant.get("data"),
             "balancos": {"topo": btopo, "fim": bfim, "total": len(balancos)},
             "indice": {"topo": itopo, "fim": ifim, "total": len(indice)},
             "entraram": sorted(entraram, key=por_indice), "sairam": sorted(sairam, key=por_indice)}
@@ -626,10 +636,15 @@ def bloco_mudancas(r, E):
                       E.tabela(["Company", "Before", "Now", "Change"], linhas, num=(1, 2, 3)) +
                       E.p("Score from 0 to 100 that measures how steady revenue, margins, profits and dividends have been. "
                           + E.link("#/ranking", "See the ranking →"), mudo=True))
+    if m.get("sairam_escopo"):
+        partes.append(E.sub("Coverage") + E.p(
+            f"Real Terms now covers only the companies in the Ibovespa portfolio: {m['empresas']} companies. "
+            f"{m['sairam_escopo']} companies outside the index left the site."))
     if m["entraram"] or m["sairam"]:
         itens = [f"Joined: {E.empresa(x)}" for x in m["entraram"]] + [f"Left: {E.empresa(x)}" for x in m["sairam"]]
-        partes.append(E.sub("Coverage") + E.p(" · ".join(itens)) +
-                      E.p("Real Terms covers stocks that trade at least R$ 1 million a day on average.", mudo=True))
+        cobre = ("Real Terms covers the companies in the Ibovespa portfolio." if m.get("escopo") == "ibovespa"
+                 else "Real Terms covers stocks that trade at least R$ 1 million a day on average.")
+        partes.append(E.sub("Coverage") + E.p(" · ".join(itens)) + E.p(cobre, mudo=True))
     if not partes:
         partes.append(E.p("No new dividend announcements, filings or score changes since the last issue.", mudo=True))
     return E.secao("Since the last issue", "".join(partes))

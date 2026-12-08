@@ -1632,6 +1632,19 @@ def aplicar_corte(cad, vol_medio, publicadas):
     return {c: i for c, i in cad.items() if c not in fora}
 
 
+def aplicar_universo(cad):
+    """Com universo.SOMENTE_IBOVESPA, deixa no cadastro só as companhias da carteira do Ibovespa.
+    Vem depois do corte de liquidez, que segue valendo para quem está no índice."""
+    import universo
+    if not universo.SOMENTE_IBOVESPA:
+        return cad
+    ficam = {c: i for c, i in cad.items() if universo.no_universo(i["cd_cvm"])}
+    faltam = universo.cd_cvms_ibovespa() - {i["cd_cvm"].lstrip("0") for i in ficam.values()}
+    print(f"  só Ibovespa: {len(ficam)} ficam, {len(cad) - len(ficam)} saem"
+          + (f"; da carteira, fora do cadastro ou do corte: {sorted(faltam)}" if faltam else ""))
+    return ficam
+
+
 def main():
     forcar = "--rebaixar" in sys.argv
     print("Cotações (B3)…")
@@ -1643,6 +1656,7 @@ def main():
     cad = carregar_cadastro(forcar, negociados, carregar_empresas_b3(forcar))
     # --corte-estrito: ignora a folga de quem já estava (usado na primeira aplicação do corte)
     cad = aplicar_corte(cad, vol_medio, set() if "--corte-estrito" in sys.argv else cnpjs_publicados())
+    cad = aplicar_universo(cad)
     cnpjs = set(cad)
 
     print("Fichas dos emissores (B3)…")

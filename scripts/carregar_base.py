@@ -188,11 +188,16 @@ POR_PAPEL = ("retrato_papel", "preco_fim_exercicio", "listagem")
 POR_EMPRESA = ("indice", "retrato_empresa", "fundamento_anual", "fundamento_12m", "ajuste", "cadastro")
 
 
-def expurgar(cur, cd_cvms) -> int:
+def expurgar(cur, cd_cvms, so_entre=None) -> int:
     """Apaga da base, com todo o histórico, as empresas que não estão no JSON: as que caíram abaixo
     do corte de liquidez de processar.py (ou deixaram a bolsa) ficam fora de todo o escopo.
-    Devolve quantas empresas saíram."""
-    cur.execute("select id from empresa where not (cd_cvm = any(%s))", [list(cd_cvms)])
+    Com `so_entre` (o universo do Ibovespa, universo.SOMENTE_IBOVESPA), só apaga entre essas: quem saiu
+    do site só por estar fora do índice continua no banco, com o histórico. Devolve quantas saíram."""
+    if so_entre is None:
+        cur.execute("select id from empresa where not (cd_cvm = any(%s))", [list(cd_cvms)])
+    else:
+        cur.execute("select id from empresa where not (cd_cvm = any(%s)) and cd_cvm = any(%s)",
+                    [list(cd_cvms), list(so_entre)])
     fora = [r[0] for r in cur.fetchall()]
     if not fora:
         return 0
@@ -210,7 +215,9 @@ def carregar(cur, dados: dict) -> tuple:
     conferir_forma(dados)
     aplicar_esquema(cur)
     E = dados["empresas"]
-    expurgadas = expurgar(cur, {e["cd_cvm"] for e in E})
+    import universo
+    expurgadas = expurgar(cur, {e["cd_cvm"] for e in E},
+                          universo.cd_cvms_ibovespa() if universo.SOMENTE_IBOVESPA else None)
     pa = dados["ptax_atual"] or {}
     cur.execute("insert into carga (gerado_em, ano_final, cotacoes_em, ptax_atual_data, ptax_atual_valor) "
                 "values (%s, %s, %s, %s, %s) returning id",

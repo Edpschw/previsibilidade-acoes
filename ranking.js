@@ -840,8 +840,8 @@
         "Uma nota de 0 a 100 para cada empresa, a partir de quatro perguntas: o negócio cria valor, quanto se paga por ele, o balanço aguenta um ano ruim e para onde os números estão indo. Cada setor tem pesos e pontos de atenção próprios. Clique numa empresa para ver o raciocínio por trás da nota.",
         "A 0–100 score for every company, built from four questions: does the business create value, how much are you paying for it, can the balance sheet take a bad year, and where are the numbers heading. Each sector has its own weights and points to watch. Click a company to see the reasoning behind its score.")) + "</p>" +
       (ativo ? '<p class="aviso-setor">' + esc(L(
-        "Mostrando só " + ativo.nome + ". As posições são dentro do setor; a nota continua comparando cada empresa com o seu perfil setorial e com o mercado inteiro.",
-        "Showing only " + ativo.nome + ". Positions are within the sector; the score still compares each company with its sector profile and the whole market.")) + "</p>" : "") +
+        "Mostrando só " + ativo.nome + ". As posições são dentro do setor; a nota continua comparando cada empresa com o seu perfil setorial e com todas as empresas do Ibovespa.",
+        "Showing only " + ativo.nome + ". Positions are within the sector; the score still compares each company with its sector profile and with every Ibovespa company.")) + "</p>" : "") +
       '<p class="rk-aviso">' + esc(L(
         "Métrica quantitativa calculada por regras públicas a partir de dados históricos e do preço de hoje. Não é recomendação de compra ou venda, nem relatório de análise.",
         "A quantitative metric computed with public rules from historical data and today's price. It is not a buy or sell recommendation, nor an equity research report.")) + "</p>" +
@@ -867,8 +867,8 @@
     ];
     var s2 =
       '<section class="cartao secao i-cap" id="r-2"><h2>' + cap(1) + esc(L("Como a nota é feita", "How the score works")) + "</h2>" +
-      "<p>" + esc(L("Antes de comprar uma ação, a análise fundamentalista faz quatro perguntas. A nota dá um número a cada uma, compara a empresa com os pares do mesmo setor e com o mercado inteiro, e soma tudo com pesos que mudam de setor para setor.",
-        "Before buying a stock, fundamental analysis asks four questions. The score puts a number on each, compares the company with its sector peers and with the whole market, and adds everything up with weights that change from sector to sector.")) + "</p>" +
+      "<p>" + esc(L("Antes de comprar uma ação, a análise fundamentalista faz quatro perguntas. A nota dá um número a cada uma, compara a empresa com os pares do mesmo setor e com todas as empresas do Ibovespa, e soma tudo com pesos que mudam de setor para setor.",
+        "Before buying a stock, fundamental analysis asks four questions. The score puts a number on each, compares the company with its sector peers and with every Ibovespa company, and adds everything up with weights that change from sector to sector.")) + "</p>" +
       '<div class="rk-pil-grade">' + PILARES.map(function (pl) {
         var t = pilaresTxt.filter(function (x) { return x[0] === pl.id; })[0][1];
         var ms = METRICAS.filter(function (mt) { return mt.pilar === pl.id; }).map(function (mt) { return T(mt.curto); });

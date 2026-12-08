@@ -130,6 +130,16 @@ select * from fundamento_anual where carga_ate is not null order by carga_ate de
 
 O esquema é idempotente (`create … if not exists`) e roda a cada carga. Mudança em tabela que já existe pede um `alter table` à mão até a base ganhar uma ferramenta de migração.
 
+## Escopo: só a carteira do Ibovespa
+
+Desde 2026-12-08, a pedido do usuário, o site mostra só as companhias da carteira teórica do Ibovespa (`scripts/ibovespa.json`, 74 companhias em dez/2026, copiada de `base-dfp/config/ibovespa.json`). O filtro fica num ponto só: `processar.py` chama `aplicar_universo` logo depois do corte de liquidez, e tudo o que lê `data/empresas.js` passa a ver só o índice (abas, ranking, páginas `acao/`, sitemap, resumo diário, auditoria). A chave é `SOMENTE_IBOVESPA` em `scripts/universo.py`; com `False`, volta o universo pelo corte de liquidez (os textos de `i18n.js`, `inicio.js` e `ranking.js` que citam o Ibovespa voltam a ser trocados à mão).
+
+- **Ranking:** os percentis passam a ser calculados dentro do Ibovespa. Na primeira aplicação, a nota média das 74 caiu de 57,7 para 55,4 (mediana da mudança: 2 pontos; a maior, −8, VAMO3 e NATU3), porque a comparação deixou de incluir as empresas menores.
+- **Auditoria:** a cobertura é medida contra os emissores do índice acima do corte, e a trava de encolhimento (5%) não compara bases de universos diferentes (`universo` em `auditoria_resumo.json`).
+- **Resumo diário:** a edição que pega a troca diz quantas empresas saíram, sem listá-las uma a uma.
+- **Postgres:** `carregar_base.py` não apaga quem saiu só por estar fora do índice; as linhas dela são encerradas (`carga_ate`) e o histórico fica. Os dados brutos em `scripts/sources/` também ficam.
+- **Carteira nova:** a B3 refaz a carteira a cada quatro meses. Atualize `scripts/ibovespa.json` pela API `GetPortfolioDay` (índice IBOV) e confira o `cd_cvm` de quem entrar.
+
 ## Escopo: corte de liquidez
 
 Só entram empresas com volume médio diário (todas as classes, últimos 21 pregões) de **R$ 1 mi ou mais**. Quem já está na base só sai abaixo de **R$ 500 mil**, para não entrar e sair a cada mês por oscilação de volume. Em nov/2026 o corte deixou 188 de 345 empresas, com 99,95% do volume negociado e 96,9% do valor de mercado; abaixo dele ficam papéis que quase não negociam (em geral, ações de controladas e estatais com free float mínimo, como MRSA3B e REDE3), em que preço e múltiplos não são confiáveis e que um investidor estrangeiro não consegue comprar nem vender.

@@ -1,6 +1,6 @@
 # Auditoria da base
 
-Gerada em 05/12/2026 sobre `data/empresas.js` de 2026-12-05 04:27 (balanços até 2025, cotações até 2026-12-04). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 07/12/2026 sobre `data/empresas.js` de 2026-12-07 23:06 (balanços até 2025, cotações até 2026-12-07). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
@@ -10,9 +10,9 @@ Gerada em 05/12/2026 sobre `data/empresas.js` de 2026-12-05 04:27 (balanços at�
 | Tickers de ação negociados nesse período | 388 |
 | Emissores de ações na lista oficial da B3 (tipo 1) | 567 |
 | Companhias ativas na CVM com ação na B3 (FCA + lista da B3) | 344 |
-| Empresas na base | 189 |
-| … das quais negociaram no período | 189 |
-| Emissores negociados na B3 que estão na base | 189 de 302 (63%) |
+| Empresas na base | 74 |
+| … das quais negociaram no período | 74 |
+| Emissores negociados na B3 que estão na base | 74 de 302 (25%) |
 
 Referências externas:
 
@@ -37,88 +37,36 @@ nenhuma
 
 | Severidade | Regra | Ocorrências |
 |---|---|---|
-| alta | LPA divergente | 4 |
-| alta | valor de mercado ausente | 1 |
-| média | ações B3 × DFP | 16 |
-| média | margem líquida extrema | 5 |
-| média | DY acima de 30% | 5 |
-| média | receita não positiva | 2 |
-| média | LPA com sinal trocado na DRE | 2 |
-| média | P/L extremo | 1 |
-| média | P/VP extremo | 1 |
-| média | buraco no histórico | 1 |
-| baixa | LPA divergente | 25 |
-| baixa | receita salta | 16 |
-| baixa | salto de ações | 10 |
-| baixa | LPA com sinal trocado na DRE | 9 |
-| baixa | controladora × consolidado | 9 |
-| baixa | preço mudou de escala | 8 |
-| baixa | sem últimos 12 meses | 4 |
-| baixa | ITR atrasado | 3 |
-| baixa | fluxo de caixa não fecha | 3 |
-| baixa | LPA declarado por lote de mil | 3 |
-| baixa | dividendos > 3× lucro | 2 |
+| alta | LPA divergente | 1 |
+| média | DY acima de 30% | 2 |
+| média | ações B3 × DFP | 2 |
+| média | receita não positiva | 1 |
+| média | margem líquida extrema | 1 |
+| baixa | receita salta | 6 |
+| baixa | LPA com sinal trocado na DRE | 2 |
+| baixa | controladora × consolidado | 2 |
+| baixa | LPA divergente | 1 |
 | baixa | unit sem composição | 1 |
-| info | DY 12m × DY do exercício | 48 |
-| info | quebra de base | 45 |
-| info | evento pelo LPA reapresentado | 20 |
-| info | ajuste de base inferido | 15 |
-| info | caixa operacional > 2× EBITDA | 8 |
-| info | só demonstração individual | 5 |
-| info | PL negativo | 4 |
+| baixa | dividendos > 3× lucro | 1 |
+| baixa | preço mudou de escala | 1 |
+| baixa | fluxo de caixa não fecha | 1 |
+| info | evento pelo LPA reapresentado | 16 |
+| info | DY 12m × DY do exercício | 16 |
+| info | quebra de base | 15 |
+| info | ajuste de base inferido | 6 |
+| info | só demonstração individual | 3 |
+| info | caixa operacional > 2× EBITDA | 2 |
 
 ### Ocorrências de severidade alta e média
 
 | Ticker | Empresa | Sev. | Regra | Detalhe |
 |---|---|---|---|---|
-| AZUL3 | AZUL | alta | LPA divergente | 2025: calculado R$ 0.04 × declarado R$ 0.16 (razão 0.26) |
 | ENEV3 | ENEVA | alta | LPA divergente | 2025: calculado R$ 0.60 × declarado R$ 1.00 (razão 0.60) |
-| HBRE3 | HBR Realty Empreendimentos Imobiliários | alta | LPA divergente | 2025: calculado R$ 0.27 × declarado R$ 0.94 (razão 0.28) |
-| TFCO4 | TRACK & FIELD CO | alta | LPA divergente | 2025: calculado R$ 0.15 × declarado R$ 0.09 (razão 1.61) |
-| RAIZ55 | RAÍZEN | alta | valor de mercado ausente | há cotação mas não há quantidade de ações |
 | DIRR3 | DIRECIONAL ENGENHARIA | média | DY acima de 30% | 32% (dividendo extraordinário ou valor de mercado subestimado) |
 | POMO4 | MARCOPOLO | média | DY acima de 30% | 37% (dividendo extraordinário ou valor de mercado subestimado) |
-| RIAA3 | GUARARAPES CONFECCOES | média | DY acima de 30% | 39% (dividendo extraordinário ou valor de mercado subestimado) |
-| SYNE3 | SYN PROP & TECH | média | DY acima de 30% | 31% (dividendo extraordinário ou valor de mercado subestimado) |
-| VULC3 | VULCABRAS | média | DY acima de 30% | 31% (dividendo extraordinário ou valor de mercado subestimado) |
-| HBSA3 | HIDROVIAS DO BRASIL | média | LPA com sinal trocado na DRE | 2025: lucro -140,918 mas LPA declarado +0.05 (erro de preenchimento da empresa) |
-| OBTC3 | ORANJEBTC | média | LPA com sinal trocado na DRE | 2025: lucro -469,986 mas LPA declarado +2.79 (erro de preenchimento da empresa) |
-| DXCO3 | DEXCO | média | P/L extremo | 3847.2x |
-| GFSA3 | GAFISA | média | P/VP extremo | 0.02x |
-| AUAU3 | União Pet Participações | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 2.11× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| AZEV3 | AZEVEDO E TRAVASSOS | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.19× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| AZUL3 | AZUL | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.13× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| BHIA3 | Grupo Casas Bahia | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 1.55× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| ENJU3 | ENJOEI | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.10× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| GFSA3 | GAFISA | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 16.37× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| HBRE3 | HBR Realty Empreendimentos Imobiliários | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 1.88× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| LIGT3 | LIGHT | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 4.32× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | NATU3 | NATURA COSMÉTICOS | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.78× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| OPCT3 | Oceanpact Serviços Maritimos | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 2.38× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| ORVR3 | Orizon Valorização de Resíduos | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 5.71× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| PMAM3 | PARANAPANEMA | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 34.99× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| SAUD3 | BRADSAÚDE | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 5.36× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | SBSP3 | CIA SANEAMENTO BASICO EST SAO PAULO | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 5.04× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| SIMH3 | SIMPAR | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.66× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| VVEO3 | CM Hospitalar | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 4.05× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
-| MLAS3 | GRUPO MULTILASER | média | buraco no histórico | sem DFP em 2018 |
-| AZEV3 | AZEVEDO E TRAVASSOS | média | margem líquida extrema | -177% em 2025 (holding, ganho não recorrente ou receita mal identificada) |
 | ITSA4 | ITAÚSA | média | margem líquida extrema | +201% em 2025 (holding, ganho não recorrente ou receita mal identificada) |
-| LOGG3 | LOG COMMERCIAL PROPERTIES E PARTICIPAÇÕE | média | margem líquida extrema | +146% em 2025 (holding, ganho não recorrente ou receita mal identificada) |
-| PMAM3 | PARANAPANEMA | média | margem líquida extrema | -237% em 2025 (holding, ganho não recorrente ou receita mal identificada) |
-| RCSL4 | RECRUSUL | média | margem líquida extrema | -1077% em 2025 (holding, ganho não recorrente ou receita mal identificada) |
 | BRAP4 | BRADESPAR | média | receita não positiva | receita 0 em 2025 |
-| OBTC3 | ORANJEBTC | média | receita não positiva | receita 0 em 2025 |
 
 As de severidade baixa e informativas ficam em `auditoria.json`.
-
-## 3. Conferência externa (brapi.dev)
-
-| Ticker | Cotação base | Cotação brapi | Valor de mercado base | brapi | Diferença |
-|---|---|---|---|---|---|
-| PETR4 | 41.78 | 41.78 | 578.0 bi | 566.5 bi | +2.0% |
-| VALE3 | 58.4 | 58.4 | 243.5 bi | 230.2 bi | +5.8% |
-| ITUB4 | 40.81 | 40.81 | 474.8 bi | 472.0 bi | +0.6% |
-| MGLU3 | 9.92 | 9.92 | 7.7 bi | 7.7 bi | -0.1% |
-
-A base usa a quantidade de ações atual informada pela B3, menos as ações em tesouraria do último balanço (mesmo critério do LPA). Fontes de mercado variam: algumas usam o total emitido, outras uma contagem defasada. A cotação é o teste mais direto, e deve bater exatamente.
