@@ -1,9 +1,12 @@
-/* Real Terms — dados conferidos da base-dfp na página da empresa (#/TICKER), só para as empresas do piloto.
+/* Real Terms — dados conferidos da base-dfp na página da empresa (#/TICKER), para as empresas que a base-dfp já cobre.
  *
  * data/dfp/<TICKER>.js é gerado por base-dfp/exportar.py (não edite à mão) e traz, por exercício:
  * lucro dos controladores (DRE da DFP), eventos não recorrentes conferidos com valor antes e depois do IR,
  * lucro ajustado, política de dividendos, proventos declarados e payout, cada número com a citação
  * (documento, página, trecho e link da CVM). O arquivo só é baixado quando a página da empresa abre.
+ *
+ * data/dfp/indice.js (também do exportar.py) lista as empresas exportadas com o hash de cada arquivo,
+ * que vai no ?v= para quem já visitou receber a versão nova. Sem ele, vale a lista do piloto.
  *
  * Duas seções: "Lucro ajustado e não recorrentes" e "Política de dividendos". As contas que dependem
  * da tela (moeda, soma dos itens, placar da aderência) ficam aqui e têm teste em tests/dfp_contas.js.
@@ -11,10 +14,12 @@
 (function () {
   "use strict";
 
-  var PILOTO = ["PETR4", "VALE3", "ITUB4", "BBDC4", "BBAS3", "BBSE3", "PSSA3", "WEGE3", "EGIE3", "RENT3", "PRIO3"];
+  var INDICE = (window.DFP_INDICE && window.DFP_INDICE.arquivos) || null;
+  var PILOTO = INDICE ? Object.keys(INDICE)
+    : ["PETR4", "VALE3", "ITUB4", "BBDC4", "BBAS3", "BBSE3", "PSSA3", "WEGE3", "EGIE3", "RENT3", "PRIO3"];
   var promessas = {};
 
-  /** ticker do piloto da empresa (PETR3 abre a página da Petrobras, cujo arquivo é PETR4), ou null */
+  /** ticker da empresa na base-dfp (PETR3 abre a página da Petrobras, cujo arquivo é PETR4), ou null */
   function tickerDe(e) {
     var tks = [e.ticker].concat(e.tickers || []);
     for (var k = 0; k < PILOTO.length; k++) if (tks.indexOf(PILOTO[k]) >= 0) return PILOTO[k];
@@ -27,7 +32,7 @@
     if (promessas[tk]) return promessas[tk];
     promessas[tk] = new Promise(function (ok, falha) {
       var s = document.createElement("script");
-      s.src = "data/dfp/" + tk + ".js?v=" + versao();
+      s.src = "data/dfp/" + tk + ".js?v=" + ((INDICE && INDICE[tk]) || versao());
       s.onload = function () { if (window.DFP && window.DFP[tk]) ok(window.DFP[tk]); else { delete promessas[tk]; falha(new Error(tk)); } };
       s.onerror = function () { delete promessas[tk]; falha(new Error(tk)); };
       document.head.appendChild(s);
