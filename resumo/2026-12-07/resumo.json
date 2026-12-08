@@ -1,0 +1,165 @@
+{
+ "data": "2026-12-07",
+ "numero": 11,
+ "tipo": "dia",
+ "titulo": "Monday, December 7, 2026",
+ "gerado_em": "2026-12-08 08:19",
+ "publicado_em": "2026-12-08T05:21-03:00",
+ "pregao": "2026-12-07",
+ "cambio": {
+  "de": 5.6934,
+  "para": 5.6706,
+  "data": "2026-12-07",
+  "real": 0.004021
+ },
+ "ptax_hoje": {
+  "data": "2026-12-07",
+  "valor": 5.6706
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 21,
+  "desce": 49,
+  "mediana_brl": -0.004563,
+  "mediana_usd": -0.000561
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "NATU3",
+    "pagina": "NATU3",
+    "nome": "Natura Cosméticos",
+    "preco": 4.27,
+    "data": "2026-12-07",
+    "brl": 0.064838,
+    "usd": 0.069119
+   },
+   {
+    "t": "BRAV3",
+    "pagina": "BRAV3",
+    "nome": "Brava Energia",
+    "preco": 12.01,
+    "data": "2026-12-07",
+    "brl": 0.021259,
+    "usd": 0.025365
+   },
+   {
+    "t": "TIMS3",
+    "pagina": "TIMS3",
+    "nome": "Tim",
+    "preco": 21.81,
+    "data": "2026-12-07",
+    "brl": 0.016783,
+    "usd": 0.020871
+   },
+   {
+    "t": "RADL3",
+    "pagina": "RADL3",
+    "nome": "Raia Drogasil",
+    "preco": 16.77,
+    "data": "2026-12-07",
+    "brl": 0.014519,
+    "usd": 0.018598
+   },
+   {
+    "t": "BEEF3",
+    "pagina": "BEEF3",
+    "nome": "Minerva",
+    "preco": 3.82,
+    "data": "2026-12-07",
+    "brl": 0.013263,
+    "usd": 0.017337
+   }
+  ],
+  "fim": [
+   {
+    "t": "TEND3",
+    "pagina": "TEND3",
+    "nome": "Construtora Tenda",
+    "preco": 15.19,
+    "data": "2026-12-07",
+    "brl": -0.034943,
+    "usd": -0.031063
+   },
+   {
+    "t": "PRIO3",
+    "pagina": "PRIO3",
+    "nome": "Prio",
+    "preco": 57.72,
+    "data": "2026-12-07",
+    "brl": -0.038,
+    "usd": -0.034132
+   },
+   {
+    "t": "RAIL3",
+    "pagina": "RAIL3",
+    "nome": "Rumo",
+    "preco": 16.0,
+    "data": "2026-12-07",
+    "brl": -0.040192,
+    "usd": -0.036333
+   },
+   {
+    "t": "CSMG3",
+    "pagina": "CSMG3",
+    "nome": "Cia Saneamento de Minas Gerais-Copasa Mg",
+    "preco": 61.85,
+    "data": "2026-12-07",
+    "brl": -0.040937,
+    "usd": -0.03708
+   },
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 8.67,
+    "data": "2026-12-07",
+    "brl": -0.126008,
+    "usd": -0.122494
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-08",
+   "2026-12-08"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "sairam_escopo": 115,
+  "empresas": 74,
+  "desde": "2026-12-04",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 11,
+  "total": 18,
+  "palavra": "RETURNS",
+  "pergunta": "Does the business create value?"
+ },
+ "frase": "The real rose 0.4% against the dollar; 21 of 74 stocks gained in reais."
+}

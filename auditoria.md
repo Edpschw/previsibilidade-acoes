@@ -1,6 +1,6 @@
 # Auditoria da base
 
-Gerada em 07/12/2026 sobre `data/empresas.js` de 2026-12-07 23:06 (balanços até 2025, cotações até 2026-12-07). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 08/12/2026 sobre `data/empresas.js` de 2026-12-08 08:19 (balanços até 2025, cotações até 2026-12-07). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
@@ -70,3 +70,14 @@ nenhuma
 | BRAP4 | BRADESPAR | média | receita não positiva | receita 0 em 2025 |
 
 As de severidade baixa e informativas ficam em `auditoria.json`.
+
+## 3. Conferência externa (brapi.dev)
+
+| Ticker | Cotação base | Cotação brapi | Valor de mercado base | brapi | Diferença |
+|---|---|---|---|---|---|
+| PETR4 | 42.18 | 42.18 | 582.6 bi | 572.4 bi | +1.8% |
+| VALE3 | 58.31 | 58.31 | 243.1 bi | 232.8 bi | +4.4% |
+| ITUB4 | 39.79 | 39.79 | 461.6 bi | 473.8 bi | -2.6% |
+| MGLU3 | 8.67 | 8.67 | 6.7 bi | 7.7 bi | -12.7% |
+
+A base usa a quantidade de ações atual informada pela B3, menos as ações em tesouraria do último balanço (mesmo critério do LPA). Fontes de mercado variam: algumas usam o total emitido, outras uma contagem defasada. A cotação é o teste mais direto, e deve bater exatamente.
