@@ -1,6 +1,6 @@
 # Auditoria da base
 
-Gerada em 08/12/2026 sobre `data/empresas.js` de 2026-12-08 08:19 (balanços até 2025, cotações até 2026-12-07). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 09/12/2026 sobre `data/empresas.js` de 2026-12-09 07:45 (balanços até 2025, cotações até 2026-12-08). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
@@ -62,8 +62,8 @@ nenhuma
 | Ticker | Empresa | Sev. | Regra | Detalhe |
 |---|---|---|---|---|
 | ENEV3 | ENEVA | alta | LPA divergente | 2025: calculado R$ 0.60 × declarado R$ 1.00 (razão 0.60) |
-| DIRR3 | DIRECIONAL ENGENHARIA | média | DY acima de 30% | 32% (dividendo extraordinário ou valor de mercado subestimado) |
-| POMO4 | MARCOPOLO | média | DY acima de 30% | 37% (dividendo extraordinário ou valor de mercado subestimado) |
+| DIRR3 | DIRECIONAL ENGENHARIA | média | DY acima de 30% | 33% (dividendo extraordinário ou valor de mercado subestimado) |
+| POMO4 | MARCOPOLO | média | DY acima de 30% | 36% (dividendo extraordinário ou valor de mercado subestimado) |
 | NATU3 | NATURA COSMÉTICOS | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.78× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | SBSP3 | CIA SANEAMENTO BASICO EST SAO PAULO | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 5.04× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | ITSA4 | ITAÚSA | média | margem líquida extrema | +201% em 2025 (holding, ganho não recorrente ou receita mal identificada) |
@@ -75,9 +75,9 @@ As de severidade baixa e informativas ficam em `auditoria.json`.
 
 | Ticker | Cotação base | Cotação brapi | Valor de mercado base | brapi | Diferença |
 |---|---|---|---|---|---|
-| PETR4 | 42.18 | 42.18 | 582.6 bi | 572.4 bi | +1.8% |
-| VALE3 | 58.31 | 58.31 | 243.1 bi | 232.8 bi | +4.4% |
-| ITUB4 | 39.79 | 39.79 | 461.6 bi | 473.8 bi | -2.6% |
-| MGLU3 | 8.67 | 8.67 | 6.7 bi | 7.7 bi | -12.7% |
+| PETR4 | 40.59 | 40.59 | 563.0 bi | 576.9 bi | -2.4% |
+| VALE3 | 58.6 | 58.6 | 244.3 bi | 232.4 bi | +5.1% |
+| ITUB4 | 39.14 | 39.14 | 455.6 bi | 460.6 bi | -1.1% |
+| MGLU3 | 8.75 | 8.75 | 6.8 bi | 6.7 bi | +0.8% |
 
 A base usa a quantidade de ações atual informada pela B3, menos as ações em tesouraria do último balanço (mesmo critério do LPA). Fontes de mercado variam: algumas usam o total emitido, outras uma contagem defasada. A cotação é o teste mais direto, e deve bater exatamente.

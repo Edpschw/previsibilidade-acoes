@@ -1,0 +1,176 @@
+{
+ "data": "2026-12-08",
+ "numero": 12,
+ "tipo": "dia",
+ "titulo": "Tuesday, December 8, 2026",
+ "gerado_em": "2026-12-09 07:45",
+ "publicado_em": "2026-12-09T04:48-03:00",
+ "pregao": "2026-12-08",
+ "cambio": {
+  "de": 5.6706,
+  "para": 5.7726,
+  "data": "2026-12-08",
+  "real": -0.01767
+ },
+ "ptax_hoje": {
+  "data": "2026-12-08",
+  "valor": 5.7726
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 17,
+  "desce": 55,
+  "mediana_brl": -0.012181,
+  "mediana_usd": -0.029636
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "BBAS3",
+    "pagina": "BBAS3",
+    "nome": "Bco Brasil",
+    "preco": 16.16,
+    "data": "2026-12-08",
+    "brl": 0.074468,
+    "usd": 0.055483
+   },
+   {
+    "t": "AZZA3",
+    "pagina": "AZZA3",
+    "nome": "Azzas 2154",
+    "preco": 14.7,
+    "data": "2026-12-08",
+    "brl": 0.031579,
+    "usd": 0.013351
+   },
+   {
+    "t": "PRIO3",
+    "pagina": "PRIO3",
+    "nome": "Prio",
+    "preco": 59.21,
+    "data": "2026-12-08",
+    "brl": 0.025814,
+    "usd": 0.007688
+   },
+   {
+    "t": "NATU3",
+    "pagina": "NATU3",
+    "nome": "Natura Cosméticos",
+    "preco": 4.36,
+    "data": "2026-12-08",
+    "brl": 0.021077,
+    "usd": 0.003035
+   },
+   {
+    "t": "EMBJ3",
+    "pagina": "EMBJ3",
+    "nome": "Embraer",
+    "preco": 112.12,
+    "data": "2026-12-08",
+    "brl": 0.017885,
+    "usd": -0.000101
+   }
+  ],
+  "fim": [
+   {
+    "t": "ASAI3",
+    "pagina": "ASAI3",
+    "nome": "Sendas Distribuidora",
+    "preco": 10.0,
+    "data": "2026-12-08",
+    "brl": -0.048525,
+    "usd": -0.065337
+   },
+   {
+    "t": "CYRE3",
+    "pagina": "CYRE3",
+    "nome": "Cyrela Brazil Realty",
+    "preco": 19.32,
+    "data": "2026-12-08",
+    "brl": -0.049213,
+    "usd": -0.066013
+   },
+   {
+    "t": "CURY3",
+    "pagina": "CURY3",
+    "nome": "Cury Construtora e Incorporadora",
+    "preco": 24.24,
+    "data": "2026-12-08",
+    "brl": -0.049412,
+    "usd": -0.066208
+   },
+   {
+    "t": "MRVE3",
+    "pagina": "MRVE3",
+    "nome": "Mrv Engenharia e Participacoes",
+    "preco": 5.1,
+    "data": "2026-12-08",
+    "brl": -0.053803,
+    "usd": -0.070522
+   },
+   {
+    "t": "TEND3",
+    "pagina": "TEND3",
+    "nome": "Construtora Tenda",
+    "preco": 14.26,
+    "data": "2026-12-08",
+    "brl": -0.061224,
+    "usd": -0.077812
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-09",
+   "2026-12-09"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "RDOR3",
+     "pagina": "RDOR3",
+     "nome": "Rede D'or São Luiz",
+     "tipo": "dividendo",
+     "valor": 0.95171732,
+     "usd": 0.164868,
+     "yield": 0.02544,
+     "com": "2025-12-18",
+     "pag": "2026-12-09",
+     "outros": []
+    }
+   ],
+   "total": 1
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-07",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 12,
+  "total": 18,
+  "palavra": "DEBT",
+  "pergunta": "Can the balance sheet take a bad year?"
+ },
+ "frase": "The real fell 1.8% against the dollar; 17 of 74 stocks gained in reais; 1 dividend payment is due in the next session."
+}
