@@ -505,7 +505,7 @@
         var pts = [];
         s.v.forEach(function (v, k) { if (v != null) pts.push({ time: r.eixo[k], value: v }); });
         serie.setData(pts);
-        return { s: serie, x: s.x };
+        return { s: serie, x: s.x, datas: pts.map(function (p) { return p.time; }) };
       });
       var base = emBase ? series[0].s.createPriceLine({ price: 100, color: cor("--muted"), lineWidth: 1, lineStyle: 2, axisLabelVisible: false }) : null;
       chart.timeScale().fitContent();
@@ -515,6 +515,8 @@
       var tudo = function () { chart.timeScale().fitContent(); };
       chart.subscribeDblClick(tudo);
       quadro.addEventListener("dblclick", tudo);
+      var registro = { chart: chart, series: series, base: null };
+      var negocios = ind.id === "cotacao" ? marcarCarteira(LC, el, series, registro) : {};
       var dica = document.getElementById("dica");
       chart.subscribeCrosshairMove(function (p) {
         if (!p.point || p.time === undefined) { dica.hidden = true; return; }
@@ -524,6 +526,8 @@
         if (!dia.length) { dica.hidden = true; return; }
         dica.innerHTML = "<b>" + esc(X.data(isoDe(p.time))) + "</b>" + dia.map(function (l) {
           return '<div><span><i style="--c:' + l.x.cor + '"></i>' + esc(l.x.tk) + '</span><span class="num">' + fmt(l.v) + "</span></div>";
+        }).join("") + (negocios[isoDe(p.time)] || []).map(function (n) {
+          return '<div><span><i style="--c:var(' + (n.tipo === "compra" ? "--pos" : "--neg") + ')"></i>' + esc(n.tk + " · " + (n.tipo === "compra" ? L("compra de ", "bought ") : L("venda de ", "sold ")) + qtdCarteira(n.quantidade)) + "</span></div>";
         }).join("");
         dica.hidden = false;
         // p.point conta a partir da área das linhas, à direita do eixo de valores
@@ -533,7 +537,40 @@
         if (dx + dw > window.innerWidth - 8) dx = cx - dw - 14;
         dica.style.left = dx + "px"; dica.style.top = Math.max(8, cy - dica.offsetHeight - 10) + "px";
       });
-      vivos.push({ chart: chart, series: series, base: base });
+      registro.base = base;
+      vivos.push(registro);
+    }
+
+    function qtdCarteira(v) { return new Intl.NumberFormat(X.locale(), { maximumFractionDigits: 4 }).format(v); }
+    /** compras e vendas da carteira de quem está usando (carteira.js: lançamentos do navegador ou da conta), com a
+     *  quantidade, em cima da linha de cada ação. Devolve os negócios por dia, preenchidos quando a carteira chega,
+     *  para a dica. */
+    function marcarCarteira(LC, el, series, registro) {
+      var porDia = {}, C = window.RealTermsCarteira;
+      if (!C || !LC.createSeriesMarkers) return porDia;
+      C.transacoes().then(function (lista) {
+        if (vivos.indexOf(registro) < 0 || !lista.length) return;
+        var alguma = false;
+        series.forEach(function (q) {
+          var marcas = C.marcadores(lista.filter(function (x) { return x.ticker === q.x.tk; }), q.datas);
+          if (!marcas.length) return;
+          alguma = true;
+          LC.createSeriesMarkers(q.s, marcas.map(function (m) {
+            var compra = m.tipo === "compra";
+            return { time: m.data, position: compra ? "belowBar" : "aboveBar", shape: compra ? "arrowUp" : "arrowDown",
+              color: cor(compra ? "--pos" : "--neg"), text: (compra ? L("C ", "B ") : L("V ", "S ")) + qtdCarteira(m.quantidade) };
+          }));
+          marcas.forEach(function (m) { (porDia[m.data] = porDia[m.data] || []).push({ tk: q.x.tk, tipo: m.tipo, quantidade: m.quantidade }); });
+        });
+        if (alguma && el.isConnected) {
+          var nota = document.createElement("p");
+          nota.className = "mudo g-carteira";
+          nota.innerHTML = '<b class="c">▲</b> ' + esc(L("compras", "buys")) + ' <b class="v">▼</b> ' + esc(L("vendas da ", "sells from ")) +
+            '<a href="#/carteira">' + esc(L("sua carteira", "your portfolio")) + "</a>" + esc(L(", com a quantidade.", ", with the number of shares."));
+          el.appendChild(nota);
+        }
+      }, function () { /* sem carteira: sem marcas */ });
+      return porDia;
     }
 
     function diarios(lista, sel) {

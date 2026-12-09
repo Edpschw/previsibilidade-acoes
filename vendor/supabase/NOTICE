@@ -1,0 +1,3 @@
+supabase-js 2.120.0 (@supabase/supabase-js no npm), arquivo dist/umd/supabase.js do pacote, sem alterações.
+Licença MIT (LICENSE ao lado). Inclui auth-js, postgrest-js, realtime-js, storage-js e functions-js, da Supabase, também MIT.
+https://github.com/supabase/supabase-js
