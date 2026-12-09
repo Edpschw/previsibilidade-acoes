@@ -1,0 +1,81 @@
+-- Real Terms — contas e carteiras dos usuários no Supabase (aba Carteira, carteira.js).
+--
+-- Rode no SQL Editor do projeto do Supabase (ou pelo conector do Supabase). É idempotente: pode rodar de novo.
+--
+-- Use um projeto do Supabase SÓ para as contas, separado da base de dados do site (o segredo DATABASE_URL de
+-- scripts/carregar_base.py). A chave publicável deste projeto vai no site, à vista de todos; se as tabelas da base
+-- estivessem no mesmo projeto, sem regras por linha, ficariam abertas para leitura e escrita pela API.
+--
+-- Segurança: Row Level Security (regras de acesso por linha). Cada pessoa logada só lê, cria, altera e apaga as
+-- próprias linhas; quem não entrou (papel anon) não vê nada. O dono de cada linha vem do login (auth.uid()), nunca
+-- do navegador, e não pode ser trocado depois.
+
+-- ---------------------------------------------------------------- lançamentos
+
+create table if not exists public.transacao (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  ticker      text not null check (ticker ~ '^[A-Z0-9]{4,8}$'),
+  tipo        text not null check (tipo in ('compra', 'venda')),
+  data        date not null check (data >= date '1990-01-01'),
+  quantidade  numeric(20, 6) not null check (quantidade > 0 and quantidade <= 10000000000),
+  preco       numeric(18, 6) not null check (preco > 0 and preco <= 10000000),
+  custos      numeric(18, 2) not null default 0 check (custos >= 0 and custos <= 10000000),
+  criado_em   timestamptz not null default now()
+);
+comment on table public.transacao is 'Compras e vendas de ações de cada usuário (aba Carteira do Real Terms). Preço e custos em R$.';
+
+create index if not exists transacao_dono_data on public.transacao (user_id, data);
+
+-- ---------------------------------------------------------------- acesso: só o dono
+
+alter table public.transacao enable row level security;
+
+drop policy if exists "transacao: dono lê" on public.transacao;
+create policy "transacao: dono lê" on public.transacao
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "transacao: dono cria" on public.transacao;
+create policy "transacao: dono cria" on public.transacao
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "transacao: dono altera" on public.transacao;
+create policy "transacao: dono altera" on public.transacao
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+drop policy if exists "transacao: dono apaga" on public.transacao;
+create policy "transacao: dono apaga" on public.transacao
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- quem não entrou não tem nada; quem entrou só escreve os campos do lançamento (id, dono e data de registro vêm do banco)
+revoke all on public.transacao from anon, authenticated;
+grant select, delete on public.transacao to authenticated;
+grant insert (ticker, tipo, data, quantidade, preco, custos) on public.transacao to authenticated;
+grant update (ticker, tipo, data, quantidade, preco, custos) on public.transacao to authenticated;
+
+-- ---------------------------------------------------------------- limite por conta (o mesmo de carteira.js)
+
+create or replace function public.transacao_limite() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if (select count(*) from public.transacao where user_id = new.user_id) >= 5000 then
+    raise exception 'limite de lançamentos por conta (5000)' using errcode = 'P0001';
+  end if;
+  return new;
+end
+$$;
+revoke all on function public.transacao_limite() from public, anon, authenticated;
+
+drop trigger if exists transacao_limite on public.transacao;
+create trigger transacao_limite before insert on public.transacao
+  for each row execute function public.transacao_limite();
+
+-- ---------------------------------------------------------------- apagar a própria conta
+
+-- Apaga o login de quem chama; os lançamentos vão junto (on delete cascade). Só para quem está logado.
+create or replace function public.apagar_minha_conta() returns void
+language sql security definer set search_path = '' as $$
+  delete from auth.users where id = (select auth.uid());
+$$;
+revoke all on function public.apagar_minha_conta() from public, anon;
+grant execute on function public.apagar_minha_conta() to authenticated;
