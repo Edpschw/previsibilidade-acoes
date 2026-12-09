@@ -44,6 +44,31 @@ r = G.diaria({ id: "cotacao" }, [{ tk: "TEST4" }], 0, false, true);
 assert.deepStrictEqual(r.eixo, ["2024-01-03", "2024-01-05", "2024-01-06"]);
 assert.deepStrictEqual(r.series[0].v, [20 / 4, 22 / 5, 21 / 5]);
 
+// SVG de reserva (sem a biblioteca): acima de maxPontos, fica o último pregão de cada semana; sem o limite, todos
+r = G.diaria({ id: "cotacao" }, [{ tk: "TEST3" }], 0, false, false, 3);
+assert.deepStrictEqual(r.eixo, ["2024-01-06"]);
+assert.strictEqual(G.diaria({ id: "cotacao" }, [{ tk: "TEST3" }], 0, false, false, 0).eixo.length, 5);
+
+// Lightweight Charts: o arquivo do endereço existe no projeto, com a licença e o aviso que ela pede
+const fs = require("fs"), path = require("path"), raiz = path.join(__dirname, "..");
+const lib = path.join(raiz, G.lwc.split("?")[0]);
+assert(fs.existsSync(lib), G.lwc);
+assert(fs.readFileSync(lib, "utf8").includes("Lightweight Charts™ v" + G.lwc.split("?v=")[1]), "versão do endereço ≠ versão do arquivo");
+["LICENSE", "NOTICE"].forEach((n) => assert(fs.existsSync(path.join(path.dirname(lib), n)), n));
+// datas como a biblioteca devolve; marcas do eixo (ano, mês, dia) em PT e EN
+assert.strictEqual(G.isoDe("2024-03-05"), "2024-03-05");
+assert.strictEqual(G.isoDe({ year: 2024, month: 3, day: 5 }), "2024-03-05");
+assert.strictEqual(G.isoDe(Date.UTC(2024, 2, 5) / 1000), "2024-03-05");
+assert.strictEqual(G.marcaData("2024-03-05", 0, false), "2024");
+assert.strictEqual(G.marcaData("2024-03-05", 1, false), "mar");
+assert.strictEqual(G.marcaData("2024-03-05", 2, false), "5 mar");
+assert.strictEqual(G.marcaData("2024-05-05", 1, true), "May");
+assert.strictEqual(G.marcaData("2024-05-05", 2, true), "May 5");
+// casas decimais do eixo de valores: as menos que mostram todas as marcas
+assert.strictEqual(G.casas([30, 35, 40]), 0);
+assert.strictEqual(G.casas([30, 32.5, 35]), 1);
+assert.strictEqual(G.casas([1.25, 1.5]), 2);
+
 // anual: anos em que alguma empresa tem valor; o período corta os mais antigos
 const ind = { v: (e) => e.vals };
 const a = { e: { anos: [2021, 2022, 2023], vals: [1, null, 3] } }, b = { e: { anos: [2022, 2023, 2024], vals: [2, NaN, 4] } };
