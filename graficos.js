@@ -300,6 +300,8 @@
     vivos = [];
   }
   function cor(nome) { return getComputedStyle(document.documentElement).getPropertyValue(nome).trim(); }
+  /** aparelho de toque (celular, tablet): sem mouse para passar por cima, o texto de ajuda fala em dedos */
+  function deToque() { return !!(window.matchMedia && window.matchMedia("(hover: none)").matches); }
   /** a biblioteca desenha em canvas e não entende var(--c1): lê a cor do tema atual */
   function css(v) { var m = /^var\((--[\w-]+)\)$/.exec(v); return m ? cor(m[1]) : v; }
   /** as cores que dependem do tema claro/escuro */
@@ -455,7 +457,8 @@
 
     /** gráfico diário na biblioteca: todos os pregões do período, eixo de valores à esquerda como nos SVG, a dica
      *  e a legenda do site (do maior para o menor valor). Mouse: arrastar move, arrastar o eixo das datas aproxima;
-     *  a roda do mouse fica com a página. Toque: dois dedos aproximam, arrastar na vertical rola a página. */
+     *  a roda do mouse fica com a página. Toque: segurar o dedo mostra a dica, dois dedos aproximam, arrastar na
+     *  vertical rola a página. Dois cliques ou dois toques voltam ao período todo. */
     function desenharLwc(LC, ind, r, emBase, usd) {
       var el = app.querySelector("#g-" + ind.id), nota = app.querySelector("#g-nota-" + ind.id);
       if (!el) return;
@@ -470,8 +473,11 @@
       el.innerHTML = '<div class="grafico-lwc"></div><div class="legenda">' + com.map(function (s) {
           return '<span><i class="linha" style="--c:' + s.x.cor + '"></i>' + esc(s.x.tk + " · " + fmt(ultimoValor(s.v))) + "</span>";
         }).join("") + "</div>" +
-        '<p class="mudo g-uso">' + esc(L("Arraste para os lados para mover. Para aproximar, arraste o eixo das datas ou use dois dedos; dois cliques voltam ao período todo.",
-          "Drag sideways to move. To zoom in, drag the date axis or pinch; double-click to see the whole period again.")) + "</p>";
+        '<p class="mudo g-uso">' + esc(deToque() ?
+          L("Segure o dedo no gráfico para ver os valores do dia. Arraste para os lados para mover, use dois dedos para aproximar e toque duas vezes para voltar ao período todo.",
+            "Press and hold on the chart to see that day's values. Drag sideways to move, pinch to zoom in and double-tap to see the whole period again.") :
+          L("Passe o mouse para ver os valores do dia. Arraste para os lados para mover, arraste o eixo das datas para aproximar e clique duas vezes para voltar ao período todo.",
+            "Hover to see that day's values. Drag sideways to move, drag the date axis to zoom in and double-click to see the whole period again.")) + "</p>";
       var quadro = el.firstChild;
       var chart = LC.createChart(quadro, {
         autoSize: true,
@@ -503,8 +509,12 @@
       });
       var base = emBase ? series[0].s.createPriceLine({ price: 100, color: cor("--muted"), lineWidth: 1, lineStyle: 2, axisLabelVisible: false }) : null;
       chart.timeScale().fitContent();
-      // o "reset" da biblioteca volta ao espaçamento inicial (os últimos meses), não ao período escolhido
-      quadro.addEventListener("dblclick", function () { chart.timeScale().fitContent(); });
+      // voltar ao período todo (o "reset" da biblioteca volta ao espaçamento inicial, os últimos meses). A
+      // assinatura pega o duplo clique e os dois toques na área das linhas: no celular a biblioteca segura o toque
+      // e o navegador não gera dblclick. O dblclick nativo cobre os eixos, no mouse.
+      var tudo = function () { chart.timeScale().fitContent(); };
+      chart.subscribeDblClick(tudo);
+      quadro.addEventListener("dblclick", tudo);
       var dica = document.getElementById("dica");
       chart.subscribeCrosshairMove(function (p) {
         if (!p.point || p.time === undefined) { dica.hidden = true; return; }
