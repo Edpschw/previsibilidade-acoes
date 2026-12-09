@@ -82,8 +82,14 @@ class CarteiraNoSupabase(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        sobras = []
         for c in cls.contas:
             chamar("POST", "/rest/v1/rpc/apagar_minha_conta", {}, token=c["token"])
+            st, _ = chamar("POST", "/auth/v1/token?grant_type=password", {"email": c["email"], "password": c["senha"]})
+            if st != 400:
+                sobras.append(c["email"])
+        if sobras:
+            raise AssertionError("contas de teste que sobraram no Supabase (apague em Authentication › Users): " + ", ".join(sobras))
 
     def test_fluxo(self):
         self.assertTrue(URL and CHAVE.startswith("sb_publishable_"), "CONTA sem endereço ou chave publicável")
