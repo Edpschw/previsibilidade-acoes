@@ -6,15 +6,21 @@
  * demonstrações anuais e do preço do último pregão de cada ano, com as mesmas contas da página da empresa
  * (app.js: serie, multiplos, porAcaoAnual). Respeita R$/US$ (PTAX do dia na cotação; média do ano nos fluxos e
  * fim do ano nos saldos) e o filtro de setor. A escolha fica no endereço, para compartilhar.
- * Não é recomendação de investimento. */
+ *
+ * Os gráficos diários usam a TradingView Lightweight Charts (vendor/lightweight-charts/, Apache-2.0, carregada só
+ * nesta aba): todos os pregões do período, arrastar para mover, aproximar pelo eixo das datas ou com dois dedos.
+ * Se a biblioteca não carregar, eles caem no SVG próprio (app.js: linhas), com a série semanal acima de MAX_PONTOS.
+ * Os anuais continuam no SVG. Não é recomendação de investimento. */
 (function () {
   "use strict";
 
   var MAX = 5;
   var CORES = ["var(--c1)", "var(--c3)", "var(--c2)", "var(--c4)", "var(--c5)"];
   var PADRAO = ["cotacao", "pl", "dy", "roe"];
-  var MAX_PONTOS = 800;   // acima disso, a série diária vira semanal (último pregão de cada semana)
+  var MAX_PONTOS = 800;   // só no SVG de reserva: acima disso, a série diária vira semanal (último pregão de cada semana)
   var base100 = null;     // cotação em base 100: null = automático (ligada com mais de uma empresa)
+  // versão fixa no endereço: o arquivo só muda quando a biblioteca muda de versão (versionar.py só cuida do index.html)
+  var LWC = "vendor/lightweight-charts/lightweight-charts.standalone.production.js?v=5.4.0";
 
   // ---------------------------------------------------------------- histórico diário sob demanda
 
@@ -32,6 +38,20 @@
       document.head.appendChild(s);
     });
     return promessas[nome];
+  }
+
+  /** a biblioteca dos gráficos diários, uma vez (tag script, como o histórico: funciona também abrindo o arquivo local) */
+  var promessaLwc = null;
+  function carregarLwc() {
+    if (window.LightweightCharts) return Promise.resolve(window.LightweightCharts);
+    if (!promessaLwc) promessaLwc = new Promise(function (ok, falha) {
+      var s = document.createElement("script");
+      s.src = LWC;
+      s.onload = function () { if (window.LightweightCharts) ok(window.LightweightCharts); else falha(new Error("lightweight-charts")); };
+      s.onerror = function () { promessaLwc = null; falha(new Error("lightweight-charts")); };
+      document.head.appendChild(s);
+    });
+    return promessaLwc;
   }
 
   function iso(ms) { return new Date(ms).toISOString().slice(0, 10); }
@@ -210,9 +230,9 @@
     };
   }
 
-  /** eixo de datas comum (união dos pregões no período, semanal se for longo) e o valor de cada empresa em
-   *  cada data: o último fechamento até ali. Em US$, pela PTAX do dia. Base 100 no começo do período. */
-  function diaria(ind, sel, periodo, b100, usd) {
+  /** eixo de datas comum (união dos pregões no período; semanal acima de maxPontos, se vier) e o valor de cada
+   *  empresa em cada data: o último fechamento até ali. Em US$, pela PTAX do dia. Base 100 no começo do período. */
+  function diaria(ind, sel, periodo, b100, usd, maxPontos) {
     var dados = sel.map(function (x) { return { x: x, d: diario(x.tk) }; }).filter(function (y) { return y.d; });
     if (!dados.length) return null;
     var fim = dados.reduce(function (m, y) { var u = y.d.datas[y.d.datas.length - 1]; return u > m ? u : m; }, "");
@@ -220,7 +240,7 @@
     var tem = {};
     dados.forEach(function (y) { y.d.datas.forEach(function (d) { if (d >= desde) tem[d] = 1; }); });
     var eixo = Object.keys(tem).sort();
-    if (eixo.length > MAX_PONTOS) eixo = semanal(eixo);
+    if (maxPontos && eixo.length > maxPontos) eixo = semanal(eixo);
     var px = usd ? ptax() : null;
     var series = dados.map(function (y) {
       var ds = y.d.datas, arr = ind.id === "retorno" ? y.d.tr : y.d.aj, j = -1, pj = -1, ultima = ds[ds.length - 1];
@@ -244,9 +264,80 @@
     return { eixo: eixo, series: series };
   }
 
+  // ---------------------------------------------------------------- gráficos diários (Lightweight Charts)
+
+  var MESES = {
+    pt: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"],
+    en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  };
+  function dois(n) { return (n < 10 ? "0" : "") + n; }
+  /** a data como a biblioteca devolve (texto, dia útil {year, month, day} ou segundos UTC) → "aaaa-mm-dd" */
+  function isoDe(t) {
+    if (typeof t === "string") return t;
+    if (typeof t === "number") return iso(t * 1000);
+    return t.year + "-" + dois(t.month) + "-" + dois(t.day);
+  }
+  /** rótulo de uma marca do eixo das datas: ano na virada do ano, mês na do mês, dia no resto */
+  function marcaData(t, tipo, en) {
+    var d = isoDe(t), mes = MESES[en ? "en" : "pt"][+d.slice(5, 7) - 1], dia = +d.slice(8, 10);
+    if (tipo === 0) return d.slice(0, 4);
+    if (tipo === 1) return mes;
+    return en ? mes + " " + dia : dia + " " + mes;
+  }
+  /** menos casas decimais que ainda mostram todas as marcas do eixo sem arredondar (30, 32,5, 35 → uma casa) */
+  function casas(vs) {
+    for (var c = 0; c < 2; c++) {
+      var f = Math.pow(10, c);
+      if (vs.every(function (v) { return Math.abs(v * f - Math.round(v * f)) < 1e-6; })) return c;
+    }
+    return 2;
+  }
+
+  // gráficos da biblioteca na tela: { chart, series: [{ s, x }], base: linha da base 100 ou null }
+  var vivos = [];
+  function limpar() {
+    vivos.forEach(function (g) { g.chart.remove(); });
+    vivos = [];
+  }
+  function cor(nome) { return getComputedStyle(document.documentElement).getPropertyValue(nome).trim(); }
+  /** a biblioteca desenha em canvas e não entende var(--c1): lê a cor do tema atual */
+  function css(v) { var m = /^var\((--[\w-]+)\)$/.exec(v); return m ? cor(m[1]) : v; }
+  /** as cores que dependem do tema claro/escuro */
+  function visual() {
+    return {
+      // sem o logo dentro do gráfico: o crédito (NOTICE e link) vai no texto da página
+      layout: { background: { type: "solid", color: "transparent" }, textColor: cor("--muted"), fontFamily: cor("--font"), fontSize: 11, attributionLogo: false },
+      grid: { vertLines: { visible: false }, horzLines: { color: cor("--grid") } },
+      crosshair: { vertLine: { color: cor("--muted"), labelBackgroundColor: cor("--text") } },
+    };
+  }
+  /** o botão de tema só troca o atributo (o SVG segue as variáveis sozinho); aqui é preciso repintar */
+  function aplicarTema() {
+    var v = visual();
+    vivos.forEach(function (g) {
+      g.chart.applyOptions(v);
+      g.series.forEach(function (p) { p.s.applyOptions({ color: css(p.x.cor) }); });
+      if (g.base) g.base.applyOptions({ color: cor("--muted") });
+    });
+  }
+  if (typeof document !== "undefined") {
+    new MutationObserver(aplicarTema).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    var escuro = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+    if (escuro && escuro.addEventListener) escuro.addEventListener("change", aplicarTema);
+    // a dica é fixa na tela: ao rolar a página (no celular a mira fica onde o dedo soltou), some
+    window.addEventListener("scroll", function () {
+      if (!vivos.length) return;
+      document.getElementById("dica").hidden = true;
+      vivos.forEach(function (g) { g.chart.clearCrosshairPosition(); });
+    }, { passive: true });
+    // saindo da aba, solta os gráficos (canvas e observadores de tamanho)
+    window.addEventListener("hashchange", function () { if (document.body.getAttribute("data-pagina") !== "graficos") limpar(); });
+  }
+
   // ---------------------------------------------------------------- tela
 
   function render(app) {
+    limpar();
     var X = window.RealTerms, L = X.L, esc = X.esc, nf = X.nf;
     var INDS = indicadores(X), POR_ID = {};
     INDS.forEach(function (i) { POR_ID[i.id] = i; });
@@ -290,7 +381,10 @@
       '<div class="g-graficos" id="g-graficos"></div>' +
       '<p class="aviso">' + esc(L(
         "Fontes: CVM (demonstrações anuais), B3 (cotações, desdobramentos e proventos) e Banco Central (PTAX). Em US$, a cotação usa a PTAX de cada dia; fluxos do ano, a PTAX média; saldos de balanço, a do fim do ano. Ferramenta de dados, não recomendação de investimento.",
-        "Sources: CVM (annual filings), B3 (prices, splits and payouts) and the Central Bank (PTAX). In US$, prices use each day's PTAX rate; yearly flows, the average rate; balance sheet items, the year-end rate. A data tool, not investment advice.")) + "</p>";
+        "Sources: CVM (annual filings), B3 (prices, splits and payouts) and the Central Bank (PTAX). In US$, prices use each day's PTAX rate; yearly flows, the average rate; balance sheet items, the year-end rate. A data tool, not investment advice.")) +
+        // crédito pedido pela licença da biblioteca (NOTICE e link para tradingview.com na página que a usa)
+        " " + esc(L("Gráficos diários feitos com ", "Daily charts built with ")) +
+        '<a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>, © 2025 TradingView, Inc.</p>';
 
     var caixa = app.querySelector("#g-graficos"), rodada = 0;
 
@@ -359,6 +453,79 @@
       });
     }
 
+    /** gráfico diário na biblioteca: todos os pregões do período, eixo de valores à esquerda como nos SVG, a dica
+     *  e a legenda do site (do maior para o menor valor). Mouse: arrastar move, arrastar o eixo das datas aproxima;
+     *  a roda do mouse fica com a página. Toque: dois dedos aproximam, arrastar na vertical rola a página. */
+    function desenharLwc(LC, ind, r, emBase, usd) {
+      var el = app.querySelector("#g-" + ind.id), nota = app.querySelector("#g-nota-" + ind.id);
+      if (!el) return;
+      var en = X.estado.lingua === "en", simbolo = usd ? "US$ " : "R$ ", c = emBase ? 1 : 2;
+      var com = r.series.filter(function (s) { return s.v.some(function (v) { return v != null; }); });
+      var sem = r.series.filter(function (s) { return com.indexOf(s) < 0; }).map(function (s) { return s.x.tk; });
+      nota.textContent = sem.length && com.length ? L("Sem dado para ", "No data for ") + sem.join(", ") + "." : "";
+      nota.hidden = !nota.textContent;
+      if (!com.length) { el.innerHTML = '<p class="mudo">' + X.t("sem_dados") + "</p>"; return; }
+      com.sort(function (a, b) { return ultimoValor(b.v) - ultimoValor(a.v); });
+      var fmt = function (v) { return v == null ? "–" : (emBase ? "" : simbolo) + nf(c).format(v); };
+      el.innerHTML = '<div class="grafico-lwc"></div><div class="legenda">' + com.map(function (s) {
+          return '<span><i class="linha" style="--c:' + s.x.cor + '"></i>' + esc(s.x.tk + " · " + fmt(ultimoValor(s.v))) + "</span>";
+        }).join("") + "</div>" +
+        '<p class="mudo g-uso">' + esc(L("Arraste para os lados para mover. Para aproximar, arraste o eixo das datas ou use dois dedos; dois cliques voltam ao período todo.",
+          "Drag sideways to move. To zoom in, drag the date axis or pinch; double-click to see the whole period again.")) + "</p>";
+      var quadro = el.firstChild;
+      var chart = LC.createChart(quadro, {
+        autoSize: true,
+        localization: {
+          locale: en ? "en-US" : "pt-BR",
+          priceFormatter: function (v) { return nf(c).format(v); },
+          tickmarksPriceFormatter: function (vs) { var k = casas(vs); return vs.map(function (v) { return nf(k).format(v); }); },
+          timeFormatter: function (t) { return X.data(isoDe(t)); },
+        },
+        leftPriceScale: { visible: true, borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.06 } },
+        rightPriceScale: { visible: false },
+        // minBarSpacing baixo: o período todo cabe na largura (15 anos são ~3.700 pregões)
+        timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 0.01,
+          tickMarkFormatter: function (t, tipo) { return marcaData(t, tipo, en); } },
+        crosshair: { mode: 0, horzLine: { visible: false, labelVisible: false }, vertLine: { width: 1, style: 2 } },
+        handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: { time: true, price: false }, axisDoubleClickReset: false },
+      });
+      chart.applyOptions(visual());
+      var series = com.map(function (s) {
+        var serie = chart.addSeries(LC.LineSeries, {
+          color: css(s.x.cor), lineWidth: 2, priceScaleId: "left", priceLineVisible: false,
+          crosshairMarkerRadius: 3.5, crosshairMarkerBorderWidth: 0,
+        });
+        var pts = [];
+        s.v.forEach(function (v, k) { if (v != null) pts.push({ time: r.eixo[k], value: v }); });
+        serie.setData(pts);
+        return { s: serie, x: s.x };
+      });
+      var base = emBase ? series[0].s.createPriceLine({ price: 100, color: cor("--muted"), lineWidth: 1, lineStyle: 2, axisLabelVisible: false }) : null;
+      chart.timeScale().fitContent();
+      // o "reset" da biblioteca volta ao espaçamento inicial (os últimos meses), não ao período escolhido
+      quadro.addEventListener("dblclick", function () { chart.timeScale().fitContent(); });
+      var dica = document.getElementById("dica");
+      chart.subscribeCrosshairMove(function (p) {
+        if (!p.point || p.time === undefined) { dica.hidden = true; return; }
+        var dia = series.map(function (q) { var d = p.seriesData.get(q.s); return { x: q.x, v: d && d.value }; })
+          .filter(function (l) { return l.v != null; })
+          .sort(function (a, b) { return b.v - a.v; });
+        if (!dia.length) { dica.hidden = true; return; }
+        dica.innerHTML = "<b>" + esc(X.data(isoDe(p.time))) + "</b>" + dia.map(function (l) {
+          return '<div><span><i style="--c:' + l.x.cor + '"></i>' + esc(l.x.tk) + '</span><span class="num">' + fmt(l.v) + "</span></div>";
+        }).join("");
+        dica.hidden = false;
+        // p.point conta a partir da área das linhas, à direita do eixo de valores
+        var rect = quadro.getBoundingClientRect();
+        var cx = rect.left + chart.priceScale("left").width() + p.point.x, cy = rect.top + p.point.y;
+        var dx = cx + 14, dw = dica.offsetWidth;
+        if (dx + dw > window.innerWidth - 8) dx = cx - dw - 14;
+        dica.style.left = dx + "px"; dica.style.top = Math.max(8, cy - dica.offsetHeight - 10) + "px";
+      });
+      vivos.push({ chart: chart, series: series, base: base });
+    }
+
     function diarios(lista, sel) {
       if (!lista.length) return;
       var minha = ++rodada, usd = X.estado.moeda === "usd";
@@ -367,16 +534,20 @@
         if (el) el.innerHTML = '<p class="mudo">' + esc(L("Carregando o histórico…", "Loading the price history…")) + "</p>";
       });
       var nomes = sel.map(function (x) { return x.tk; }).concat(usd ? ["_indices"] : []);
-      Promise.all(nomes.map(function (n) { return carregar(n).catch(function () { return null; }); })).then(function () {
+      var lib = carregarLwc().catch(function () { return null; });
+      Promise.all([lib].concat(nomes.map(function (n) { return carregar(n).catch(function () { return null; }); }))).then(function (res) {
+        var LC = res[0];
         if (minha !== rodada || !caixa.isConnected) return;
         var b100 = base100 == null ? escolhidas.length > 1 : base100;
         lista.forEach(function (ind) {
           var emBase = ind.id === "retorno" || b100;
-          var r = diaria(ind, sel, X.estado.periodo, b100, usd);
+          // com a biblioteca, todos os pregões; no SVG de reserva, semanal acima de MAX_PONTOS
+          var r = diaria(ind, sel, X.estado.periodo, b100, usd, LC ? 0 : MAX_PONTOS);
           if (!r) {
             app.querySelector("#g-" + ind.id).innerHTML = '<p class="mudo">' + esc(L("Sem histórico diário para essas ações.", "No daily history for these stocks.")) + "</p>";
             return;
           }
+          if (LC) { desenharLwc(LC, ind, r, emBase, usd); return; }
           var anos = (Date.parse(r.eixo[r.eixo.length - 1]) - Date.parse(r.eixo[0])) / (365.25 * 864e5);
           var passo = anos > 12 ? 2 : 1;
           var simbolo = usd ? "US$ " : "R$ ";
@@ -393,6 +564,7 @@
     }
 
     function graficos() {
+      limpar();
       var sel = selecao(), lista = INDS.filter(function (i) { return inds.indexOf(i.id) >= 0; });
       caixa.innerHTML = lista.length ? lista.map(cartao).join("") :
         '<section class="cartao"><p class="mudo">' + esc(L("Escolha ao menos um indicador acima.", "Pick at least one metric above.")) + "</p></section>";
@@ -489,14 +661,18 @@
       input.addEventListener("blur", function () { setTimeout(function () { lista.hidden = true; }, 100); });
     })();
 
-    // redesenha quando a largura muda (o SVG é medido pela largura do quadro)
+    // redesenha os SVG quando a largura muda (são medidos pela largura do quadro); os da biblioteca se ajustam
+    // sozinhos (autoSize) e guardam o trecho que a pessoa aproximou
     var largura = 0;
     var obs = new ResizeObserver(function () {
       if (!caixa.isConnected) { obs.disconnect(); return; }
       if (caixa.clientWidth && caixa.clientWidth !== largura) {
         var antes = largura;
         largura = caixa.clientWidth;
-        if (antes) graficos();
+        if (!antes || !escolhidas.length) return;
+        var sel = selecao(), lista = INDS.filter(function (i) { return inds.indexOf(i.id) >= 0; });
+        anuais(lista.filter(function (i) { return !i.diario; }), sel);
+        if (!vivos.length) diarios(lista.filter(function (i) { return i.diario; }), sel);
       }
     });
     obs.observe(caixa);
@@ -505,7 +681,8 @@
     largura = caixa.clientWidth;
   }
 
-  window.RealTermsGraficos = { render: render, diario: diario, semanal: semanal, anual: anual, diaria: diaria, indicadores: indicadores };
+  window.RealTermsGraficos = { render: render, diario: diario, semanal: semanal, anual: anual, diaria: diaria, indicadores: indicadores,
+    lwc: LWC, isoDe: isoDe, marcaData: marcaData, casas: casas };
   // app.js roteia antes deste arquivo carregar: se a página aberta já é a de gráficos, desenha agora
   if (typeof document !== "undefined" && document.body && document.body.getAttribute("data-pagina") === "graficos") render(document.getElementById("app"));
 })();

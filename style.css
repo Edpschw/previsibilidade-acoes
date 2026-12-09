@@ -1030,6 +1030,9 @@ body[data-pagina="inicio"] #app { max-width: none; padding: 0; min-height: 0; }
 .g-fechar { border: 0; background: transparent; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; color: var(--muted); font-size: 18px; line-height: 1; }
 .g-fechar:hover { background: var(--surface-2); color: var(--text); }
 .g-cartao .aviso[hidden] { display: none; }
+/* gráficos diários da Lightweight Charts (canvas): a altura vem daqui, a largura acompanha o cartão (autoSize) */
+.grafico-lwc { height: 240px; }
+.g-uso { font-size: 12px; margin: 6px 0 0; }
 @media (max-width: 640px) {
   .g-grupo { grid-template-columns: minmax(0, 1fr); }
   .g-grupo-rot { padding-top: 0; }
