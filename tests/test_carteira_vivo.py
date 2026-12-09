@@ -42,7 +42,8 @@ def chamar(metodo, caminho, corpo=None, token=None, prefer=None):
             texto = r.read().decode()
             return r.status, (json.loads(texto) if texto else None)
     except urllib.error.HTTPError as e:
-        texto = e.read().decode()
+        with e:
+            texto = e.read().decode()
         try:
             return e.code, json.loads(texto)
         except ValueError:
@@ -86,6 +87,10 @@ class CarteiraNoSupabase(unittest.TestCase):
 
     def test_fluxo(self):
         self.assertTrue(URL and CHAVE.startswith("sb_publishable_"), "CONTA sem endereço ou chave publicável")
+        # com a confirmação de e-mail ligada, o cadastro não entra e a conta de teste ficaria pendurada: para antes
+        st, conf = chamar("GET", "/auth/v1/settings")
+        self.assertEqual(st, 200, conf)
+        self.assertTrue(conf.get("mailer_autoconfirm"), "Confirm email ligado: desligue em Authentication › Sign In / Providers")
 
         # quem não entrou não lê, não grava e não apaga conta
         st, _ = listar(None)
