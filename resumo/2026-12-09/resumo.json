@@ -1,0 +1,214 @@
+{
+ "data": "2026-12-09",
+ "numero": 13,
+ "tipo": "dia",
+ "titulo": "Wednesday, December 9, 2026",
+ "gerado_em": "2026-12-10 11:24",
+ "publicado_em": "2026-12-10T08:27-03:00",
+ "pregao": "2026-12-09",
+ "cambio": {
+  "de": 5.7726,
+  "para": 5.6853,
+  "data": "2026-12-09",
+  "real": 0.015355
+ },
+ "ptax_hoje": {
+  "data": "2026-12-09",
+  "valor": 5.6853
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 39,
+  "desce": 34,
+  "mediana_brl": 0.00228,
+  "mediana_usd": 0.017671
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "VBBR3",
+    "pagina": "VBBR3",
+    "nome": "Vibra Energia",
+    "preco": 33.63,
+    "data": "2026-12-09",
+    "brl": 0.061888,
+    "usd": 0.078194
+   },
+   {
+    "t": "MRVE3",
+    "pagina": "MRVE3",
+    "nome": "Mrv Engenharia e Participacoes",
+    "preco": 5.34,
+    "data": "2026-12-09",
+    "brl": 0.047059,
+    "usd": 0.063137
+   },
+   {
+    "t": "CYRE3",
+    "pagina": "CYRE3",
+    "nome": "Cyrela Brazil Realty",
+    "preco": 20.0,
+    "data": "2026-12-09",
+    "brl": 0.035197,
+    "usd": 0.051093
+   },
+   {
+    "t": "UGPA3",
+    "pagina": "UGPA3",
+    "nome": "Ultrapar Participacoes",
+    "preco": 31.77,
+    "data": "2026-12-09",
+    "brl": 0.032164,
+    "usd": 0.048013
+   },
+   {
+    "t": "BPAC11",
+    "pagina": "BPAC11",
+    "nome": "Bco Btg Pactual",
+    "preco": 55.78,
+    "data": "2026-12-09",
+    "brl": 0.026311,
+    "usd": 0.04207
+   }
+  ],
+  "fim": [
+   {
+    "t": "SUZB3",
+    "pagina": "SUZB3",
+    "nome": "Suzano",
+    "preco": 50.57,
+    "data": "2026-12-09",
+    "brl": -0.026564,
+    "usd": -0.011617
+   },
+   {
+    "t": "KLBN11",
+    "pagina": "KLBN11",
+    "nome": "Klabin",
+    "preco": 14.88,
+    "data": "2026-12-09",
+    "brl": -0.03125,
+    "usd": -0.016374
+   },
+   {
+    "t": "CSNA3",
+    "pagina": "CSNA3",
+    "nome": "Cia Siderurgica Nacional",
+    "preco": 3.16,
+    "data": "2026-12-09",
+    "brl": -0.042424,
+    "usd": -0.02772
+   },
+   {
+    "t": "POMO4",
+    "pagina": "POMO4",
+    "nome": "Marcopolo",
+    "preco": 3.05,
+    "data": "2026-12-09",
+    "brl": -0.049844,
+    "usd": -0.035254
+   },
+   {
+    "t": "CSAN3",
+    "pagina": "CSAN3",
+    "nome": "Cosan",
+    "preco": 3.43,
+    "data": "2026-12-09",
+    "brl": -0.060274,
+    "usd": -0.045844
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-10",
+   "2026-12-10"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-08",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [
+    {
+     "t": "PETR4",
+     "pagina": "PETR4",
+     "nome": "Petroleo Brasileiro",
+     "tipo": "dividendo",
+     "valor": 1.21035949,
+     "usd": 0.212893,
+     "yield": 0.029392,
+     "com": "2026-12-07",
+     "pag": "2026-12-23",
+     "outros": [
+      "PETR3"
+     ]
+    },
+    {
+     "t": "FLRY3",
+     "pagina": "FLRY3",
+     "nome": "Fleury",
+     "tipo": "jcp",
+     "valor": 0.32050694,
+     "usd": 0.056375,
+     "yield": 0.014622,
+     "com": "2026-12-03",
+     "pag": "2027-03-31",
+     "outros": []
+    },
+    {
+     "t": "EQTL3",
+     "pagina": "EQTL3",
+     "nome": "Equatorial",
+     "tipo": "jcp",
+     "valor": 0.23,
+     "usd": 0.040455,
+     "yield": 0.006495,
+     "com": "2026-12-03",
+     "pag": "2027-12-29",
+     "outros": []
+    },
+    {
+     "t": "RADL3",
+     "pagina": "RADL3",
+     "nome": "Raia Drogasil",
+     "tipo": "jcp",
+     "valor": 0.09482217,
+     "usd": 0.016678,
+     "yield": 0.005897,
+     "com": "2026-12-09",
+     "pag": "2027-05-25",
+     "outros": []
+    }
+   ],
+   "total": 4
+  }
+ },
+ "aula": {
+  "n": 13,
+  "total": 18,
+  "palavra": "DILUTION",
+  "pergunta": "Is your slice shrinking?"
+ },
+ "frase": "The real rose 1.5% against the dollar; 39 of 74 stocks gained in reais."
+}
