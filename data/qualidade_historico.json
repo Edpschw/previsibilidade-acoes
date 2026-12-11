@@ -119,5 +119,16 @@
 "info": 61,
 "cobertura": 1.0,
 "empresas": 74
+},
+{
+"data": "2026-12-10",
+"testes": 6600,
+"ok": 6583,
+"alta": 1,
+"media": 6,
+"baixa": 15,
+"info": 62,
+"cobertura": 1.0,
+"empresas": 74
 }
 ]

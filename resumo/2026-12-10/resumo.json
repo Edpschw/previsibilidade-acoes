@@ -1,0 +1,176 @@
+{
+ "data": "2026-12-10",
+ "numero": 14,
+ "tipo": "dia",
+ "titulo": "Thursday, December 10, 2026",
+ "gerado_em": "2026-12-11 12:08",
+ "publicado_em": "2026-12-11T09:10-03:00",
+ "pregao": "2026-12-10",
+ "cambio": {
+  "de": 5.6853,
+  "para": 5.7344,
+  "data": "2026-12-10",
+  "real": -0.008562
+ },
+ "ptax_hoje": {
+  "data": "2026-12-10",
+  "valor": 5.7344
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 7,
+  "desce": 67,
+  "mediana_brl": -0.020804,
+  "mediana_usd": -0.029188
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "MBRF3",
+    "pagina": "MBRF3",
+    "nome": "Marfrig Global Foods",
+    "preco": 17.89,
+    "data": "2026-12-10",
+    "brl": 0.049883,
+    "usd": 0.040893
+   },
+   {
+    "t": "TEND3",
+    "pagina": "TEND3",
+    "nome": "Construtora Tenda",
+    "preco": 14.55,
+    "data": "2026-12-10",
+    "brl": 0.011119,
+    "usd": 0.002461
+   },
+   {
+    "t": "POMO4",
+    "pagina": "POMO4",
+    "nome": "Marcopolo",
+    "preco": 3.07,
+    "data": "2026-12-10",
+    "brl": 0.006557,
+    "usd": -0.002061
+   },
+   {
+    "t": "PETR4",
+    "pagina": "PETR4",
+    "nome": "Petroleo Brasileiro",
+    "preco": 41.42,
+    "data": "2026-12-10",
+    "brl": 0.005828,
+    "usd": -0.002784
+   },
+   {
+    "t": "BEEF3",
+    "pagina": "BEEF3",
+    "nome": "Minerva",
+    "preco": 3.73,
+    "data": "2026-12-10",
+    "brl": 0.005391,
+    "usd": -0.003218
+   }
+  ],
+  "fim": [
+   {
+    "t": "CEAB3",
+    "pagina": "CEAB3",
+    "nome": "C&a Modas",
+    "preco": 7.3,
+    "data": "2026-12-10",
+    "brl": -0.067688,
+    "usd": -0.075671
+   },
+   {
+    "t": "HAPV3",
+    "pagina": "HAPV3",
+    "nome": "Hapvida Participações e Investimentos",
+    "preco": 6.64,
+    "data": "2026-12-10",
+    "brl": -0.072626,
+    "usd": -0.080566
+   },
+   {
+    "t": "BRAV3",
+    "pagina": "BRAV3",
+    "nome": "Brava Energia",
+    "preco": 11.18,
+    "data": "2026-12-10",
+    "brl": -0.073737,
+    "usd": -0.081668
+   },
+   {
+    "t": "CSAN3",
+    "pagina": "CSAN3",
+    "nome": "Cosan",
+    "preco": 3.15,
+    "data": "2026-12-10",
+    "brl": -0.081633,
+    "usd": -0.089496
+   },
+   {
+    "t": "CSNA3",
+    "pagina": "CSNA3",
+    "nome": "Cia Siderurgica Nacional",
+    "preco": 2.89,
+    "data": "2026-12-10",
+    "brl": -0.085443,
+    "usd": -0.093274
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-11",
+   "2026-12-11"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "EQTL3",
+     "pagina": "EQTL3",
+     "nome": "Equatorial",
+     "tipo": "jcp",
+     "valor": 0.13329263,
+     "usd": 0.023244,
+     "yield": 0.003854,
+     "com": "2025-12-29",
+     "pag": "2026-12-11",
+     "outros": []
+    }
+   ],
+   "total": 1
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-09",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 14,
+  "total": 18,
+  "palavra": "CYCLE",
+  "pergunta": "Predictable or cyclical?"
+ },
+ "frase": "The real fell 0.9% against the dollar; 7 of 74 stocks gained in reais; 1 dividend payment is due in the next session."
+}

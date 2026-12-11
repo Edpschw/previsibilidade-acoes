@@ -1,13 +1,13 @@
 # Auditoria da base
 
-Gerada em 10/12/2026 sobre `data/empresas.js` de 2026-12-10 11:24 (balanços até 2025, cotações até 2026-12-09). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 11/12/2026 sobre `data/empresas.js` de 2026-12-11 12:08 (balanços até 2025, cotações até 2026-12-10). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
 | Etapa | Quantidade |
 |---|---|
 | Emissores com ação ON/PN/unit negociada na B3 nos últimos 21 pregões (raiz do ticker) | 302 |
-| Tickers de ação negociados nesse período | 387 |
+| Tickers de ação negociados nesse período | 385 |
 | Emissores de ações na lista oficial da B3 (tipo 1) | 567 |
 | Companhias ativas na CVM com ação na B3 (FCA + lista da B3) | 344 |
 | Empresas na base | 74 |
@@ -50,7 +50,7 @@ nenhuma
 | baixa | dividendos > 3× lucro | 1 |
 | baixa | preço mudou de escala | 1 |
 | baixa | fluxo de caixa não fecha | 1 |
-| info | DY 12m × DY do exercício | 19 |
+| info | DY 12m × DY do exercício | 20 |
 | info | evento pelo LPA reapresentado | 16 |
 | info | quebra de base | 15 |
 | info | ajuste de base inferido | 6 |
@@ -75,9 +75,9 @@ As de severidade baixa e informativas ficam em `auditoria.json`.
 
 | Ticker | Cotação base | Cotação brapi | Valor de mercado base | brapi | Diferença |
 |---|---|---|---|---|---|
-| PETR4 | 41.18 | 41.18 | 570.8 bi | 557.5 bi | +2.4% |
-| VALE3 | 58.23 | 58.23 | 242.8 bi | 233.6 bi | +3.9% |
-| ITUB4 | 38.87 | 38.87 | 453.0 bi | 454.7 bi | -0.4% |
-| MGLU3 | 8.72 | 8.72 | 6.8 bi | 6.8 bi | -0.5% |
+| PETR4 | 41.42 | 41.42 | 574.8 bi | 565.2 bi | +1.7% |
+| VALE3 | 57.33 | 57.33 | 239.0 bi | 232.1 bi | +3.0% |
+| ITUB4 | 38.58 | 38.58 | 448.5 bi | 452.1 bi | -0.8% |
+| MGLU3 | 8.5 | 8.5 | 6.6 bi | 6.8 bi | -2.7% |
 
 A base usa a quantidade de ações atual informada pela B3, menos as ações em tesouraria do último balanço (mesmo critério do LPA). Fontes de mercado variam: algumas usam o total emitido, outras uma contagem defasada. A cotação é o teste mais direto, e deve bater exatamente.
