@@ -155,6 +155,46 @@ tbody tr:last-child td { border-bottom: 0; }
 .ind .r { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
 .ind .v { font-size: 19px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .ind .r abbr { text-decoration: none; cursor: help; border-bottom: 1px dotted var(--muted); }
+/* referência do setor sob o valor do card (app.js refHtml) */
+.ind .ref { margin-top: 3px; font-size: 12px; color: var(--muted); cursor: help; }
+.ind .ref b { font-weight: 600; color: var(--muted); }
+
+/* comparação com o setor (app.js comparacaoSetor) */
+.tab-setor th, .tab-setor td { padding: 10px 9px; }
+.tab-setor th:first-child, .tab-setor td:first-child { padding-left: 12px; }
+.tab-setor thead th { white-space: normal; vertical-align: bottom; line-height: 1.3; }
+.tab-setor td:first-child, .tab-setor th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+.tab-setor thead th:first-child { z-index: 2; background: var(--surface-2); }
+.tab-setor td .nome { display: block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 400; color: var(--muted); }
+.tab-setor tr.atual td { background: var(--accent-soft); font-weight: 600; }
+.tab-setor tr.mediana td { background: var(--surface-2); color: var(--muted); font-weight: 600; }
+.tab-setor tr.mediana + tr.mediana td { border-top: 0; }
+.tab-setor tbody tr:not(.mediana) + tr.mediana td { border-top: 2px solid var(--border); }
+.tab-setor abbr { text-decoration: none; cursor: help; }
+
+/* múltiplos na história (app.js historiaMultiplos): pontos dos fins de ano, mediana e hoje num trilho */
+.sub-bloco { margin: 18px 0 8px; }
+.fx-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; margin: 0 0 6px; }
+.fx-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.fx-legenda i { position: relative; display: inline-block; left: auto; top: auto; transform: none; }
+.fx-lista { display: grid; gap: 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 6px 14px; }
+.fx { display: grid; grid-template-columns: 96px 72px minmax(0, 1fr); grid-template-areas: "rot hoje trilho" ". . txt"; column-gap: 12px; align-items: center; padding: 8px 0; }
+.fx + .fx { border-top: 1px solid var(--border); }
+.fx-rot { grid-area: rot; font-size: 13px; color: var(--muted); }
+.fx-hoje-v { grid-area: hoje; font-size: 16px; font-weight: 700; text-align: right; }
+.fx-trilho { grid-area: trilho; position: relative; height: 22px; }
+.fx-txt { grid-area: txt; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.fx-linha { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--grid); }
+.fx-trilho i { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.fx-ano { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); opacity: .45; }
+.fx-med { width: 2px; height: 18px; border-radius: 1px; background: var(--text); opacity: .65; }
+.fx-hoje { width: 13px; height: 13px; border-radius: 50%; background: var(--c1); box-shadow: 0 0 0 2px var(--surface); z-index: 1; }
+.fx-trilho i.fora { outline: 2px dotted var(--muted); outline-offset: 1px; }
+.fx-legenda .fx-med { height: 12px; }
+@media (max-width: 640px) {
+  .fx { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "rot hoje" "trilho trilho" "txt txt"; row-gap: 2px; }
+  .fx-lista { padding: 4px 12px; }
+}
 .aviso { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
 
 .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
