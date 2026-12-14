@@ -11,9 +11,13 @@ Fontes:
   - Selic do Banco Central: a meta definida pelo Copom (SGS 432) e a efetiva (SGS 1178), que é a que o Tesouro
     Selic paga, mais a taxa do título.
 
-Saída: data/historico/_tesouro.js (window.TESOURO), que a aba carrega só quando abre. Taxas em fração ao ano
-(0.0753 = 7,53%). Se o Tesouro Transparente falhar, usa o arquivo baixado da última vez; se o Banco Central
-falhar, a Selic da execução anterior.
+Saídas, que cada aba carrega só quando abre:
+  - data/historico/_tesouro.js (window.TESOURO), da aba Tesouro. Taxas em fração ao ano (0.0753 = 7,53%).
+  - data/historico/_tesouro_simular.js (window.TESOURO_SIM), da aba Simular: dia a dia desde 2010, o Tesouro Selic
+    como índice e o Tesouro Prefixado e o Tesouro IPCA+ que dava para comprar em cada dia, com preço e taxa, para
+    comparar a compra de ações com a do Tesouro no mesmo dia.
+Se o Tesouro Transparente falhar, usa o arquivo baixado da última vez; se o Banco Central falhar, a Selic da
+execução anterior.
 """
 
 import csv
@@ -30,11 +34,17 @@ import processar as P  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 SAIDA = RAIZ / "data" / "historico" / "_tesouro.js"
+SAIDA_SIMULAR = RAIZ / "data" / "historico" / "_tesouro_simular.js"
 URL = ("https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/resource/"
        "796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv")
 PAGINA = "https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3"
 ARQUIVO = P.FONTES / "tesouro" / "precotaxatesourodireto.csv"
 INICIO_SERIE = 2005
+INICIO_SIMULAR = date(2010, 1, 1)   # a aba Simular aceita compras desde 2010 (simular.js)
+# o título sem cupom que o Simular compra em cada dia: o à venda com vencimento mais perto de 5 anos (prefixado) e de
+# 10 anos (IPCA+), as mesmas referências da série mensal da aba Tesouro: (alvo, mínimo, máximo) em anos
+COMPRA_SIMULAR = {"prefixado": (5, 2, 8), "ipca": (10, 5, 15)}
+ESCALA_SELIC = 1e8   # retorno diário do Tesouro Selic em inteiros (51100 = 0,0511% no dia)
 
 # nome do título no arquivo (sem acento, minúsculo) → chave curta; a ordem é a da tela
 TIPOS = {
@@ -192,6 +202,105 @@ def do_dia(linhas):
                      "a_venda": a_venda(l)} for l in dia]
 
 
+def comprado(linhas, chave_, alvo, minimo, maximo):
+    """O título sem cupom do tipo `chave_` que o Simular compra no dia: entre os à venda, o de vencimento mais perto de
+    `alvo` anos dentro de `minimo` a `maximo`; sem nenhum nessa faixa, o mais perto de `alvo` entre todos à venda."""
+    venda = [l for l in linhas if l.chave == chave_ and a_venda(l)]
+    return escolher(venda, (chave_,), alvo, minimo, maximo) or escolher(venda, (chave_,), alvo, 0, 100)
+
+
+def diferencas(valores):
+    """[10, 12, None, 11] → [10, 2, None, -1]: o primeiro número inteiro, depois a diferença para o último número
+    (o mesmo jeito dos preços em data/historico/<TICKER>.js); None fica None."""
+    out, ultimo = [], 0
+    for v in valores:
+        if v is None:
+            out.append(None)
+        else:
+            out.append(v - ultimo)
+            ultimo = v
+    return out
+
+
+def indice_selic(datas, por_dia):
+    """Retorno diário do Tesouro Selic, em inteiros de 1/ESCALA_SELIC: o preço de venda (recompra pelo Tesouro) do mesmo
+    título de um dia com taxas para o seguinte. Usa o de vencimento mais curto com mais de 30 dias pela frente e só
+    troca quando ele some. O primeiro dia é 0; dia sem título nos dois dias, None."""
+    out, ref = [0], None
+    for ant, dia in zip(datas, datas[1:]):
+        hoje_ = {l.venc: l for l in por_dia[dia] if l.chave == "selic" and (l.pu_venda or 0) > 0}
+        ontem = {l.venc: l for l in por_dia[ant] if l.chave == "selic" and (l.pu_venda or 0) > 0}
+        comuns = sorted(v for v in hoje_ if v in ontem and (v - dia).days > 30)
+        if ref not in comuns:
+            ref = comuns[0] if comuns else None
+        out.append(round((hoje_[ref].pu_venda / ontem[ref].pu_venda - 1) * ESCALA_SELIC) if ref else None)
+    return out
+
+
+def resgate(chave_, ultima_linha):
+    """Quanto o título sem cupom paga no vencimento: R$ 1.000 no prefixado; no IPCA+, o valor nominal atualizado, que
+    é o preço de venda do último dia com preço antes do vencimento (com a liquidação no dia seguinte, esse preço já
+    está a um dia útil do vencimento)."""
+    if chave_ == "prefixado":
+        return 1000.0
+    return round(ultima_linha.pu_venda, 2) if ultima_linha else None
+
+
+def para_simular(linhas, inicio=INICIO_SIMULAR):
+    """Os dados da comparação com o Tesouro na aba Simular, dia a dia desde `inicio`:
+      d0, dd: o primeiro dia com taxas e os dias corridos até cada um dos seguintes;
+      selic: retorno diário do Tesouro Selic (indice_selic);
+      prefixado e ipca: o título que o Simular compra em cada dia (comprado), com
+        trocas: [[dia, k]] — a partir do dia (posição em d0/dd), o título é vencs[k] (None: nenhum à venda);
+        pu: preço de compra em centavos; taxa: taxa de compra em centésimos de ponto (753 = 7,53% ao ano), as duas
+          em diferenças (diferencas); None nos dias sem título;
+        vencs: [{venc, pu, taxa}] com o preço e a taxa de venda do último dia, se o título ainda existe, ou
+          [{venc, resgate}] com o valor pago no vencimento, se já venceu.
+    None sem dias."""
+    por_dia, ultima_de = {}, {}
+    for l in linhas:
+        if l.base >= inicio:
+            por_dia.setdefault(l.base, []).append(l)
+        if (l.pu_venda or 0) > 0 and l.base < l.venc:
+            k = (l.chave, l.venc)
+            if k not in ultima_de or l.base > ultima_de[k].base:
+                ultima_de[k] = l
+    datas = sorted(por_dia)
+    if not datas:
+        return None
+    ultima = datas[-1]
+    out = {"d0": datas[0].isoformat(), "dd": [(b - a).days for a, b in zip(datas, datas[1:])],
+           "selic": indice_selic(datas, por_dia)}
+    for chave_, (alvo, minimo, maximo) in COMPRA_SIMULAR.items():
+        vencs, posicao, trocas, pus, taxas, atual = [], {}, [], [], [], "inicio"
+        for i, dia in enumerate(datas):
+            l = comprado(por_dia[dia], chave_, alvo, minimo, maximo)
+            k = None
+            if l:
+                k = posicao.setdefault(l.venc, len(vencs))
+                if k == len(vencs):
+                    vencs.append(l.venc)
+            if k != atual:
+                trocas.append([i, k])
+                atual = k
+            pus.append(round(l.pu_compra * 100) if l else None)
+            taxas.append(round(l.compra * 100) if l else None)
+        info = []
+        for v in vencs:
+            hoje_ = next((l for l in por_dia[ultima] if l.chave == chave_ and l.venc == v and (l.pu_venda or 0) > 0), None)
+            if hoje_:
+                info.append({"venc": v.isoformat(), "pu": hoje_.pu_venda,
+                             "taxa": None if hoje_.venda is None else round(hoje_.venda / 100, 6)})
+            elif v <= ultima:
+                info.append({"venc": v.isoformat(), "resgate": resgate(chave_, ultima_de.get((chave_, v)))})
+            else:   # ainda não venceu, mas sem preço no último dia: o último preço de venda que houve
+                ult = ultima_de.get((chave_, v))
+                info.append({"venc": v.isoformat(), "pu": ult.pu_venda if ult else None, "em": ult.base.isoformat() if ult else None,
+                             "taxa": None if not ult or ult.venda is None else round(ult.venda / 100, 6)})
+        out[chave_] = {"vencs": info, "trocas": trocas, "pu": diferencas(pus), "taxa": diferencas(taxas)}
+    return out
+
+
 def montar(linhas, selic=None):
     ultima, titulos = do_dia(linhas)
     return {
@@ -259,11 +368,11 @@ def selic_ou_anterior(nova, velha):
     return nova
 
 
-def escrever(dados, destino=SAIDA):
+def escrever(dados, destino=SAIDA, nome="TESOURO"):
     js = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
     destino.parent.mkdir(parents=True, exist_ok=True)
     temp = destino.with_name(destino.name + ".parcial")
-    temp.write_text(f"// Gerado por scripts/tesouro.py — não edite à mão.\nwindow.TESOURO={js};\n", encoding="utf-8")
+    temp.write_text(f"// Gerado por scripts/tesouro.py — não edite à mão.\nwindow.{nome}={js};\n", encoding="utf-8")
     temp.replace(destino)
 
 
@@ -280,6 +389,14 @@ def main():
         raise ValueError("CSV do Tesouro sem linhas")
     dados = montar(linhas, selic_ou_anterior(meta_selic(hoje), anterior().get("selic")))
     escrever(dados)
+    sim = para_simular(linhas)
+    if sim:
+        escrever(dict(sim, gerado_em=dados["gerado_em"], fonte=dados["fonte"], url=dados["url"], data=dados["data"]),
+                 SAIDA_SIMULAR, "TESOURO_SIM")
+        sem = {k: sum(v is None for v in sim[k]["pu"]) for k in COMPRA_SIMULAR}
+        print(f"  Simular: {len(sim['dd']) + 1} dias desde {sim['d0']}; dias sem título à venda {sem}; "
+              f"dias sem Tesouro Selic {sum(v is None for v in sim['selic'])}; "
+              + "; ".join(f"{k}: {[x['venc'][:4] for x in sim[k]['vencs']]}" for k in COMPRA_SIMULAR))
     s = dados["serie"] or {}
     real = [v for v in s.get("real10") or [] if v is not None]
     print(f"  {len(linhas)} linhas; {len(dados['titulos'])} títulos em {dados['data']} "
