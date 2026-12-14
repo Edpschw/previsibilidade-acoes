@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from datetime import date
+from unittest import mock
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -260,6 +261,143 @@ class ParaOSimular(unittest.TestCase):
             T.escrever(self.s, destino, "TESOURO_SIM")
             m = re.search(r"window\.TESOURO_SIM=(\{.*\});\n$", destino.read_text(encoding="utf-8"), re.S)
             self.assertEqual(json.loads(m.group(1))["d0"], "2010-01-04")
+
+
+# Tesouro na Carteira: preços sintéticos em dias de pagamento de 2025/2026 (as datas e os índices são os reais)
+CSV_CARTEIRA = """Tipo Titulo;Data Vencimento;Data Base;Taxa Compra Manha;Taxa Venda Manha;PU Compra Manha;PU Venda Manha;PU Base Manha
+Tesouro Prefixado;01/01/2026;29/12/2025;14,94;15,06;998,89;998,33;998,33
+Tesouro Prefixado;01/01/2026;30/12/2025;;15,06;0,00;998,88;998,88
+Tesouro Prefixado com Juros Semestrais;01/01/2035;29/12/2025;13,79;13,91;868,25;862,79;862,79
+Tesouro Prefixado com Juros Semestrais;01/01/2035;30/12/2025;13,77;13,89;821,17;864,07;864,07
+Tesouro Prefixado com Juros Semestrais;01/01/2035;02/01/2026;13,61;13,73;828,35;822,85;822,85
+Tesouro Prefixado com Juros Semestrais;01/01/2035;02/03/2026;13,50;13,62;840,00;835,00;835,00
+Tesouro Prefixado com Juros Semestrais;01/01/2035;30/06/2026;14,41;14,53;799,65;843,33;843,33
+Tesouro Prefixado com Juros Semestrais;01/01/2035;01/07/2026;14,37;14,49;801,65;796,53;796,53
+Tesouro IPCA+ com Juros Semestrais;15/05/2035;30/12/2025;7,50;7,62;4300,00;4280,00;4280,00
+Tesouro IPCA+ com Juros Semestrais;15/05/2035;14/05/2026;7,57;7,69;4255,46;4359,47;4359,47
+Tesouro IPCA+ com Juros Semestrais;15/05/2035;15/05/2026;7,64;7,76;4239,56;4203,66;4203,66
+Tesouro IPCA+ com Juros Semestrais;15/05/2035;01/07/2026;7,70;7,82;4250,00;0,00;0,00
+Tesouro IPCA+;15/05/2035;01/07/2026;7,46;7,58;2400,00;2380,00;2380,00
+Tesouro Educa+;15/12/2030;30/12/2025;7,95;8,07;3813,58;3800,21;3800,21
+Tesouro Educa+;15/12/2030;02/01/2026;7,90;8,02;3820,08;3807,86;3807,86
+Tesouro Educa+;15/12/2030;15/01/2026;8,08;8,20;3743,77;3732,56;3732,56
+Tesouro Selic;01/03/2026;20/02/2026;0,04;0,05;18437,93;18427,64;18427,64
+Tesouro Selic;01/03/2026;23/02/2026;0,04;0,05;18448,12;18437,82;18437,82
+Tesouro Selic;01/03/2026;24/02/2026;0,05;0,06;18458,31;18448,02;18448,02
+Tesouro Selic;01/03/2026;25/02/2026;0,08;0,09;18468,48;18458,15;18458,15
+Tesouro Selic;01/03/2026;26/02/2026;0,12;0,13;18478,68;18468,33;18468,33
+Tesouro Selic;01/03/2026;27/02/2026;0,13;0,14;18488,85;18478,60;18478,60
+Tesouro IGPM+ com Juros Semestrais;01/01/2031;01/07/2026;7,61;7,73;8247,14;8207,97;8207,97
+"""
+IPCA = {k: T.Decimal(v) for k, v in {"200006": "1614.62", "202512": "7403.29", "202601": "7427.72", "202602": "7460.00",
+                                      "202603": "7530.00", "202604": "7596.09", "202605": "7640.15"}.items()}
+
+
+class ParaACarteira(unittest.TestCase):
+    def setUp(self):
+        self.arquivos, self.lista = T.para_carteira(T.ler(CSV_CARTEIRA), IPCA)
+
+    def test_codigos_e_nomes(self):
+        self.assertEqual(T.codigo("ipca_juros", date(2035, 5, 15)), "TB350515")
+        self.assertEqual(T.codigo("renda", date(2084, 12, 15)), "TR841215")
+        for t in self.arquivos:
+            self.assertRegex(t, r"^[A-Z0-9]{4,8}$")              # a regra do banco das contas (db/carteira.sql)
+            self.assertNotRegex(t, r"^[A-Z]{4}\d{1,2}$")          # nem parece ação ou BDR
+        self.assertEqual(T.ano_do_nome("renda", date(2084, 12, 15)), 2065)
+        self.assertEqual(T.ano_do_nome("educa", date(2030, 12, 15)), 2026)
+        self.assertEqual(self.arquivos["TE301215"]["nome"], "Tesouro Educa+ 2026")
+        self.assertEqual(self.arquivos["TB350515"]["curto"], "IPCA+ com Juros 2035")
+        # o IGP-M+ fica de fora (juros pelo IGP-M, sem fonte aberta do índice)
+        self.assertNotIn("igpm_juros", {x["tipo"] for x in self.lista["titulos"]})
+
+    def test_lista(self):
+        self.assertEqual(self.lista["data"], "2026-07-01")
+        # os vivos pela ordem da aba Tesouro e pelo vencimento; depois os vencidos, do mais recente ao mais antigo
+        self.assertEqual([x["t"] for x in self.lista["titulos"]], ["TF350101", "TI350515", "TB350515", "TE301215", "TS260301", "TP260101"])
+        por = {x["t"]: x for x in self.lista["titulos"]}
+        self.assertTrue(por["TF350101"]["a_venda"])
+        self.assertFalse(por["TE301215"]["a_venda"])            # último preço em 15/01, não no último dia do arquivo
+        self.assertEqual(por["TB350515"]["ate"], "2026-05-15")  # a linha de 01/07 tem preço de venda zero: fica de fora
+
+    def test_precos(self):
+        a = self.arquivos["TP260101"]
+        self.assertEqual((a["d0"], a["dd"], a["esc"], a["p0"], a["dp"]), ("2025-12-29", [1], 100, 99833, [55]))
+        self.assertEqual(a["pc"], [99889, None])                 # 30/12: fora de venda
+        self.assertEqual(a["tc"], [1494, None])
+
+    def test_vencimento_no_dia_util_seguinte(self):
+        # 01/01/2026 é feriado: o Tesouro paga R$ 1.000 em 02/01
+        self.assertEqual(self.arquivos["TP260101"]["fl"], [["2026-01-02", 1000.0, "vencimento", 1.0, "2026-01-01", None]])
+
+    def test_juros_do_prefixado(self):
+        self.assertEqual(self.arquivos["TF350101"]["fl"], [
+            ["2026-01-02", 48.808848, "juros", 0.0, "2026-01-01", "2025-07-01"],
+            ["2026-07-01", 48.808848, "juros", 0.0, "2026-07-01", "2026-01-01"]])
+
+    def test_juros_do_ipca(self):
+        # valor nominal em 15/05/2026: 1.000 × 7596,09 / 1614,62 (IPCA de abril sobre o de junho de 2000) = 4704,568257;
+        # juros: × 0,029563 = 139,081151 (o preço de venda caiu 155,81 nesse dia, com a taxa subindo)
+        self.assertEqual(T.vna_ipca(date(2026, 5, 15), IPCA), T.Decimal("4704.568257"))
+        self.assertEqual(self.arquivos["TB350515"]["fl"], [["2026-05-15", 139.081151, "juros", 0.0, "2026-05-15", "2025-11-15"]])
+        self.assertIsNone(T.vna_ipca(date(2026, 8, 15), IPCA))   # sem o IPCA de julho
+
+    def test_parcela_do_educa(self):
+        # 1ª de 60 parcelas: 1,666666% do valor nominal de 15/01/2026 (4585,159356) = 76,419292; as seguintes, todo mês
+        # (cada uma no primeiro dia com preços do arquivo em ou depois do dia 15), mesmo sem preço do título nesses dias
+        fl = self.arquivos["TE301215"]["fl"]
+        self.assertEqual(fl[0], ["2026-01-15", 76.419292, "amortizacao", 0.01666666, "2026-01-15", None])
+        self.assertEqual([x[4] for x in fl], ["2026-01-15", "2026-02-15", "2026-03-15", "2026-04-15", "2026-05-15", "2026-06-15"])
+        self.assertEqual(fl[1][0], "2026-02-20")
+        self.assertAlmostEqual(fl[1][3], 1.666666 / (100 - 1.666666), places=9)   # do principal que ainda restava
+        ag = T.agenda("educa", date(2030, 12, 15))
+        self.assertEqual((len(ag), min(ag)[0], max(ag)[0], max(ag)[1]), (60, date(2026, 1, 15), date(2030, 12, 15), "vencimento"))
+        self.assertEqual(len(T.agenda("renda", date(2084, 12, 15))), 240)
+
+    def test_vencimento_do_selic(self):
+        # 01/03/2026 é domingo: paga em 02/03, o último preço (27/02) corrigido por um dia útil no ritmo dos 5 anteriores
+        self.assertEqual(self.arquivos["TS260301"]["fl"], [["2026-03-02", 18488.808899, "vencimento", 1.0, "2026-03-01", None]])
+
+    def test_sem_ipca_fica_o_arquivo_anterior(self):
+        arquivos, lista = T.para_carteira(T.ler(CSV_CARTEIRA), {})
+        self.assertNotIn("TB350515", arquivos)                   # juros de 15/05 sem IPCA
+        self.assertIn("TI350515", arquivos)                      # IPCA+ sem pagamento até aqui
+        self.assertIn("TB350515", [x["t"] for x in lista["titulos"]])
+
+    def test_dois_no_mesmo_ano(self):
+        csv_ = CSV.split("\n")[0] + "\n" + "\n".join([
+            "Tesouro Prefixado;01/04/2008;02/01/2008;11,00;11,10;975,00;974,00;974,00",
+            "Tesouro Prefixado;01/07/2008;02/01/2008;11,10;11,20;950,00;949,00;949,00",
+            "Tesouro Prefixado;01/07/2008;01/04/2008;11,10;11,20;975,00;974,00;974,00",
+            "Tesouro Prefixado;01/07/2008;01/07/2008;;;0,00;0,00;0,00"]) + "\n"
+        arquivos, _ = T.para_carteira(T.ler(csv_), IPCA)
+        self.assertEqual({t: a["curto"] for t, a in arquivos.items()},
+                         {"TP080401": "Prefixado 01/04/2008", "TP080701": "Prefixado 01/07/2008"})
+
+    def test_escrever(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta, lista = Path(tmp) / "tesouro", Path(tmp) / "_tesouro_titulos.js"
+            T.escrever_carteira(self.arquivos, self.lista, pasta, lista)
+            texto = (pasta / "TB350515.js").read_text(encoding="utf-8")
+            m = re.search(r'\(window\.TITULOS=window\.TITULOS\|\|\{\}\)\["TB350515"\]=(\{.*\});\n$', texto, re.S)
+            self.assertEqual(json.loads(m.group(1))["venc"], "2035-05-15")
+            self.assertIn("window.TESOURO_TITULOS=", lista.read_text(encoding="utf-8"))
+            self.assertEqual(sorted(p.name for p in pasta.iterdir()), sorted(f"{t}.js" for t in self.arquivos))
+
+    def test_ipca_do_ibge_ou_o_guardado(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(T.P.time, "sleep", lambda s: None):
+            bom = Path(tmp) / "bom.json"
+            bom.write_text(json.dumps([{"D3C": "Mês (Código)", "V": "Valor"}, {"D3C": "200006", "V": "1614.62"},
+                                       {"D3C": "202611", "V": "7734.33"}, {"D3C": "202612", "V": "..."}]), encoding="utf-8")
+            guardado = Path(tmp) / "ipca.json"
+            ok = T.indice_ipca(date(2026, 12, 14), bom.as_uri(), guardado)
+            self.assertEqual(ok, {"200006": T.Decimal("1614.62"), "202611": T.Decimal("7734.33")})
+            self.assertTrue(guardado.exists())
+            # resposta sem os meses recentes, ou falha: fica o guardado
+            velho = Path(tmp) / "velho.json"
+            velho.write_text(json.dumps([{}, {"D3C": "200006", "V": "1614.62"}]), encoding="utf-8")
+            self.assertEqual(T.indice_ipca(date(2026, 12, 14), velho.as_uri(), guardado), ok)
+            self.assertEqual(T.indice_ipca(date(2026, 12, 14), (Path(tmp) / "nao-existe.json").as_uri(), guardado), ok)
+            self.assertEqual(T.indice_ipca(date(2026, 12, 14), (Path(tmp) / "nao-existe.json").as_uri(), Path(tmp) / "nada.json"), {})
 
 
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")

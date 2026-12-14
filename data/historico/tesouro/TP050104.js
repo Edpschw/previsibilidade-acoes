@@ -1,0 +1,2 @@
+// Gerado por scripts/tesouro.py — não edite à mão.
+(window.TITULOS=window.TITULOS||{})["TP050104"]={"t":"TP050104","tipo":"prefixado","nome":"Tesouro Prefixado 04/01/2005","curto":"Prefixado 04/01/2005","venc":"2005-01-04","d0":"2004-12-31","ate":"2005-01-03","a_venda":false,"dd":[3],"esc":100,"p0":99935,"dp":[65],"pc":[99935,65],"tc":[1774,0],"fl":[["2005-01-04",1000.0,"vencimento",1.0,"2005-01-04",null]]};
