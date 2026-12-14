@@ -16,7 +16,7 @@
     moeda: ler("moeda") || "brl",
     lingua: ler("lingua") || (/^pt/i.test(navigator.language || "") ? "pt" : "en"),
     ord: { col: "score", dir: -1 },
-    filtros: { controle: "", segmento: "", exterior: false, semFin: false },
+    filtros: { controle: "", segmento: "", exterior: false, semFin: false, faixas: {} },  // faixas: filtro por indicadores
     setor: "",  // filtro global de setor (chave = nome em português), vale para todas as abas
     periodo: 10,
   };
@@ -357,10 +357,60 @@
       { id: "pvp", rot: t("col_pvp"), val: function (e, i) { return i.pvp; }, fmt: vezes },
       { id: "dy", rot: t("col_dy"), val: function (e, i) { return i.dy; }, fmt: function (v) { return pct(v); } },
       { id: "roe", rot: t("col_roe"), val: function (e, i) { return i.d12 ? i.roe12 : i.roe; }, fmt: function (v) { return pct(v); } },
+      { id: "roic", rot: t("col_roic"), val: function (e, i) { return i.d12 ? i.roic12 : i.roic; }, fmt: function (v) { return pct(v); } },
       { id: "mLiq", rot: t("col_mliq"), val: function (e, i) { return i.d12 ? i.mLiq12 : i.mLiq; }, fmt: function (v) { return pct(v); } },
       { id: "dlEbitda", rot: t("col_dlebitda"), val: function (e, i) { return i.d12 ? i.dlEbitda12 : i.dlEbitda; }, fmt: vezes },
       { id: "liquidez", rot: t("col_liq"), val: function (e, i) { return i.liquidez; }, fmt: function (v) { return v ? dinheiro(v / 1000) : "–"; } },
     ];
+  }
+
+  // ---------------------------------------------------------------- filtro por indicadores (lista #/acoes)
+  // A pessoa digita "de" e "até" em cada indicador; o valor de cada empresa é o da coluna da tabela, na unidade
+  // em que ela aparece: % como %, múltiplos em x, valor de mercado em bilhões e liquidez em milhões por dia,
+  // na moeda da tela. Ferramenta de busca, sem recomendação (CVM 20): não há filtro pronto do tipo "baratas".
+  var FAIXAS = [
+    { col: "score", un: function () { return "0–100"; }, escala: 1 },
+    { col: "pl", un: function () { return "x"; }, escala: 1 },
+    { col: "pvp", un: function () { return "x"; }, escala: 1 },
+    { col: "dy", un: function () { return "%"; }, escala: 100 },
+    { col: "roe", un: function () { return "%"; }, escala: 100 },
+    { col: "roic", un: function () { return "%"; }, escala: 100 },
+    { col: "mLiq", un: function () { return "%"; }, escala: 100 },
+    { col: "dlEbitda", un: function () { return "x"; }, escala: 1 },
+    { col: "vm", un: function () { return simbolo() + " " + L("bi", "bn"); }, escala: 1e-6 },        // R$ mil → bi
+    { col: "liquidez", un: function () { return simbolo() + " " + L("mi", "m"); }, escala: 1e-6 },  // R$ → mi
+  ];
+
+  /** faixas com alguma ponta digitada: [{val(e, i) na unidade digitada, faixa {min, max}}] */
+  function faixasAtivas() {
+    var cols = {}, fx = estado.filtros.faixas;
+    colunas().forEach(function (c) { cols[c.id] = c; });
+    return FAIXAS.filter(function (f) { var v = fx[f.col]; return v && (v.min != null || v.max != null); }).map(function (f) {
+      return { faixa: fx[f.col], val: function (e, i) { var v = cols[f.col].val(e, i); return v == null ? null : v * f.escala; } };
+    });
+  }
+
+  function painelFaixas(cols) {
+    var por = {}, fx = estado.filtros.faixas;
+    cols.forEach(function (c) { por[c.id] = c; });
+    var aberto = Object.keys(fx).some(function (k) { return fx[k].tmin || fx[k].tmax; });
+    return '<details class="faixas cartao" id="f-faixas"' + (aberto ? " open" : "") + "><summary>" +
+      L("Filtrar por indicadores", "Filter by metrics") + ' <span class="n-faixas" id="n-faixas"></span></summary>' +
+      '<div class="faixas-grade">' + FAIXAS.map(function (f) {
+        var c = por[f.col], v = fx[f.col] || {};
+        var campo = function (ponta, ph, rot) {
+          var txt = v["t" + ponta] || "";
+          return '<input type="text" inputmode="decimal" autocomplete="off" data-ponta="' + ponta + '" placeholder="' + ph + '" value="' + esc(txt) + '"' +
+            (txt && v[ponta] == null ? ' class="invalido"' : "") + ' aria-label="' + esc(c.rot + ", " + rot + " (" + f.un() + ")") + '">';
+        };
+        return '<div class="faixa" data-faixa="' + f.col + '"><span class="faixa-rot">' + c.rot + "</span>" +
+          campo("min", L("de", "from"), L("mínimo", "minimum")) + campo("max", L("até", "to"), L("máximo", "maximum")) +
+          '<span class="faixa-un">' + esc(f.un()) + "</span></div>";
+      }).join("") + "</div>" +
+      '<p class="mudo faixas-nota">' + L(
+        "As pontas entram no filtro. Com um limite num indicador, saem as empresas sem esse número: bancos e seguradoras não têm ROIC nem Dív.líq./EBITDA. P/L negativo é prejuízo; para deixá-lo de fora, use 0 como mínimo. Os números são os da tabela (12 meses quando há). É uma ferramenta de busca, não uma recomendação.",
+        "Bounds are inclusive. With a limit on a metric, companies without that number drop out: banks and insurers have no ROIC or net debt/EBITDA. A negative P/E means a loss; to leave it out, use 0 as the minimum. Numbers are the table's (trailing 12 months when available). This is a search tool, not a recommendation.") +
+      ' <button type="button" class="filtro-setor-limpar" id="f-limpar">' + L("Limpar indicadores", "Clear metrics") + "</button></p></details>";
   }
 
   function opcoes(campo, rotulo) {
@@ -384,6 +434,7 @@
       '<label class="check"><input type="checkbox" id="f-exterior"> ' + t("f_exterior") + "</label>" +
       '<label class="check"><input type="checkbox" id="f-semfin"> ' + t("f_semfin") + "</label>" +
       '<span class="contagem" id="contagem"></span></div>' +
+      painelFaixas(cols) +
       '<div class="tabela-wrap"><table id="ranking"><thead><tr>' +
       cols.map(function (c) { return '<th data-ord="' + c.id + '"' + (c.esq ? ' class="esq"' : "") + ">" + c.rot + "</th>"; }).join("") +
       "</tr></thead><tbody></tbody></table></div>";
@@ -399,6 +450,21 @@
     });
     $("#f-exterior").addEventListener("change", function (ev) { f.exterior = ev.target.checked; corpoRanking(); });
     $("#f-semfin").addEventListener("change", function (ev) { f.semFin = ev.target.checked; corpoRanking(); });
+    $("#f-faixas").addEventListener("input", function (ev) {
+      var inp = ev.target, linha = inp.closest && inp.closest("[data-faixa]");
+      if (!linha || !inp.hasAttribute("data-ponta")) return;
+      var col = linha.getAttribute("data-faixa"), ponta = inp.getAttribute("data-ponta");
+      var v = f.faixas[col] || (f.faixas[col] = {});
+      v["t" + ponta] = inp.value;
+      v[ponta] = MET.numeroDigitado(inp.value);
+      inp.classList.toggle("invalido", inp.value.trim() !== "" && v[ponta] == null);
+      corpoRanking();
+    });
+    $("#f-limpar").addEventListener("click", function () {
+      f.faixas = {};
+      $$("#f-faixas input[data-ponta]").forEach(function (inp) { inp.value = ""; inp.classList.toggle("invalido", false); });
+      corpoRanking();
+    });
     $$("#ranking th[data-ord]").forEach(function (th) {
       th.addEventListener("click", function () {
         var col = th.getAttribute("data-ord");
@@ -415,10 +481,15 @@
 
   function corpoRanking() {
     var f = estado.filtros, cols = colunas();
+    var ativas = faixasAtivas();
     var linhas = visiveis().filter(function (e) {
       return (!f.segmento || e.segmento === f.segmento) &&
         (!f.controle || e.controle === f.controle) && (!f.exterior || e.exterior.length) && (!f.semFin || !e.financeiro);
-    }).map(function (e) { return { e: e, i: indicadores(e) }; });
+    }).map(function (e) { return { e: e, i: indicadores(e) }; }).filter(function (l) {
+      return ativas.every(function (a) { return MET.dentro(a.val(l.e, l.i), a.faixa); });
+    });
+    var nf = $("#n-faixas");
+    if (nf) nf.textContent = ativas.length ? "· " + (ativas.length === 1 ? L("1 indicador", "1 metric") : ativas.length + " " + L("indicadores", "metrics")) : "";
 
     var col = cols.filter(function (c) { return c.id === estado.ord.col; })[0];
     linhas.sort(function (a, b) {
