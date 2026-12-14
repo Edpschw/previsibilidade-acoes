@@ -1,0 +1,35 @@
+# Temporário: roda scripts/tesouro.py contra o Tesouro Transparente e o BCB de verdade e commita o arquivo gerado
+# nesta branch de teste. A branch é apagada depois; o workflow não vai para a main.
+name: Teste das taxas do Tesouro (temporário)
+
+on:
+  push:
+    branches: [tesouro-teste]
+
+permissions:
+  contents: write
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Dependências
+        run: pip install -r requirements.txt
+      - name: Taxas do Tesouro
+        run: python3 scripts/tesouro.py
+      - name: Testes do script
+        run: python3 -m unittest tests.test_tesouro.Leitura tests.test_tesouro.Contas -v
+      - name: Commitar o arquivo gerado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ls -la data/historico/_tesouro.js scripts/sources/tesouro/
+          head -c 1500 data/historico/_tesouro.js
+          git add data/historico/_tesouro.js
+          git commit -m "Teste: _tesouro.js gerado no Actions" || exit 0
+          git push
