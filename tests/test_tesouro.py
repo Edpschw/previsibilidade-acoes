@@ -188,6 +188,80 @@ class Contas(unittest.TestCase):
             self.assertFalse((Path(tmp) / "_tesouro.js.parcial").exists())
 
 
+# Tesouro no Simular: cinco dias sintéticos (2010-01-04, 05 e 07, a véspera do vencimento do IPCA+ 2024 e 11/12/2026)
+CSV_SIMULAR = """Tipo Titulo;Data Vencimento;Data Base;Taxa Compra Manha;Taxa Venda Manha;PU Compra Manha;PU Venda Manha;PU Base Manha
+Tesouro Selic;01/02/2010;04/01/2010;0,00;0,02;5000,00;5000,00;5000,00
+Tesouro Selic;01/03/2011;04/01/2010;0,00;0,02;4000,50;4000,00;4000,00
+Tesouro Selic;07/03/2015;04/01/2010;0,00;0,02;2999,50;2999,00;2999,00
+Tesouro Prefixado;01/01/2014;04/01/2010;12,10;12,20;700,00;698,00;698,00
+Tesouro Prefixado;01/01/2012;04/01/2010;11,50;11,60;850,00;848,00;848,00
+Tesouro IPCA+;15/08/2024;04/01/2010;6,05;6,15;900,00;890,00;890,00
+Tesouro IPCA+;01/01/2015;04/01/2010;6,10;6,20;1500,00;1490,00;1490,00
+Tesouro IPCA+;15/05/2035;04/01/2010;6,00;6,10;500,00;495,00;495,00
+Tesouro Selic;01/02/2010;05/01/2010;0,00;0,02;5001,00;5001,00;5001,00
+Tesouro Selic;01/03/2011;05/01/2010;0,00;0,02;4002,50;4002,00;4002,00
+Tesouro Selic;07/03/2015;05/01/2010;0,00;0,02;3000,50;3000,00;3000,00
+Tesouro Prefixado;01/01/2014;05/01/2010;12,08;12,18;700,35;698,40;698,40
+Tesouro Prefixado;01/01/2012;05/01/2010;11,45;11,55;850,50;848,50;848,50
+Tesouro IPCA+;15/08/2024;05/01/2010;;6,15;0,00;891,00;891,00
+Tesouro Selic;07/03/2015;07/01/2010;0,00;0,02;3003,50;3003,00;3003,00
+Tesouro Prefixado;01/01/2014;07/01/2010;;12,20;0,00;699,00;699,00
+Tesouro Prefixado;01/01/2012;07/01/2010;11,40;11,50;851,00;849,00;849,00
+Tesouro IPCA+;15/08/2024;07/01/2010;6,00;6,10;905,00;895,00;895,00
+Tesouro IPCA+;15/08/2024;14/08/2024;;6,00;0,00;4321,00;4321,00
+Tesouro Selic;01/03/2027;11/12/2026;0,06;0,07;20498,23;20487,28;20487,28
+Tesouro Prefixado;01/01/2029;11/12/2026;13,83;13,95;768,60;766,55;766,55
+Tesouro IPCA+;15/05/2035;11/12/2026;7,46;7,58;2400,00;2380,00;2380,00
+Tesouro IPCA+;15/08/2032;11/12/2026;7,53;7,65;2950,00;2930,00;2930,00
+"""
+
+
+class ParaOSimular(unittest.TestCase):
+    def setUp(self):
+        self.s = T.para_simular(T.ler(CSV_SIMULAR))
+
+    def test_dias(self):
+        self.assertEqual(self.s["d0"], "2010-01-04")
+        self.assertEqual(self.s["dd"], [1, 2, (date(2024, 8, 14) - date(2010, 1, 7)).days, (date(2026, 12, 11) - date(2024, 8, 14)).days])
+
+    def test_tesouro_selic_como_indice(self):
+        # 04→05: o de 2011 (o de 01/02/2010 tem menos de 30 dias pela frente): 4002/4000 − 1 = 0,05%
+        # 05→07: o de 2011 sumiu, passa ao de 2015: 3003/3000 − 1 = 0,1%; depois, sem título nos dois dias
+        self.assertEqual(self.s["selic"], [0, 50000, 100000, None, None])
+
+    def test_prefixado_comprado_em_cada_dia(self):
+        p = self.s["prefixado"]
+        # 04 e 05/01: o de 2014 (4 anos); 07/01 o de 2014 sai de venda e o de 2012 (1,99 ano, fora de 2 a 8) é o que há
+        self.assertEqual(p["trocas"], [[0, 0], [2, 1], [3, None], [4, 2]])
+        self.assertEqual(p["pu"], [70000, 35, 15065, None, -8240])         # 700,00 → 700,35 → 851,00; 768,60
+        self.assertEqual(p["taxa"], [1210, -2, -68, None, 243])            # 12,10% → 12,08% → 11,40%; 13,83%
+        self.assertEqual(p["vencs"], [{"venc": "2014-01-01", "resgate": 1000.0}, {"venc": "2012-01-01", "resgate": 1000.0},
+                                      {"venc": "2029-01-01", "pu": 766.55, "taxa": 0.1395}])
+
+    def test_ipca_comprado_em_cada_dia(self):
+        p = self.s["ipca"]
+        # 04/01: o de 2024 (14,6 anos; o de 2015 tem 4,99 e o de 2035, 25); 05/01 nenhum à venda; 11/12/2026: o de 2035
+        self.assertEqual(p["trocas"], [[0, 0], [1, None], [2, 0], [3, None], [4, 1]])
+        self.assertEqual(p["pu"], [90000, None, 500, None, 149500])
+        self.assertEqual(p["taxa"], [605, None, -5, None, 146])
+        # o de 2024 venceu: paga o preço de venda da véspera do vencimento; o de 2035 tem preço e taxa de venda de hoje
+        self.assertEqual(p["vencs"], [{"venc": "2024-08-15", "resgate": 4321.0}, {"venc": "2035-05-15", "pu": 2380.0, "taxa": 0.0758}])
+
+    def test_diferencas(self):
+        self.assertEqual(T.diferencas([10, 12, None, 11, None]), [10, 2, None, -1, None])
+        self.assertEqual(T.diferencas([]), [])
+
+    def test_sem_dias(self):
+        self.assertIsNone(T.para_simular(T.ler(CSV_SIMULAR), inicio=date(2027, 1, 1)))
+
+    def test_escrever_com_outro_nome(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            destino = Path(tmp) / "_tesouro_simular.js"
+            T.escrever(self.s, destino, "TESOURO_SIM")
+            m = re.search(r"window\.TESOURO_SIM=(\{.*\});\n$", destino.read_text(encoding="utf-8"), re.S)
+            self.assertEqual(json.loads(m.group(1))["d0"], "2010-01-04")
+
+
 @unittest.skipUnless(shutil.which("node"), "Node não instalado")
 class ContasDaAba(unittest.TestCase):
     def test_contas(self):

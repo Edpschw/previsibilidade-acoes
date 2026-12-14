@@ -2,7 +2,7 @@
 
 O simulador responde duas perguntas:
 
-1. **Quanto rendeu?** Se eu tivesse comprado estas ações neste dia (ou no começo deste ano), quanto teria hoje, contando valorização, dividendos e JCP? Quanto isso é perto do CDI e da inflação do mesmo período?
+1. **Quanto rendeu?** Se eu tivesse comprado estas ações neste dia (ou no começo deste ano), quanto teria hoje, contando valorização, dividendos e JCP? Quanto isso é perto do CDI, da inflação do mesmo período e do Tesouro Direto comprado no mesmo dia, antes e depois do IR?
 2. **Quanto pode render?** Daqui a 5 anos, entre o que é razoável esperar, onde a carteira de hoje pode estar? O resultado vem em três cenários (pessimista, referência e otimista), com os pressupostos à mostra.
 
 É uma conta a partir de dados públicos. Não é recomendação de investimento.
@@ -20,6 +20,7 @@ O simulador responde duas perguntas:
 | CDI | Banco Central, SGS 12 (% ao dia) | Índice acumulado dia a dia |
 | IPCA | Banco Central, SGS 433 (% no mês) | Índice acumulado mês a mês; IPCA de 12 meses |
 | PTAX | Banco Central, SGS 1 | Conversão para US$ quando a tela está em dólar |
+| Tesouro Direto desde 2010 | Tesouro Nacional, "Taxas dos Títulos Ofertados pelo Tesouro Direto" (portal Tesouro Transparente, licença ODbL), lido por `scripts/tesouro.py` para `data/historico/_tesouro_simular.js` | Tesouro Selic como índice diário: preço de venda do mesmo título de um dia para o outro, com o de vencimento mais curto (mais de 30 dias pela frente). Para o Tesouro Prefixado e o Tesouro IPCA+, o título sem cupom à venda em cada dia com vencimento mais perto de 5 e de 10 anos, com preço e taxa de compra; e, por título, o preço e a taxa de venda do último dia ou, se já venceu, o valor pago no vencimento (R$ 1.000 no prefixado; no IPCA+, o preço de venda da véspera do vencimento) |
 
 Como os preços ficam sem ajuste e os eventos e proventos vêm à parte, a simulação acompanha a posição como ela aconteceu: quantas ações, quanto dinheiro entrou e quando. Não usa uma série "ajustada" pronta.
 
@@ -38,7 +39,14 @@ Como os preços ficam sem ajuste e os eventos e proventos vêm à parte, a simul
   - Proventos = soma do que foi recebido.
 - **Comparações:** o mesmo valor aplicado no CDI desde o dia da compra. O retorno acima da inflação é (1 + total) ÷ (1 + IPCA do período) − 1. O IPCA vai do começo do mês da compra ao último mês publicado.
 - **Em US$:** o valor digitado é convertido em reais pela PTAX do dia da compra, e cada valor volta para dólar pela PTAX da sua data. O IPCA não aparece em dólar, porque é inflação em reais.
-- **Fora da conta:** corretagem, emolumentos e IR sobre o ganho de capital na venda.
+- **No Tesouro Direto, comprado no mesmo dia:** o mesmo valor em reais, no primeiro dia com preços do Tesouro em ou depois da compra das ações (até uma semana), vendido ao Tesouro no último dia com preços, pelo preço de recompra.
+  - Tesouro Selic: valor × índice do último dia ÷ índice do dia da compra.
+  - Tesouro Prefixado e Tesouro IPCA+: compra pelo preço de compra do título escolhido para o dia (frações aceitas) e venda pelo preço de venda dele hoje. Se o título venceu antes, o resgate, já sem o IR, vai para o Tesouro Selic até hoje.
+  - Custódia da B3 pela regra de cada data (`impostos.js`): 0,30% ao ano até 2018, 0,25% de 2019 a 2021 e 0,20% desde 2022; no Tesouro Selic, desde 1º de agosto de 2020, só sobre o que passa de R$ 10 mil. É cobrada dia a dia sobre o valor do título, que no prefixado e no IPCA+ cresce do preço de compra ao de venda a juro constante.
+  - IR da renda fixa pelos dias corridos de cada aplicação (22,5% até 180, 20% até 360, 17,5% até 720 e 15% depois) e IOF antes de 30 dias, sobre o ganho depois da custódia, como na aba Tesouro.
+  - Ações, para comparar líquido com líquido: 15% sobre o ganho na venda de todas as ações no último pregão, com o preço médio igual ao investido mais os proventos reinvestidos, e isenção quando a venda do mês soma até R$ 20 mil (Lei 11.033/2004). Prejuízo não paga. Proventos em dinheiro e a receber ficam como estão.
+  - Ao ano e acima da inflação, como nas ações: (1 + líquido ÷ investido − 1)^(1/anos) − 1 e, descontado o IPCA do período, ao ano.
+- **Fora da conta:** corretagem e emolumentos. O IR sobre o ganho na venda das ações só entra na comparação com o Tesouro.
 
 ## 3. De hoje a 5 anos: projeção
 
@@ -106,7 +114,8 @@ O CDI e o IPCA de hoje só servem de régua. Os dois vão mudar, e a régua most
 - **US$:** a simulação do passado converte cada valor pela PTAX da sua data. A projeção é feita em reais e convertida pela PTAX de hoje, sem a variação futura do câmbio.
 - **Ticker que mudou de código:** só tem a série inteira quando o FCA registra o código antigo da mesma classe e o preço continua na troca.
 - **Fechamento diário:** a compra é sempre no fechamento. Quem comprou ao longo do dia pagou outro preço.
-- **Custos e impostos:** não entram corretagem, emolumentos nem IR sobre o ganho de capital.
+- **Custos e impostos:** não entram corretagem nem emolumentos; o IR sobre o ganho de capital das ações só entra na comparação com o Tesouro.
+- **Tesouro:** um título de referência por tipo e por dia, não a escolha de cada investidor; a diferença entre as taxas de compra e de venda do Tesouro Selic no dia da compra fica de fora (hoje, 0,01 ponto); a custódia do prefixado e do IPCA+ conta sobre um valor que cresce a juro constante, quando o preço de mercado oscila; a taxa da corretora, que hoje a maioria não cobra, fica de fora. A custódia de 2010 a 2018 é a de 0,30% ao ano em vigor no fim do período; anos anteriores não entram na simulação.
 
 ## Referências
 
