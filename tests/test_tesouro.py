@@ -161,6 +161,22 @@ class Contas(unittest.TestCase):
         self.assertEqual(T.com_efetiva(meta, [], date(2026, 12, 14)), meta)
         self.assertIsNone(T.com_efetiva(None, efetiva, date(2026, 12, 14)))
 
+    def test_selic_da_execucao_anterior(self):
+        velha = {"valor": 0.1375, "data": "2026-12-11", "desde": "2026-09-17", "efetiva": 0.1365, "efetiva_em": "2026-12-11"}
+        nova = {"valor": 0.1375, "data": "2026-12-14", "desde": "2026-09-17"}
+        self.assertEqual(T.selic_ou_anterior(None, velha), velha)                     # o BCB não respondeu
+        self.assertEqual(T.selic_ou_anterior(nova, velha), dict(nova, efetiva=0.1365, efetiva_em="2026-12-11"))
+        self.assertEqual(T.selic_ou_anterior(dict(nova, valor=0.13), velha), dict(nova, valor=0.13))   # meta mudou
+        self.assertEqual(T.selic_ou_anterior(dict(nova, efetiva=0.1364), velha)["efetiva"], 0.1364)
+        self.assertIsNone(T.selic_ou_anterior(None, None))
+        with tempfile.TemporaryDirectory() as tmp:
+            destino = Path(tmp) / "_tesouro.js"
+            self.assertEqual(T.anterior(destino), {})                                 # sem arquivo
+            T.escrever(T.montar(self.linhas, velha), destino)
+            self.assertEqual(T.anterior(destino)["selic"], velha)
+            destino.write_text("lixo", encoding="utf-8")
+            self.assertEqual(T.anterior(destino), {})
+
     def test_escrever(self):
         with tempfile.TemporaryDirectory() as tmp:
             destino = Path(tmp) / "_tesouro.js"

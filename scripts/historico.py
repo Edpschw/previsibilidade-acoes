@@ -385,15 +385,20 @@ def composicao_unit(e, t):
 # ---------------------------------------------------------------- Banco Central
 
 def serie_sgs(serie, ano, hoje, refazer):
-    """Valores de uma série do SGS num ano, guardados por ano (o corrente é baixado de novo)."""
+    """Valores de uma série do SGS num ano, guardados por ano (o corrente é baixado de novo). Se o Banco Central
+    não responder, usa o arquivo da última vez que respondeu (o do ano corrente fica uns dias atrás, mas não some)."""
     destino = CACHE / f"sgs{serie}_{ano}.json"
     ini, fim = f"01/01/{ano}", f"31/12/{ano}"
     try:
         P.baixar(URL_SGS.format(serie=serie, ini=ini, fim=fim), destino, refazer or ano == hoje.year)
+    except Exception as e:  # noqa: BLE001
+        print(f"  SGS {serie} {ano} indisponível: {e}" + ("; usa o arquivo guardado" if destino.exists() else ""))
+    try:
         return [(datetime.strptime(x["data"], "%d/%m/%Y").date(), float(x["valor"]))
                 for x in json.loads(destino.read_text())]
     except Exception as e:  # noqa: BLE001
-        print(f"  SGS {serie} {ano} indisponível: {e}")
+        if destino.exists():
+            print(f"  SGS {serie} {ano} ilegível: {e}")
         return []
 
 

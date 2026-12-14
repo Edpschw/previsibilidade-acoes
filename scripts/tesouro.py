@@ -12,7 +12,8 @@ Fontes:
     Selic paga, mais a taxa do título.
 
 Saída: data/historico/_tesouro.js (window.TESOURO), que a aba carrega só quando abre. Taxas em fração ao ano
-(0.0753 = 7,53%). Se a fonte falhar, o arquivo da execução anterior fica como está.
+(0.0753 = 7,53%). Se o Tesouro Transparente falhar, usa o arquivo baixado da última vez; se o Banco Central
+falhar, a Selic da execução anterior.
 """
 
 import csv
@@ -239,6 +240,25 @@ def meta_selic(hoje):
     return com_efetiva(meta, [x for a in anos for x in H.serie_sgs(1178, a, hoje, False)], hoje)
 
 
+def anterior(destino=SAIDA):
+    """O conteúdo do arquivo gravado na execução anterior ({} se não há ou não dá para ler)."""
+    try:
+        texto = destino.read_text(encoding="utf-8")
+        return json.loads(texto[texto.index("window.TESOURO=") + len("window.TESOURO="):].rstrip().rstrip(";"))
+    except (OSError, ValueError):
+        return {}
+
+
+def selic_ou_anterior(nova, velha):
+    """A Selic desta execução; se o Banco Central não respondeu, a da anterior. Sem a efetiva de hoje, a efetiva
+    anterior fica (com a data dela) enquanto a meta for a mesma."""
+    if not nova:
+        return velha or None
+    if nova.get("efetiva") is None and velha and velha.get("efetiva") is not None and velha.get("valor") == nova.get("valor"):
+        return dict(nova, efetiva=velha["efetiva"], efetiva_em=velha.get("efetiva_em"))
+    return nova
+
+
 def escrever(dados, destino=SAIDA):
     js = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -258,7 +278,7 @@ def main():
     linhas = ler(decodificar(ARQUIVO.read_bytes()))
     if not linhas:
         raise ValueError("CSV do Tesouro sem linhas")
-    dados = montar(linhas, meta_selic(hoje))
+    dados = montar(linhas, selic_ou_anterior(meta_selic(hoje), anterior().get("selic")))
     escrever(dados)
     s = dados["serie"] or {}
     real = [v for v in s.get("real10") or [] if v is not None]
