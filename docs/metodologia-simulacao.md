@@ -28,7 +28,7 @@ Como os preços ficam sem ajuste e os eventos e proventos vêm à parte, a simul
 - **Compra:** no fechamento do dia escolhido. Se não houve pregão nesse dia (fim de semana, feriado ou papel sem negócio), no fechamento do primeiro pregão depois. Ao escolher um ano, a compra é no primeiro pregão do ano. Frações de ação são aceitas, porque a conta é sobre o valor, não sobre lotes.
 - **Carteira:** o valor é dividido em partes iguais entre as ações escolhidas, no máximo 8. A ação que ainda não negociava na data é comprada no seu primeiro pregão, e a parte dela fica em dinheiro, sem render, até lá.
 - **Eventos de ações:** a quantidade é multiplicada pelo fator no primeiro pregão na base nova, quando esse pregão é depois do dia da compra.
-- **Proventos:** recebe quem tem a ação no fechamento da data-com, ou seja, quem comprou até ela. O valor é a quantidade nessa data vezes o valor por ação. O JCP sai com 15% de IR retido na fonte, a opção que vem marcada. Os dividendos são isentos para pessoa física no período coberto. A retenção de 10% sobre dividendos acima de R$ 50 mil por mês da mesma empresa, criada pela Lei 15.270/2025, não é simulada.
+- **Proventos:** recebe quem tem a ação no fechamento da data-com, ou seja, quem comprou até ela. O valor é a quantidade nessa data vezes o valor por ação. O JCP sai com o IR retido na fonte da época, a opção que vem marcada: 15% até 2025 e 17,5% desde 2026 (Lei Complementar 224/2025). A lei retém o imposto na data do pagamento ou do crédito ao acionista; como a base não tem a data do crédito, vale a data-com, perto da qual o crédito costuma sair. As alíquotas e as datas ficam num lugar só, `impostos.js`. Os dividendos são isentos para pessoa física no período coberto. A retenção de 10% sobre dividendos acima de R$ 50 mil por mês da mesma empresa, criada pela Lei 15.270/2025, não é simulada.
 - **Reinvestimento**, que vem marcado: cada provento compra ações no fechamento do dia do pagamento, ou do primeiro pregão depois dele. O pagamento é o da ficha ou, sem ele, a data-com mais 30 dias. Sem reinvestimento, o provento vira dinheiro parado. O provento com data-com já passada e pagamento ainda por vir conta como a receber, nos dois modos.
 - **Resultado:**
   - Valor de hoje = ações × último fechamento + dinheiro + a receber.
@@ -58,7 +58,7 @@ O retorno esperado de uma ação no longo prazo se decompõe em três blocos:
 | Proventos acima do lucro de referência (payout acima de 100%) | O lucro de referência sobre o valor de mercado (earnings yield). O excedente costuma ser extraordinário |
 | Demais casos | O DY de 12 meses, com teto de 15% ao ano |
 
-Com a opção de IR do JCP marcada, a parte do DY que foi JCP nos últimos 12 meses sai líquida de 15%.
+Com a opção de IR do JCP marcada, a parte do DY que foi JCP nos últimos 12 meses sai líquida da alíquota de hoje (17,5%).
 
 **Crescimento do lucro por ação (g).** É a média ponderada de três estimativas:
 

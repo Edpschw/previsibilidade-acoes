@@ -2,8 +2,8 @@
  *
  * Passado: compra de uma ou mais ações (valor dividido em partes iguais) no fechamento do dia escolhido
  * (ou do primeiro pregão do ano), seguida até o último pregão: valorização, desdobramentos e grupamentos,
- * dividendos, JCP (com 15% de IR retido, se marcado) e rendimentos, com ou sem reinvestimento na data de
- * pagamento. Comparação com o CDI e o IPCA do mesmo período.
+ * dividendos, JCP (com o IR retido na fonte da época, se marcado: impostos.js) e rendimentos, com ou sem
+ * reinvestimento na data de pagamento. Comparação com o CDI e o IPCA do mesmo período.
  * Futuro: projeção de 5 anos da carteira de hoje, em três cenários (pessimista, referência e otimista =
  * percentis 10, 50 e 90). O centro vem dos fundamentos (dividend yield sustentável + crescimento do lucro
  * por ação + reprecificação parcial do P/L); a dispersão, da volatilidade semanal de 3 anos e das
@@ -14,7 +14,6 @@
 (function () {
   "use strict";
 
-  var IR_JCP = 0.15;          // IR retido na fonte sobre JCP (pessoa física)
   var ANOS = 5;               // horizonte da projeção
   var SEMANAS = 156;          // janela da volatilidade e das correlações (3 anos)
   var SIGMA_PRIOR = 0.35;     // volatilidade anual de referência para quem tem pouco histórico
@@ -23,6 +22,9 @@
   var ENCOLHE = 0.5;          // quanto a referência de cada ação é puxada para a mediana do mercado
   var Z = { p10: -1.2816, p25: -0.6745, p50: 0, p75: 0.6745, p90: 1.2816 };
   var MAX_ACOES = 8;
+
+  /** IR retido na fonte sobre o JCP com data-com em `data` (impostos.js: 15% até 2025, 17,5% desde 2026) */
+  function irJcp(data) { return window.RealTermsImpostos.jcp(data); }
 
   // ---------------------------------------------------------------- dados sob demanda
 
@@ -120,11 +122,11 @@
           acoes *= a.ev[1]; acoesR *= a.ev[1];
           aplicados.push(a.ev);
         } else if (a.o === 1) {
-          var x = a.x, f = x.tipo === "jcp" && op.irJcp ? 1 - IR_JCP : 1;
-          x.liq = acoes * x.v * f; x.liqR = acoesR * x.v * f;
+          var x = a.x, aliq = x.tipo === "jcp" && op.irJcp ? irJcp(x.com) : 0;
+          x.liq = acoes * x.v * (1 - aliq); x.liqR = acoesR * x.v * (1 - aliq);
           var chave = x.tipo === "dividendo" || x.tipo === "jcp" ? x.tipo : "outros";
           recebido[chave] += x.liq;
-          if (f < 1) recebido.ir += acoes * x.v * IR_JCP;
+          recebido.ir += acoes * x.v * aliq;
           porAno[x.com.slice(0, 4)] = (porAno[x.com.slice(0, 4)] || 0) + x.liq;
           pendente += x.liq; pendenteR += x.liqR;
         } else {
@@ -321,7 +323,7 @@
     var f = fundamentos(e, t, ctx, prov12 / s.precos[s.precos.length - 1]) ||
       { dy: 0, dy12: 0, dyNota: "prejuizo", g: 0, v: 0, vCheio: 0, pesos: { hist: 0, sust: 0, lp: 1 }, gLp: 0, rBruto: 0 };
     var fracJcp = prov12 > 0 ? jcp12 / prov12 : 0;
-    var dyLiq = f.dy * (1 - (ctx.irJcp ? IR_JCP * fracJcp : 0));
+    var dyLiq = f.dy * (1 - (ctx.irJcp ? irJcp(hoje) * fracJcp : 0));   // daqui em diante, a alíquota de hoje
     var rProprio = (1 + dyLiq) * (1 + f.g) * (1 + f.v) - 1;
     var mercado = ancoraMercado(ctx);
     var r = clip(rProprio + (mercado != null ? ENCOLHE * (mercado - f.rBruto) : 0), -0.15, 0.3);
@@ -417,7 +419,7 @@
       '<label class="sim-campo"><span class="sim-rot">' + esc(L("Valor investido", "Amount invested")) + " (" + (X.estado.moeda === "usd" ? "US$" : "R$") + ')</span>' +
       '<input type="number" id="sim-valor" min="100" step="100" value="' + ui.valor + '"></label>' +
       '<div class="sim-campo sim-opcoes"><label><input type="checkbox" id="sim-reinv"' + (ui.reinvestir ? " checked" : "") + "> " + esc(L("Reinvestir proventos", "Reinvest payouts")) + "</label>" +
-      '<label><input type="checkbox" id="sim-ir"' + (ui.irJcp ? " checked" : "") + "> " + esc(L("Descontar 15% de IR do JCP", "Withhold 15% tax on JCP")) + "</label></div>" +
+      '<label><input type="checkbox" id="sim-ir"' + (ui.irJcp ? " checked" : "") + "> " + esc(L("Descontar o IR do JCP", "Withhold tax on JCP")) + "</label></div>" +
       "</div></section>" +
       '<div id="sim-resultado" aria-live="polite"></div>';
 
@@ -589,8 +591,8 @@
           '<td class="num">' + (a == null ? "–" : pctS(a)) + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<p class="aviso">' + esc(L(
-        "Valorização: preço de hoje × ações compradas, já com desdobramentos, grupamentos e bonificações. Proventos: dividendos, JCP" + (ui.irJcp ? " (menos 15% de IR)" : " (brutos)") + " e rendimentos com data-com depois da compra; os ainda não pagos contam como a receber. Com reinvestimento, cada provento compra ações no fechamento do dia do pagamento. Sem custos de corretagem nem impostos sobre o ganho de capital. Cotações e proventos da B3; CDI e IPCA do Banco Central.",
-        "Price change: today's price × shares bought, adjusted for splits, reverse splits and bonus shares. Payouts: dividends, interest on equity (JCP" + (ui.irJcp ? ", net of the 15% withholding tax" : ", gross") + ") and other cash distributions with a record date after the purchase; unpaid ones count as receivable. With reinvestment, each payout buys shares at the close of its payment date. No brokerage fees or capital gains tax. Prices and payouts from B3; CDI and inflation (IPCA) from Brazil's central bank.")) + "</p>" +
+        "Valorização: preço de hoje × ações compradas, já com desdobramentos, grupamentos e bonificações. Proventos: dividendos, JCP" + (ui.irJcp ? " (menos o IR retido na fonte pela data-com: " + window.RealTermsImpostos.textoJcp() + ")" : " (brutos)") + " e rendimentos com data-com depois da compra; os ainda não pagos contam como a receber. Com reinvestimento, cada provento compra ações no fechamento do dia do pagamento. Sem custos de corretagem nem impostos sobre o ganho de capital. Cotações e proventos da B3; CDI e IPCA do Banco Central.",
+        "Price change: today's price × shares bought, adjusted for splits, reverse splits and bonus shares. Payouts: dividends, interest on equity (JCP" + (ui.irJcp ? ", net of the tax withheld at source by record date: " + window.RealTermsImpostos.textoJcp(true) : ", gross") + ") and other cash distributions with a record date after the purchase; unpaid ones count as receivable. With reinvestment, each payout buys shares at the close of its payment date. No brokerage fees or capital gains tax. Prices and payouts from B3; CDI and inflation (IPCA) from Brazil's central bank.")) + "</p>" +
       "</section>";
 
     // ------------------------------------------------------------ futuro
