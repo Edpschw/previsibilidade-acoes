@@ -7,6 +7,7 @@ data-com e de pagamento, e CDI, IPCA e PTAX do Banco Central.
 Saída (carregada pelo navegador só quando a aba precisa):
     data/historico/<TICKER>.js   um por ticker da base
     data/historico/_indices.js   CDI e PTAX diários, IPCA mensal, CDI e IPCA de hoje
+    data/historico/_tesouro.js   taxas do Tesouro Direto (scripts/tesouro.py, chamado no fim)
 
 Fontes, todas já usadas por processar.py e guardadas em scripts/sources:
   - cotações: séries históricas da B3 (COTAHIST); arquivo anual para os anos fechados (lido uma vez
@@ -384,15 +385,20 @@ def composicao_unit(e, t):
 # ---------------------------------------------------------------- Banco Central
 
 def serie_sgs(serie, ano, hoje, refazer):
-    """Valores de uma série do SGS num ano, guardados por ano (o corrente é baixado de novo)."""
+    """Valores de uma série do SGS num ano, guardados por ano (o corrente é baixado de novo). Se o Banco Central
+    não responder, usa o arquivo da última vez que respondeu (o do ano corrente fica uns dias atrás, mas não some)."""
     destino = CACHE / f"sgs{serie}_{ano}.json"
     ini, fim = f"01/01/{ano}", f"31/12/{ano}"
     try:
         P.baixar(URL_SGS.format(serie=serie, ini=ini, fim=fim), destino, refazer or ano == hoje.year)
+    except Exception as e:  # noqa: BLE001
+        print(f"  SGS {serie} {ano} indisponível: {e}" + ("; usa o arquivo guardado" if destino.exists() else ""))
+    try:
         return [(datetime.strptime(x["data"], "%d/%m/%Y").date(), float(x["valor"]))
                 for x in json.loads(destino.read_text())]
     except Exception as e:  # noqa: BLE001
-        print(f"  SGS {serie} {ano} indisponível: {e}")
+        if destino.exists():
+            print(f"  SGS {serie} {ano} ilegível: {e}")
         return []
 
 
@@ -545,7 +551,7 @@ def main():
             if origem:
                 costurados.append(f"{t} ← {', '.join(c for c, _ in origem)}")
     for velho in SAIDA.glob("*.js"):
-        if velho.stem != "_indices" and velho.stem not in feitos:
+        if not velho.stem.startswith("_") and velho.stem not in feitos:   # _indices.js, _tesouro.js ficam
             velho.unlink()
     print(f"  {len(feitos)} tickers → {SAIDA.relative_to(RAIZ)} ({n_ev} eventos, {n_pv} proventos)")
     if costurados:
@@ -563,6 +569,15 @@ def main():
     (SAIDA / "_indices.js").write_text(f"// Gerado por scripts/historico.py — não edite à mão.\nwindow.INDICES={js};\n",
                                        encoding="utf-8")
     print(f"  CDI hoje {ind.get('cdi_aa')}, IPCA 12m {ind.get('ipca_12m')} (até {ind.get('ipca_ate')})")
+
+    # taxas do Tesouro Direto para a aba Tesouro (scripts/tesouro.py): se a fonte falhar, fica o arquivo anterior
+    # e o resto do histórico sai do mesmo jeito
+    print("Taxas do Tesouro Direto (Tesouro Transparente)…")
+    try:
+        import tesouro
+        tesouro.main()
+    except Exception as e:  # noqa: BLE001
+        print(f"  Tesouro indisponível, fica o arquivo anterior: {e}")
 
 
 if __name__ == "__main__":

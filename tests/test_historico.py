@@ -5,6 +5,7 @@
 
 import io
 import sys
+import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
@@ -174,6 +175,14 @@ class Saida(unittest.TestCase):
         for x in p["dp"]:
             ints.append(ints[-1] + x)
         self.assertEqual([i / p["esc"] for i in ints], precos)
+
+    def test_sgs_sem_resposta_usa_o_arquivo_guardado(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(H, "CACHE", Path(tmp)), \
+                mock.patch("builtins.print"):
+            (Path(tmp) / "sgs12_2026.json").write_text('[{"data": "02/01/2026", "valor": "0.05"}]')
+            with mock.patch.object(H.P, "baixar", side_effect=OSError("503")):
+                self.assertEqual(H.serie_sgs(12, 2026, date(2026, 12, 14), False), [(date(2026, 1, 2), 0.05)])
+                self.assertEqual(H.serie_sgs(12, 2025, date(2026, 12, 14), False), [])   # nunca baixado
 
     def test_indices_cdi_e_ipca(self):
         def sgs(serie, ano, hoje, refazer):
