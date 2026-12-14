@@ -206,15 +206,24 @@ def montar(linhas, selic=None):
 
 # ---------------------------------------------------------------- fontes e saída
 
+def selic_vigente(valores, hoje):
+    """A meta da Selic em vigor em `hoje`, de [(data, % ao ano)] do SGS 432, que já traz os dias seguintes até o fim
+    do ano: {valor: fração, data: o último dia até hoje, desde: o primeiro dia seguido com esse valor, ou None se ele
+    vem desde o começo da lista}. None sem valor até hoje."""
+    ate = sorted((d, v) for d, v in valores if d <= hoje)
+    if not ate:
+        return None
+    d, v = ate[-1]
+    k = len(ate) - 1
+    while k > 0 and ate[k - 1][1] == v:
+        k -= 1
+    return {"valor": round(v / 100, 6), "data": d.isoformat(), "desde": ate[k][0].isoformat() if k > 0 else None}
+
+
 def meta_selic(hoje):
-    """Meta da Selic mais recente (SGS 432, % ao ano) → {valor: fração, data}; None se o BCB não responder."""
+    """Meta da Selic em vigor hoje (SGS 432 deste ano e do anterior); None se o BCB não responder."""
     import historico as H  # importado aqui: historico.py chama este script no fim
-    for ano in (hoje.year, hoje.year - 1):
-        valores = H.serie_sgs(432, ano, hoje, False)
-        if valores:
-            d, v = valores[-1]
-            return {"valor": round(v / 100, 6), "data": d.isoformat()}
-    return None
+    return selic_vigente(H.serie_sgs(432, hoje.year - 1, hoje, False) + H.serie_sgs(432, hoje.year, hoje, False), hoje)
 
 
 def escrever(dados, destino=SAIDA):
