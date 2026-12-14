@@ -20,5 +20,26 @@ jobs:
           python-version: "3.12"
       - name: Dependências
         run: pip install -r requirements.txt
-      - name: Análise para a Carteira
-        run: python3 scripts/analise_carteira.py
+      - name: Taxas do Tesouro
+        run: python3 scripts/tesouro.py
+      - name: Testes do script
+        run: python3 -m unittest tests.test_tesouro.Leitura tests.test_tesouro.Contas tests.test_tesouro.ParaOSimular tests.test_tesouro.ParaACarteira -v
+      - name: Conferir os títulos da Carteira
+        run: |
+          du -sh data/historico/tesouro; ls data/historico/tesouro | wc -l; ls -la data/historico/_tesouro_titulos.js
+          python3 - <<'PY'
+          import json, re, pathlib
+          for t in ["TB350515", "TE301215", "TI260815", "TB260815", "TS260301", "TP260101", "TF350101", "TI240815", "TS290301"]:
+              p = pathlib.Path("data/historico/tesouro") / f"{t}.js"
+              if not p.exists():
+                  print(t, "SEM ARQUIVO"); continue
+              d = json.loads(re.search(r'=(\{.*\});', p.read_text()).group(1))
+              print(t, d["nome"], d["d0"], d["ate"], len(d["dd"]) + 1, "dias;", len(d["fl"]), "pagamentos;", d["fl"][-3:])
+          PY
+      - name: Commitar os arquivos gerados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/historico/_tesouro.js data/historico/_tesouro_simular.js data/historico/_tesouro_titulos.js data/historico/tesouro
+          git commit -qm "Teste: títulos do Tesouro para a Carteira gerados no Actions" || exit 0
+          git push
