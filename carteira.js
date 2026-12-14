@@ -11,6 +11,10 @@
  *     Comparada com o CDI do mesmo período.
  * Em US$, cada valor vai pela PTAX do dia em que aconteceu; o valor de hoje, pela PTAX mais recente.
  *
+ * Títulos do Tesouro Direto (código de scripts/tesouro.py, como TB350515; posicaoTitulo()): lotes, preço de venda do
+ * Tesouro como valor do dia, juros e parcelas para quem tinha o título liquidado antes do pagamento, custódia da B3,
+ * IR regressivo e IOF retidos como o Tesouro faz. Dados: data/historico/tesouro/<código>.js e _tesouro_titulos.js.
+ *
  * Onde ficam os lançamentos: sem login, só neste navegador (localStorage); com login, na conta da pessoa no
  * Supabase (tabela transacao, db/carteira.sql), que só o dono lê e altera (regras de acesso por linha). O login usa o
  * supabase-js (vendor/supabase/, MIT), carregado só quando a conta está configurada e alguém entra ou já entrou.
@@ -185,30 +189,47 @@
     return r;
   }
 
-  /** quantas ações a pessoa tinha no fim do dia `data` (confere a venda antes de gravar) */
+  /** quantas ações (ou títulos) a pessoa tinha no fim do dia `data` (confere a venda antes de gravar) */
   function quantidadeEm(s, lancs, data) {
     var antes = lancs.filter(function (x) { return x.data <= data; });
-    return antes.length ? posicao(s, antes, { ate: data }).qtd : 0;
+    if (!antes.length) return 0;
+    return s && s.titulo ? posicaoTitulo(s, antes, { ate: data, semCustodia: true }).qtd : posicao(s, antes, { ate: data }).qtd;
   }
 
-  /** a carteira inteira: uma posição por ação, abertas (da maior para a menor) e encerradas, e os totais.
-   *  series: { TICKER: histórico decodificado } */
+  /** op com op.selic (o valor dos títulos Tesouro Selic da carteira em cada dia, para a isenção de custódia), sem mudar
+   *  o de quem chamou; se op já traz selic (mesmo null), fica como está */
+  function comSelic(op, series, por) {
+    op = op || {};
+    if ("selic" in op) return op;
+    return Object.assign({}, op, { selic: totalSelic(series, por) });
+  }
+  function posicaoDe(s, lancs, op) { return s && s.titulo ? posicaoTitulo(s, lancs, op) : posicao(s, lancs, op); }
+
+  /** a carteira inteira: uma posição por ação ou título, abertas (da maior para a menor) e encerradas, e os totais.
+   *  series: { TICKER ou código: histórico decodificado (decodificar ou decodificarTitulo) } */
   function calcular(lancs, series, op) {
     var por = {};
     lancs.forEach(function (x) { (por[x.ticker] = por[x.ticker] || []).push(x); });
-    var todas = Object.keys(por).sort().map(function (tk) { return posicao(series[tk] || null, por[tk], op); });
+    var opT = comSelic(op, series, por);
+    var todas = Object.keys(por).sort().map(function (tk) { return posicaoDe(series[tk] || null, por[tk], opT); });
     var abertas = todas.filter(function (p) { return p.aberta; }), encerradas = todas.filter(function (p) { return !p.aberta; });
     var soma = function (lista, f) { return lista.reduce(function (a, p) { return a + f(p); }, 0); };
+    var titulos = todas.filter(function (p) { return ehTitulo(p.t); });
     var t = {
       valor: soma(abertas, function (p) { return p.valor; }),
       custo: soma(abertas, function (p) { return p.custo; }),
       realizado: soma(todas, function (p) { return p.realizado; }),
       proventos: soma(todas, function (p) { return p.proventosRecebidos; }),
       aReceber: soma(todas, function (p) { return p.aReceber; }),
-      ir: soma(todas, function (p) { return p.recebido.ir; }),
+      ir: soma(todas, function (p) { return p.recebido.ir; }),   // retido na fonte: JCP e juros dos títulos
       comprado: soma(todas, function (p) { return p.comprado; }),
       vendido: soma(todas, function (p) { return p.vendido; }),
       resultado: soma(todas, function (p) { return p.resultado; }),
+      // Tesouro: IR e IOF (juros, vendas, parcelas e vencimentos) e custódia da B3, já descontados do que voltou
+      irTitulos: soma(titulos, function (p) { return p.recebido.ir + (p.irVendas || 0); }),
+      custodia: soma(titulos, function (p) { return p.custodia || 0; }),
+      titulos: titulos.length > 0,
+      acoes: titulos.length < todas.length,
     };
     t.valorizacao = t.valor - t.custo;
     t.valorizacaoPct = t.custo > EPS ? t.valorizacao / t.custo : null;
@@ -224,11 +245,17 @@
   /** Série diária da carteira: valor das ações no fechamento, custo das posições e a cota. A cota anda com o retorno
    *  do dia, (valor de hoje − valor de ontem − compras + vendas + proventos) ÷ (valor de ontem + compras): a compra
    *  entra no começo do dia pelo preço pago, a venda sai no fim pelo preço recebido, e o provento entra no pregão
-   *  seguinte à data-com, quando o preço cai. itens: [{ s, lancs }]; op como em posicao(). */
+   *  seguinte à data-com, quando o preço cai. Título do Tesouro: o valor é o preço de venda do dia, e os juros líquidos
+   *  entram no dia do pagamento, quando o preço cai (posicaoTitulo, op.dias). itens: [{ s, lancs }]; op como em
+   *  posicao() e posicaoTitulo(). */
   function diaria(itens, op) {
     op = op || {};
     var fx = op.fx || UM, ir = op.irJcp === false ? SEM_IR : irJcp;
-    var porAcao = itens.filter(function (it) { return it.s && it.lancs.length; }).map(function (it) {
+    var validos = itens.filter(function (it) { return it.s && it.lancs.length; }), series = {}, por = {};
+    validos.forEach(function (it) { series[it.s.t] = it.s; por[it.s.t] = it.lancs; });
+    var opT = comSelic(op, series, por);
+    var porAcao = validos.map(function (it) {
+      if (it.s.titulo) return posicaoTitulo(it.s, it.lancs, Object.assign({}, opT, { dias: true })).dias;
       var s = it.s, lista = ordenar(it.lancs), atos = atosDe(s, lista), k = 0, qtd = 0, custo = 0, pend = [], dias = [];
       for (var i = desde(s.datas, lista[0].data); i < s.datas.length; i++) {
         var d = s.datas[i], entra = 0, sai = 0, dist = 0;
@@ -299,14 +326,232 @@
     return total == null || anos < 1 || total <= -1 ? null : Math.pow(1 + total, 1 / anos) - 1;
   }
 
+  // ---------------------------------------------------------------- Tesouro Direto
+
+  /** código de título do Tesouro na carteira (scripts/tesouro.py): T, a letra do tipo e o vencimento em aammdd */
+  var RE_TITULO = /^T[SPFIBRE]\d{6}$/;
+  function ehTitulo(t) { return RE_TITULO.test(String(t || "")); }
+  function diasEntre(d0, d1) { return Math.round((Date.parse(d1) - Date.parse(d0)) / 864e5); }
+
+  /** números em diferenças (scripts/tesouro.py, diferencas): o primeiro inteiro, depois a diferença para o último
+   *  número; null fica null. Divididos por `esc`. */
+  function acumular(lista, esc) {
+    var out = new Array(lista.length), ult = 0;
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i] == null) out[i] = null;
+      else { ult += lista[i]; out[i] = ult / esc; }
+    }
+    return out;
+  }
+  var titulosDecodificados = {};
+  /** arquivo de um título (window.TITULOS[código]) → { titulo: true, t, tipo, nome, curto, venc, datas, precos (o preço
+   *  de venda: o que o Tesouro paga para recomprar), compra (preço de compra; null fora de venda), taxa (de compra, em
+   *  fração ao ano), fl: [{ data (pagamento), valor (por título), tipo (juros, amortizacao, vencimento), fracao (do
+   *  principal que restava), marcada, anterior (a data marcada do cupom anterior) }] } */
+  function decodificarTitulo(h) {
+    if (!h) return null;
+    var c = titulosDecodificados[h.t];
+    if (c && c.h === h) return c;
+    var datas = datasDe(h.d0, h.dd), precos = new Array(datas.length), p = h.p0;
+    precos[0] = p / h.esc;
+    for (var i = 0; i < h.dp.length; i++) { p += h.dp[i]; precos[i + 1] = p / h.esc; }
+    c = { h: h, titulo: true, t: h.t, tipo: h.tipo, nome: h.nome, curto: h.curto, venc: h.venc, datas: datas, precos: precos,
+      compra: acumular(h.pc || [], h.esc), taxa: acumular(h.tc || [], 10000),
+      fl: (h.fl || []).map(function (f) { return { data: f[0], valor: f[1], tipo: f[2], fracao: f[3], marcada: f[4], anterior: f[5] || null }; }) };
+    titulosDecodificados[h.t] = c;
+    return c;
+  }
+
+  /** Posição num título do Tesouro Direto, pelas regras do Tesouro e da B3 (impostos.js):
+   *  - cada compra é um lote, e a venda tira dos lotes mais antigos primeiro;
+   *  - o valor de cada dia é o preço de venda da manhã (o que o Tesouro paga para recomprar o título);
+   *  - custódia da B3 provisionada todo dia sobre o valor de cada lote, desde a liquidação da compra (o dia útil
+   *    seguinte), e cobrada nos juros, na venda e no vencimento; no Tesouro Selic, só sobre o que passa de R$ 10 mil,
+   *    somados os títulos Selic da carteira (op.selic: valor deles em cada dia);
+   *  - juros semestrais para quem tinha o título liquidado antes do pagamento: a compra liquida no dia útil seguinte (a
+   *    da véspera já sai sem os juros) e a venda no mesmo dia (a da véspera, com os juros no preço, também). IR pela
+   *    tabela regressiva, contada da compra de cada lote; no primeiro cupom de um lote comprado no meio do semestre, o
+   *    IR vai só sobre a parte proporcional aos dias desde a liquidação, e o resto entra no ganho da venda ou do resgate;
+   *  - parcelas do Renda+ e do Educa+: devolvem uma parte do principal, com IR sobre o ganho dessa parte;
+   *  - venda e vencimento: IOF antes de 30 dias e IR sobre o ganho depois da custódia, como nas abas Tesouro e Simular.
+   *  Valores na moeda da tela (op.fx, como em posicao()); o imposto, em reais. op.ate: só até essa data (a quantidade
+   *  para conferir uma venda); op.dias: também os dias para diaria(); op.semCustodia: sem custódia. */
+  function posicaoTitulo(s, lancs, op) {
+    op = op || {};
+    var I = window.RealTermsImpostos, fx = op.fx || UM, lista = ordenar(lancs);
+    var datas = s.datas, precos = s.precos, n = datas.length, fim = datas[n - 1];
+    var r = { t: s.t, titulo: true, tipo: s.tipo, qtd: 0, custo: 0, realizado: 0, comprado: 0, vendido: 0, aReceber: 0,
+      recebido: { dividendo: 0, jcp: 0, outros: 0, juros: 0, ir: 0 }, irVendas: 0, custodia: 0,
+      proventos: [], eventos: [], vendas: [], avisos: [], lancamentos: lista, inicio: lista[0].data, semHistorico: false, venceu: null };
+    var lotes = [], vencimento = null, dias = [], serie = [];
+    s.fl.forEach(function (f) { if (f.tipo === "vencimento") vencimento = f; });
+    var atos = lista.map(function (x, k) { return { d: x.data, o: x.tipo === "venda" ? 2 : 1, k: k, x: x }; });
+    s.fl.forEach(function (f) { if (f.data > lista[0].data) atos.push({ d: f.data, o: 0, k: 0, f: f }); });
+    atos.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.o - b.o || a.k - b.k; });
+
+    function precoEm(d) { var i = ate(datas, d); return precos[i < 0 ? 0 : i]; }
+    function qtdTotal() { return lotes.reduce(function (a, l) { return a + l.qtd; }, 0); }
+    function custoTotal() { return lotes.reduce(function (a, l) { return a + l.custoFx; }, 0); }
+    function aliquotaCustodia(d) {
+      if (s.tipo !== "selic") return I.custodia(s.tipo, 1, d);
+      return I.custodia("selic", op.selic ? op.selic(d) : qtdTotal() * precoEm(d), d);
+    }
+    // custódia provisionada de `de` a `ate_` (dias corridos) sobre o valor em `de`, para cada lote já liquidado
+    function provisionar(de, ate_) {
+      if (op.semCustodia || !lotes.length || ate_ <= de) return;
+      var pu = precoEm(de), a = aliquotaCustodia(de) * diasEntre(de, ate_) / 365.25;
+      lotes.forEach(function (l) { if (l.liq <= de) l.custodia += l.qtd * pu * a; });
+    }
+    // conta de resgate de uma fração do lote (venda, parcela ou vencimento) por `bruto` reais, sem mexer nele
+    function conta(l, frac, bruto, data) {
+      var custo = l.custo * frac, cust = l.custodia * frac, d = diasEntre(l.data, data);
+      var ganho = bruto - cust - custo, base = ganho + l.naoTributado * frac;
+      var iof = base > 0 ? I.iof(d) * base : 0, ir = base - iof > 0 ? I.irRendaFixa(d) * (base - iof) : 0;
+      return { bruto: bruto, custo: custo, custoFx: l.custoFx * frac, custodia: cust, iof: iof, ir: ir, liquido: bruto - cust - iof - ir };
+    }
+    function baixar(l, frac, bruto, data, tiraQtd) {
+      var c = conta(l, frac, bruto, data);
+      l.custo -= c.custo; l.custoFx -= c.custoFx; l.custodia -= c.custodia; l.naoTributado -= l.naoTributado * frac;
+      if (tiraQtd) l.qtd -= l.qtd * frac;
+      return c;
+    }
+    function somar(acc, c) { Object.keys(c).forEach(function (k) { acc[k] = (acc[k] || 0) + c[k]; }); return acc; }
+    function realizar(tipo, data, quantidade, acc, extra) {
+      var taxa = fx(data), receita = acc.liquido / taxa;
+      var v = Object.assign({ tipo: tipo, data: data, quantidade: quantidade, bruto: acc.bruto / taxa, ir: (acc.ir + acc.iof) / taxa,
+        custodia: acc.custodia / taxa, receita: receita, custo: acc.custoFx, resultado: receita - acc.custoFx }, extra || {});
+      r.vendas.push(v);
+      r.realizado += v.resultado; r.vendido += receita; r.irVendas += v.ir; r.custodia += v.custodia;
+      return receita;
+    }
+
+    function comprar(x) {
+      if (vencimento && x.data >= vencimento.marcada) { r.avisos.push({ tipo: "depois_do_vencimento", data: x.data, id: x.id }); return 0; }
+      var i = desde(datas, x.data);
+      if (i < n && datas[i] === x.data) i++;
+      var brl = x.quantidade * x.preco + (x.custos || 0), v = brl / fx(x.data);
+      lotes.push({ data: x.data, liq: i < n ? datas[i] : (vencimento ? vencimento.data : x.data), qtd: x.quantidade, custo: brl, custoFx: v,
+        custodia: 0, naoTributado: 0, cupons: 0 });
+      r.comprado += v;
+      return v;
+    }
+    function vender(x) {
+      if (vencimento && x.data >= vencimento.marcada) { r.avisos.push({ tipo: "depois_do_vencimento", data: x.data, id: x.id }); return 0; }
+      var q = x.quantidade, tem = qtdTotal();
+      if (q > tem + 1e-6) { r.avisos.push({ tipo: "venda_maior", data: x.data, quantidade: q, posicao: tem, id: x.id }); q = tem; }
+      if (q <= EPS) return 0;
+      var unit = x.preco - (x.custos || 0) / x.quantidade, resta = q, acc = {};
+      while (resta > 1e-9 && lotes.length) {
+        var l = lotes[0], tira = Math.min(resta, l.qtd);
+        somar(acc, baixar(l, tira / l.qtd, tira * unit, x.data, true));
+        resta -= tira;
+        if (l.qtd < 1e-9) lotes.shift();
+      }
+      return realizar("venda", x.data, q, acc, { id: x.id });
+    }
+    function juros(f) {
+      var bruto = 0, ir = 0, cust = 0, q = 0;
+      lotes.forEach(function (l) { cust += l.custodia; l.custodia = 0; });   // a custódia provisionada sai dos juros
+      lotes.forEach(function (l) {
+        if (!(l.liq < f.data)) return;
+        var b = l.qtd * f.valor, base = b;
+        if (!l.cupons && f.anterior && l.liq > f.anterior) {   // primeiro cupom de um lote comprado no meio do semestre
+          base = b * Math.min(1, diasEntre(l.liq, f.marcada) / diasEntre(f.anterior, f.marcada));
+          l.naoTributado += b - base;
+        }
+        l.cupons++;
+        ir += I.irRendaFixa(diasEntre(l.data, f.data)) * base;
+        bruto += b; q += l.qtd;
+      });
+      if (q <= EPS && cust <= 0) return 0;
+      var taxa = fx(f.data), liquido = (bruto - ir - cust) / taxa;
+      r.proventos.push({ com: f.data, pag: f.data, tipo: "juros", quantidade: q, porAcao: f.valor, bruto: bruto / taxa, ir: ir / taxa,
+        custodia: cust / taxa, liquido: liquido, pago: true });
+      r.recebido.juros += liquido; r.recebido.ir += ir / taxa; r.custodia += cust / taxa;
+      return liquido;
+    }
+    function resgatar(f) {   // parcela do Renda+ e do Educa+, ou o vencimento
+      var venc = f.tipo === "vencimento", acc = {}, q = 0;
+      lotes.forEach(function (l) {
+        if (!venc && !(l.liq < f.data)) return;
+        q += l.qtd;
+        somar(acc, baixar(l, venc ? 1 : f.fracao, l.qtd * f.valor, f.data, venc));
+      });
+      if (venc) lotes = [];
+      if (q <= EPS) return 0;
+      var receita = realizar(f.tipo, f.data, q, acc, { porTitulo: f.valor, marcada: f.marcada });
+      if (venc) r.venceu = { data: f.data, marcada: f.marcada, porTitulo: f.valor, quantidade: q, receita: receita };
+      return receita;
+    }
+    function fazer(a) {
+      if (a.o === 1) return { entra: comprar(a.x), sai: 0, dist: 0 };
+      if (a.o === 2) return { entra: 0, sai: vender(a.x), dist: 0 };
+      if (a.f.tipo === "juros") return { entra: 0, sai: 0, dist: juros(a.f) };
+      return { entra: 0, sai: resgatar(a.f), dist: 0 };
+    }
+
+    // os dias com preço desde a primeira compra e, se venceu, o do pagamento do resgate (depois do último preço)
+    for (var j = desde(datas, lista[0].data); j < n; j++) dias.push(datas[j]);
+    if (vencimento && vencimento.data > fim) dias.push(vencimento.data);
+    var k = 0, antes = null;
+    for (var q = 0; q < dias.length; q++) {
+      var d = dias[q];
+      if (op.ate && d > op.ate) break;
+      if (antes) provisionar(antes, d);
+      var dia = { entra: 0, sai: 0, dist: 0 };
+      while (k < atos.length && atos[k].d <= d) somar(dia, fazer(atos[k++]));
+      antes = d;
+      if (op.dias) serie.push({ d: d, qtd: qtdTotal(), preco: precoEm(d), custo: custoTotal(), entra: dia.entra, sai: dia.sai, dist: dia.dist });
+    }
+    // negócios depois do último preço (o arquivo é do dia útil anterior): entram na posição, sem custódia nova
+    while (k < atos.length && (!op.ate || atos[k].d <= op.ate)) fazer(atos[k++]);
+    r.qtd = qtdTotal();
+    if (op.dias) r.dias = serie;
+    if (op.ate) return r;
+    var pu = precos[n - 1], taxaHoje = fx(fim);
+    r.custo = custoTotal();
+    r.preco = pu / taxaHoje;
+    r.dataPreco = fim;
+    r.aberta = r.qtd > EPS;
+    r.pm = r.aberta ? r.custo / r.qtd : null;
+    r.valor = r.qtd * r.preco;
+    r.valorizacao = r.valor - r.custo;
+    r.valorizacaoPct = r.custo > EPS ? r.valorizacao / r.custo : null;
+    r.proventosRecebidos = r.recebido.juros;
+    r.resultado = r.valorizacao + r.realizado + r.proventosRecebidos;
+    if (r.aberta) {   // se vendesse no último preço: custódia provisionada, IOF e IR
+      var h = {};
+      lotes.forEach(function (l) { somar(h, conta(l, 1, l.qtd * pu, fim)); });
+      r.hoje = { bruto: h.bruto / taxaHoje, custodia: h.custodia / taxaHoje, ir: (h.ir + h.iof) / taxaHoje, liquido: h.liquido / taxaHoje };
+    }
+    if (lista[0].data < datas[0]) r.avisos.push({ tipo: "antes_do_historico", data: datas[0] });
+    return r;
+  }
+
+  /** valor dos títulos Tesouro Selic da carteira em cada dia (R$), para a isenção de custódia até R$ 10 mil por CPF;
+   *  null se não há nenhum. series: { código: título decodificado }; por: { código: lançamentos } */
+  function totalSelic(series, por) {
+    var total = {}, algum = false;
+    Object.keys(por).forEach(function (tk) {
+      var s = series[tk];
+      if (!s || !s.titulo || s.tipo !== "selic" || !por[tk].length) return;
+      algum = true;
+      posicaoTitulo(s, por[tk], { dias: true, semCustodia: true }).dias.forEach(function (x) { total[x.d] = (total[x.d] || 0) + x.qtd * x.preco; });
+    });
+    return algum ? function (d) { return total[d] || 0; } : null;
+  }
+
   // ---------------------------------------------------------------- lançamentos: conferência e CSV
 
-  /** o que há de errado num lançamento ("" se nada): tipo, ticker, data, data_futura, quantidade, preco, custos */
+  /** o que há de errado num lançamento ("" se nada): tipo, ticker, data, data_futura, vencido (título do Tesouro no
+   *  dia do vencimento ou depois), quantidade, preco, custos. conhecidos: { TICKER ou código: empresa ou título (com
+   *  titulo: true e venc) } */
   function problema(x, conhecidos, hoje) {
     if (!x || (x.tipo !== "compra" && x.tipo !== "venda")) return "tipo";
     if (!conhecidos || !conhecidos[x.ticker]) return "ticker";
     if (!dataValida(x.data) || x.data < "1990-01-01") return "data";
     if (hoje && x.data > hoje) return "data_futura";
+    if (conhecidos[x.ticker].titulo && x.data >= conhecidos[x.ticker].venc) return "vencido";
     if (!(x.quantidade > 0) || x.quantidade > 1e10) return "quantidade";
     if (!(x.preco > 0) || x.preco > 1e7) return "preco";
     if (x.custos != null && (!(x.custos >= 0) || x.custos > 1e7)) return "custos";
@@ -517,6 +762,19 @@
       return nome === "_indices" ? !!window.INDICES : !!(window.HIST && window.HIST[nome]);
     });
   }
+  /** os títulos do Tesouro que dá para lançar (scripts/tesouro.py): window.TESOURO_TITULOS */
+  function carregarListaTitulos() {
+    return carregarScript("data/historico/_tesouro_titulos.js?v=" + versao(), function () { return !!window.TESOURO_TITULOS; });
+  }
+  /** preços e pagamentos de um título (data/historico/tesouro/<código>.js): window.TITULOS[código] */
+  function carregarTitulo(codigo) {
+    return carregarScript("data/historico/tesouro/" + codigo + ".js?v=" + versao(), function () { return !!(window.TITULOS && window.TITULOS[codigo]); });
+  }
+  /** o histórico decodificado de uma ação ou de um título, carregando o arquivo se preciso */
+  function carregarSerie(tk) {
+    if (ehTitulo(tk)) return carregarTitulo(tk).then(function () { return decodificarTitulo(window.TITULOS[tk]); });
+    return carregarHist(tk).then(function () { return decodificar(window.HIST[tk]); });
+  }
   function carregarLwc() {
     var G = window.RealTermsGraficos;
     return carregarScript(G && G.lwc ? G.lwc : LWC, function () { return !!window.LightweightCharts; }).then(function () { return window.LightweightCharts; });
@@ -539,8 +797,57 @@
     var m = location.hash.match(/^#\/carteira\/([A-Za-z0-9]+)/);
     if (m) ui.sel = m[1].toUpperCase();
     var hoje = hojeLocal();
-    var CONHECIDOS = {}, TICKERS = [];
+    var CONHECIDOS = {}, TICKERS = [], PELO_NOME = {};
     X.EMPRESAS.forEach(function (e) { e.tickers.forEach(function (t) { CONHECIDOS[t] = e; TICKERS.push({ t: t, e: e }); }); });
+    function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+    // títulos do Tesouro: entram na lista (e nos nomes que o campo aceita) quando o arquivo chega
+    var comTitulos = false;
+    function juntarTitulos() {
+      var T = window.TESOURO_TITULOS;
+      if (!T || comTitulos) return;
+      comTitulos = true;
+      T.titulos.forEach(function (y, k) {
+        var info = Object.assign({ titulo: true, ordem: k }, y);
+        CONHECIDOS[y.t] = info; TICKERS.push({ t: y.t, e: info, titulo: true });
+        [y.nome, y.curto, "Tesouro " + y.curto].forEach(function (n) { PELO_NOME[norm(n)] = y.t; });
+      });
+    }
+    juntarTitulos();
+    var listaTitulos = carregarListaTitulos().then(juntarTitulos, function () { /* sem a lista: só ações */ });
+    /** o que a pessoa escreveu no campo do ativo → ticker ou código do título ("Tesouro IPCA+ 2035" → TI350515) */
+    function resolver(texto) {
+      var u = String(texto || "").trim().toUpperCase();
+      return CONHECIDOS[u] ? u : PELO_NOME[norm(texto)] || u;
+    }
+    function infoTitulo(tk) {
+      if (CONHECIDOS[tk] && CONHECIDOS[tk].titulo) return CONHECIDOS[tk];
+      var s = estado && estado.series[tk];
+      return s && s.titulo ? s : null;
+    }
+    /** como o ativo aparece: o ticker da ação ou o nome curto do título ("IPCA+ 2035") */
+    function rotulo(tk) { var i = ehTitulo(tk) && infoTitulo(tk); return i ? i.curto : tk; }
+    /** o que vai no campo: o ticker ou o nome do título como o Tesouro escreve */
+    function textoCampo(tk) { var i = ehTitulo(tk) && infoTitulo(tk); return i ? i.nome : tk; }
+    function vencTexto(i) { return (i.venc <= hoje ? L("venceu em ", "matured on ") : L("vence em ", "matures on ")) + X.data(i.venc); }
+    function nomeDe(tk) {
+      if (ehTitulo(tk)) { var i = infoTitulo(tk); return i ? "Tesouro · " + vencTexto(i) : "Tesouro Direto"; }
+      return CONHECIDOS[tk] ? X.nomeCurto(CONHECIDOS[tk].nome) : "";
+    }
+    function tkHtml(tk) {
+      return '<div class="tk"><b' + (ehTitulo(tk) ? ' class="tt"' : "") + ">" + esc(rotulo(tk)) + "</b><span>" + esc(nomeDe(tk)) + "</span></div>";
+    }
+    /** "ações" ou "títulos" (no singular para 1), para os textos */
+    function unidades(tk, n) {
+      var um = Math.abs(n - 1) < 1e-9;
+      return ehTitulo(tk) ? (um ? L("título", "bond") : L("títulos", "bonds")) : (um ? L("ação", "share") : L("ações", "shares"));
+    }
+    /** taxa de compra como o Tesouro mostra: "IPCA + 7,53%", "14,36%" ou "Selic + 0,05%" */
+    function textoTaxa(tipo, tx) {
+      var v = X.nf(2).format(Math.abs(tx) * 100) + "%";
+      if (tipo === "selic") return "Selic " + (tx < 0 ? "− " : "+ ") + v;
+      if (tipo === "prefixado" || tipo === "prefixado_juros") return (tx < 0 ? "−" : "") + v + L(" ao ano", " a year");
+      return "IPCA " + (tx < 0 ? "− " : "+ ") + v;
+    }
 
     // ------------------------------------------------------------ formatos
     var NFQ = new Intl.NumberFormat(X.locale(), { maximumFractionDigits: 4 });
@@ -562,11 +869,12 @@
     }
     var ERROS = {
       tipo: L("Escolha compra ou venda.", "Choose buy or sell."),
-      ticker: L("Escolha uma ação da lista (as do Ibovespa, que o site acompanha).", "Pick a stock from the list (the Ibovespa stocks the site covers)."),
+      ticker: L("Escolha um ativo da lista: as ações do Ibovespa, que o site acompanha, ou um título do Tesouro Direto.", "Pick an asset from the list: the Ibovespa stocks the site covers or a Tesouro Direto bond."),
       data: L("Data inválida.", "Invalid date."),
       data_futura: L("A data não pode ser depois de hoje.", "The date can't be in the future."),
-      quantidade: L("Informe a quantidade de ações.", "Enter the number of shares."),
-      preco: L("Informe o preço por ação.", "Enter the price per share."),
+      vencido: L("O título já tinha vencido nessa data: no vencimento, o Tesouro resgata tudo sozinho.", "The bond had already matured on that date: at maturity, the Tesouro redeems it automatically."),
+      quantidade: L("Informe a quantidade.", "Enter the quantity."),
+      preco: L("Informe o preço unitário.", "Enter the unit price."),
       custos: L("Custos inválidos.", "Invalid costs."),
       limite: L("Limite de " + X.nf(0).format(MAX_LANCAMENTOS) + " lançamentos atingido.", "Limit of " + X.nf(0).format(MAX_LANCAMENTOS) + " entries reached."),
       armazenamento: L("Este navegador não deixou gravar (modo privado ou armazenamento cheio).", "This browser didn't allow saving (private mode or storage full)."),
@@ -590,16 +898,16 @@
       '<section class="mapa-cab sim-cab"><span class="olho"><span class="capitulo">R$</span>' + esc(L("Carteira", "Portfolio")) + "</span>" +
       "<h1>" + esc(L("Sua carteira, compra a compra", "Your portfolio, trade by trade")) + "</h1>" +
       '<p class="mudo">' + esc(L(
-        "Registre suas compras e vendas. O resultado soma a valorização, o lucro das vendas e os proventos (dividendos e JCP) desde a compra, com desdobramentos e grupamentos já considerados, e os pontos de compra e venda aparecem no gráfico de cada ação.",
-        "Record your buys and sells. The result adds price gains, profit on sales and payouts (dividends and interest on equity) since each purchase, with splits and reverse splits already accounted for, and your buy and sell points show up on each stock's chart.")) + "</p></section>" +
+        "Registre suas compras e vendas de ações e de títulos do Tesouro Direto. O resultado soma a valorização, o lucro das vendas e os proventos (dividendos, JCP e os juros dos títulos) desde a compra, com desdobramentos e grupamentos já considerados, e os pontos de compra e venda aparecem no gráfico de cada ativo.",
+        "Record your buys and sells of stocks and Tesouro Direto bonds. The result adds price gains, profit on sales and payouts (dividends, interest on equity and bond coupons) since each purchase, with splits and reverse splits already accounted for, and your buy and sell points show up on each asset's chart.")) + "</p></section>" +
       '<section class="cartao cart-conta" id="cart-conta" aria-live="polite"></section>' +
       '<div id="cart-msg" class="cart-msg" role="status" hidden></div>' +
       '<div id="cart-resumo"><section class="cartao"><p class="mudo">' + esc(L("Carregando a carteira…", "Loading the portfolio…")) + "</p></section></div>" +
       '<section class="cartao cart-novo" id="cart-novo"></section>' +
       '<section class="cartao" id="cart-lista" hidden></section>' +
       '<p class="aviso">' + esc(L(
-        "Contas sobre o fechamento de cada pregão (B3), com os proventos e eventos que a B3 publica. Preço médio com os custos, como na regra do IR, e JCP com o IR retido na fonte pela data-com (" + window.RealTermsImpostos.textoJcp() + "); o cálculo não substitui o informe da corretora nem a apuração do imposto. Não é recomendação de investimento.",
-        "Calculated on each trading day's close (B3), with the payouts and corporate events B3 publishes. Average cost includes fees, as Brazil's tax rules require, and interest on equity is net of the tax withheld at source by record date (" + window.RealTermsImpostos.textoJcp(true) + "). This doesn't replace your broker's statement or your tax calculation. Not investment advice.")) + "</p></div>";
+        "Contas sobre o fechamento de cada pregão (B3), com os proventos e eventos que a B3 publica. Preço médio com os custos, como na regra do IR, e JCP com o IR retido na fonte pela data-com (" + window.RealTermsImpostos.textoJcp() + "). Títulos do Tesouro Direto pelo preço de venda de cada dia (Tesouro Transparente), com o que o Tesouro e a B3 descontam: custódia (hoje 0,20% ao ano; no Selic, só acima de R$ 10 mil), IR regressivo e IOF; juros e parcelas para quem tinha o título antes do pagamento. O cálculo não substitui o extrato da corretora nem a apuração do imposto. Não é recomendação de investimento.",
+        "Calculated on each trading day's close (B3), with the payouts and corporate events B3 publishes. Average cost includes fees, as Brazil's tax rules require, and interest on equity is net of the tax withheld at source by record date (" + window.RealTermsImpostos.textoJcp(true) + "). Tesouro Direto bonds are valued at each day's Tesouro buyback price (Tesouro Transparente), net of what the Tesouro and B3 deduct: custody (0.20% a year today; on Selic bonds, only above R$ 10,000), regressive income tax and IOF; coupons and installments go to whoever held the bond before the payment. This doesn't replace your broker's statement or your tax calculation. Not investment advice.")) + "</p></div>";
 
     var el = function (id) { return document.getElementById(id); };
     var raiz = el("cart-pagina");
@@ -677,55 +985,89 @@
         '<div class="cart-campo"><span class="sim-rot">' + esc(L("Tipo", "Type")) + '</span><div class="pilulas" role="group" data-grupo="tipo">' +
         '<button type="button" data-valor="compra" aria-pressed="' + (tipo === "compra") + '">' + esc(L("Compra", "Buy")) + "</button>" +
         '<button type="button" data-valor="venda" aria-pressed="' + (tipo === "venda") + '">' + esc(L("Venda", "Sell")) + "</button></div></div>" +
-        '<label class="cart-campo cart-campo-ticker"><span class="sim-rot">' + esc(L("Ação", "Stock")) + "</span>" +
-        '<input id="cart-ticker" type="text" spellcheck="false" autocapitalize="characters" placeholder="PETR4" value="' + v("ticker") + '" role="combobox" aria-expanded="false" aria-controls="cart-sug">' +
+        '<label class="cart-campo cart-campo-ticker"><span class="sim-rot">' + esc(L("Ativo", "Asset")) + "</span>" +
+        '<input id="cart-ticker" type="text" spellcheck="false" placeholder="' + esc(L("PETR4 ou Tesouro IPCA+ 2035", "PETR4 or Tesouro IPCA+ 2035")) + '" value="' + (x ? esc(textoCampo(x.ticker)) : "") + '" role="combobox" aria-expanded="false" aria-controls="cart-sug">' +
         '<ul id="cart-sug" class="sugestoes" role="listbox" hidden></ul></label>' +
         '<label class="cart-campo"><span class="sim-rot">' + esc(L("Data", "Date")) + '</span><input type="date" id="cart-data" max="' + hoje + '" value="' + (x ? v("data") : "") + '"></label>' +
-        '<label class="cart-campo"><span class="sim-rot">' + esc(L("Quantidade", "Shares")) + '</span><input type="number" id="cart-qtd" min="0" step="any" inputmode="decimal" value="' + v("quantidade") + '"></label>' +
-        '<label class="cart-campo"><span class="sim-rot">' + esc(L("Preço por ação (R$)", "Price per share (R$)")) + '</span><input type="number" id="cart-preco" min="0" step="any" inputmode="decimal" value="' + v("preco") + '"></label>' +
+        '<label class="cart-campo"><span class="sim-rot" id="cart-rot-qtd"></span><input type="number" id="cart-qtd" min="0" step="any" inputmode="decimal" value="' + v("quantidade") + '"></label>' +
+        '<label class="cart-campo"><span class="sim-rot" id="cart-rot-preco"></span><input type="number" id="cart-preco" min="0" step="any" inputmode="decimal" value="' + v("preco") + '"></label>' +
         '<label class="cart-campo"><span class="sim-rot">' + esc(L("Custos (R$, opcional)", "Fees (R$, optional)")) + '</span><input type="number" id="cart-custos" min="0" step="any" inputmode="decimal" value="' + (x && x.custos ? v("custos") : "") + '"></label>' +
         '<div class="cart-acoes"><button type="submit" class="botao">' + esc(x ? L("Salvar", "Save") : L("Adicionar", "Add")) + "</button>" +
         (x ? '<button type="button" class="botao sec" data-acao="cancelar-edicao">' + esc(L("Cancelar", "Cancel")) + "</button>" : "") + "</div>" +
         "</form>" +
         '<p class="mudo cart-dica" id="cart-dica"></p><p class="cart-erro" id="cart-erro" role="alert"></p>';
       ligarForm();
+      rotulosForm();
       dica();
     }
 
-    var precoAuto = true;   // o preço ainda é o fechamento que o site sugeriu (a pessoa não mexeu)
+    var precoAuto = true;   // o preço ainda é o que o site sugeriu (a pessoa não mexeu)
     function lerForm() {
       var tipo = (app.querySelector('[data-grupo="tipo"] [aria-pressed="true"]') || {}).getAttribute ? app.querySelector('[data-grupo="tipo"] [aria-pressed="true"]').getAttribute("data-valor") : ui.tipo;
       var custos = el("cart-custos").value;
-      return { tipo: tipo, ticker: el("cart-ticker").value.trim().toUpperCase(), data: el("cart-data").value,
+      return { tipo: tipo, ticker: resolver(el("cart-ticker").value), data: el("cart-data").value,
         quantidade: el("cart-qtd").value === "" ? NaN : +el("cart-qtd").value, preco: el("cart-preco").value === "" ? NaN : +el("cart-preco").value,
         custos: custos === "" ? 0 : +custos };
     }
-    /** a dica debaixo do formulário: fechamento do dia (e o preço sugerido) e, na venda, quantas ações havia */
+    /** quantidade e preço: de ações ou de títulos, pelo ativo escolhido */
+    function rotulosForm() {
+      var rq = el("cart-rot-qtd"), rp = el("cart-rot-preco");
+      if (!rq || !rp) return;
+      var t = ehTitulo(lerForm().ticker);
+      rq.textContent = t ? L("Quantidade de títulos", "Number of bonds") : L("Quantidade", "Shares");
+      rp.textContent = t ? L("Preço por título (R$)", "Price per bond (R$)") : L("Preço por ação (R$)", "Price per share (R$)");
+    }
+    /** a dica debaixo do formulário: fechamento do dia (e o preço sugerido) e, na venda, quantas ações havia; no título,
+     *  os preços e a taxa do Tesouro nesse dia */
     function dica() {
       var alvo = el("cart-dica");
       if (!alvo) return;
       var x = lerForm();
       alvo.textContent = "";
+      rotulosForm();
       if (!CONHECIDOS[x.ticker] || !dataValida(x.data)) return;
       var minha2 = rodada;
-      carregarHist(x.ticker).then(function () {
+      carregarSerie(x.ticker).then(function (s) {
         if (minha2 !== rodada || !el("cart-dica")) return;
         var y = lerForm();
-        if (y.ticker !== x.ticker || y.data !== x.data) return;
-        var s = decodificar(window.HIST[x.ticker]), i = desde(s.datas, x.data), partes = [];
-        if (i < s.datas.length && x.data >= s.datas[0]) {
-          var p = s.precos[i];
-          partes.push((s.datas[i] === x.data ? L("Fechamento em ", "Close on ") : L("Sem pregão nesse dia; fechamento seguinte, em ", "No trading that day; next close, on ")) + X.data(s.datas[i]) + ": " + reais(p) + ".");
-          if (precoAuto && !ui.editando) el("cart-preco").value = String(Math.round(p * 100) / 100);
-        } else if (x.data < s.datas[0]) {
-          partes.push(L("O histórico do site começa em ", "The site's history starts on ") + X.data(s.datas[0]) + L(": proventos e desdobramentos de antes não entram.", ": earlier payouts and splits aren't included."));
-        }
-        if (x.tipo === "venda") {
+        if (y.ticker !== x.ticker || y.data !== x.data || y.tipo !== x.tipo) return;
+        var partes = s.titulo ? dicaTitulo(s, x) : dicaAcao(s, x);
+        if (x.tipo === "venda" && !(s.titulo && x.data >= s.venc)) {
           var outros = estado.lista.filter(function (z) { return z.ticker === x.ticker && (!ui.editando || z.id !== ui.editando.id); });
-          partes.push(L("Você tinha ", "You held ") + qtd(quantidadeEm(s, outros, x.data)) + L(" ações nesse dia.", " shares on that day."));
+          var tinha = quantidadeEm(s, outros, x.data);
+          partes.push(L("Você tinha ", "You held ") + qtd(tinha) + " " + unidades(x.ticker, tinha) + L(" nesse dia.", " on that day."));
         }
         el("cart-dica").textContent = partes.join(" ");
       }, function () { /* sem histórico: sem dica */ });
+    }
+    function sugerir(p) { if (precoAuto && !ui.editando) el("cart-preco").value = p == null ? "" : String(Math.round(p * 100) / 100); }
+    function dicaAcao(s, x) {
+      var i = desde(s.datas, x.data), partes = [];
+      if (i < s.datas.length && x.data >= s.datas[0]) {
+        var p = s.precos[i];
+        partes.push((s.datas[i] === x.data ? L("Fechamento em ", "Close on ") : L("Sem pregão nesse dia; fechamento seguinte, em ", "No trading that day; next close, on ")) + X.data(s.datas[i]) + ": " + reais(p) + ".");
+        sugerir(p);
+      } else if (x.data < s.datas[0]) {
+        partes.push(L("O histórico do site começa em ", "The site's history starts on ") + X.data(s.datas[0]) + L(": proventos e desdobramentos de antes não entram.", ": earlier payouts and splits aren't included."));
+      }
+      return partes;
+    }
+    // título: na compra, o preço de compra do dia (com a taxa); na venda, o preço de venda (o Tesouro recompra)
+    function dicaTitulo(s, x) {
+      if (x.data >= s.venc) return [L("Este título venceu em ", "This bond matured on ") + X.data(s.venc) + "."];
+      var i = desde(s.datas, x.data), partes = [];
+      if (i < s.datas.length && x.data >= s.datas[0]) {
+        var pc = s.compra[i], pv = s.precos[i], tx = s.taxa[i];
+        var txt = (s.datas[i] === x.data ? L("Tesouro em ", "Tesouro on ") : L("Sem preço do Tesouro nesse dia; no dia útil seguinte, ", "No Tesouro price that day; next business day, ")) + X.data(s.datas[i]) + ": ";
+        txt += pc != null ? L("compra ", "buy ") + reais(pc) + (tx != null ? " (" + textoTaxa(s.tipo, tx) + ")" : "") + L(", venda ", ", sell ") + reais(pv) + "." :
+          L("venda ", "sell ") + reais(pv) + L(" (não estava à venda para compra nesse dia).", " (it wasn't on sale to buy that day).");
+        partes.push(txt);
+        sugerir(x.tipo === "compra" ? pc : pv);
+      } else if (x.data < s.datas[0]) {
+        partes.push(L("Os preços deste título no site começam em ", "This bond's prices on the site start on ") + X.data(s.datas[0]) + L(": a custódia e os juros contam a partir daí.", ": custody and coupons count from then on."));
+      }
+      if (x.tipo === "compra") partes.push(L("Custódia da B3, IR e IOF são calculados pelo site.", "B3 custody, income tax and IOF are calculated by the site."));
+      return partes;
     }
 
     function ligarForm() {
@@ -741,22 +1083,33 @@
       el("cart-preco").addEventListener("input", function () { precoAuto = false; });
       el("cart-data").addEventListener("change", dica);
       el("cart-qtd").addEventListener("change", dica);
-      // ações: as do site, por ticker ou nome
+      // ativos: as ações do site, por ticker ou nome, e os títulos do Tesouro, pelo nome (cada palavra em qualquer ordem:
+      // "ipca 2035"); primeiro o que começa pelo que foi escrito, depois as ações mais negociadas e os títulos à venda
       var achados = [], sel = -1;
-      function norm(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+      function nota(y, q, partes) {
+        if (norm(y.t).indexOf(q) === 0 || (y.titulo && norm(y.e.curto).indexOf(q) === 0)) return 2;
+        var n = norm(y.titulo ? y.e.nome + " " + y.e.curto + " tesouro direto" : y.e.nome);
+        return partes.every(function (p) { return n.indexOf(p) >= 0; }) ? 1 : 0;
+      }
       function listar() {
-        var q = norm(inTk.value.trim());
+        var q = norm(inTk.value), partes = q.split(" ");
+        rotulosForm();
         if (!q) { sug.hidden = true; inTk.setAttribute("aria-expanded", "false"); return; }
-        achados = TICKERS.filter(function (y) { return norm(y.t).indexOf(q) === 0 || norm(y.e.nome).indexOf(q) >= 0; })
-          .sort(function (a, b) { return (norm(b.t).indexOf(q) === 0) - (norm(a.t).indexOf(q) === 0) || (b.e.liquidez || 0) - (a.e.liquidez || 0); }).slice(0, 8);
+        achados = TICKERS.map(function (y) { return { y: y, n: nota(y, q, partes) }; }).filter(function (a) { return a.n > 0; })
+          .sort(function (a, b) {
+            return b.n - a.n || (a.y.titulo ? 1 : 0) - (b.y.titulo ? 1 : 0) ||
+              (a.y.titulo ? a.y.e.ordem - b.y.e.ordem : (b.y.e.liquidez || 0) - (a.y.e.liquidez || 0));
+          }).slice(0, 8).map(function (a) { return a.y; });
         sel = achados.length ? 0 : -1;
         sug.innerHTML = achados.map(function (y, k) {
-          return '<li role="option" data-t="' + esc(y.t) + '" aria-selected="' + (k === sel) + '"><b>' + esc(y.t) + "</b><span>" + esc(X.nomeCurto(y.e.nome)) + "</span></li>";
+          return '<li role="option" data-t="' + esc(y.t) + '" aria-selected="' + (k === sel) + '">' +
+            (y.titulo ? '<b class="tt">' + esc(y.e.curto) + "</b><span>" + esc(nomeDe(y.t)) + "</span>" : "<b>" + esc(y.t) + "</b><span>" + esc(X.nomeCurto(y.e.nome)) + "</span>") + "</li>";
         }).join("") || '<li class="mudo">' + esc(X.t("nada_encontrado")) + "</li>";
         sug.hidden = false; inTk.setAttribute("aria-expanded", "true");
       }
-      function escolher(t) { inTk.value = t; sug.hidden = true; inTk.setAttribute("aria-expanded", "false"); dica(); el("cart-data").focus(); }
+      function escolher(t) { inTk.value = textoCampo(t); sug.hidden = true; inTk.setAttribute("aria-expanded", "false"); dica(); el("cart-data").focus(); }
       inTk.addEventListener("input", listar);
+      inTk.addEventListener("focus", function () { listaTitulos.then(function () { if (document.activeElement === inTk && inTk.value.trim()) listar(); }); });
       inTk.addEventListener("keydown", function (ev) {
         if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
           ev.preventDefault();
@@ -767,27 +1120,37 @@
         else if (ev.key === "Escape") { sug.hidden = true; }
       });
       sug.addEventListener("mousedown", function (ev) { var li = ev.target.closest("li[data-t]"); if (li) { ev.preventDefault(); escolher(li.getAttribute("data-t")); } });
-      inTk.addEventListener("blur", function () { setTimeout(function () { sug.hidden = true; inTk.value = inTk.value.trim().toUpperCase(); dica(); }, 150); });
+      inTk.addEventListener("blur", function () {
+        setTimeout(function () {
+          sug.hidden = true;
+          var tk = resolver(inTk.value);   // o ticker em maiúsculas; o título, pelo nome do Tesouro
+          inTk.value = CONHECIDOS[tk] ? textoCampo(tk) : inTk.value.trim();
+          dica();
+        }, 150);
+      });
       form.addEventListener("submit", function (ev) {
         ev.preventDefault();
-        var x = lerForm(), erro = el("cart-erro"), p = problema(x, CONHECIDOS, hoje);
+        var erro = el("cart-erro"), botao = form.querySelector('button[type="submit"]');
         erro.textContent = ""; mostrarMsg("");
-        if (p) { erro.textContent = ERROS[p]; return; }
-        var api = estado.api, editando = ui.editando;
-        var conferir = x.tipo === "venda" ? carregarHist(x.ticker).then(function () {
-          var outros = estado.lista.filter(function (z) { return z.ticker === x.ticker && (!editando || z.id !== editando.id); });
-          var tinha = quantidadeEm(decodificar(window.HIST[x.ticker]), outros, x.data);
-          if (x.quantidade > tinha + 1e-6) throw new Error(L("Venda maior que a posição: você tinha " + qtd(tinha) + " ações de " + x.ticker + " em " + X.data(x.data) + ".",
-            "Sale larger than the position: you held " + qtd(tinha) + " shares of " + x.ticker + " on " + X.data(x.data) + "."));
-        }, function () { /* sem histórico: confere sem desdobramentos */ }) : Promise.resolve();
-        var botao = form.querySelector('button[type="submit"]');
         botao.disabled = true;
-        conferir.then(function () {
-          return editando ? api.alterar(editando.id, x) : api.criar([x]);
-        }).then(function () {
-          ui.tipo = x.tipo; ui.editando = null; ui.sel = x.ticker;
-          ui.msg = { texto: editando ? L("Lançamento alterado.", "Entry updated.") : L(nomeTipo(x.tipo) + " de " + qtd(x.quantidade) + " " + x.ticker + " registrada.", nomeTipo(x.tipo) + " of " + qtd(x.quantidade) + " " + x.ticker + " recorded."), tipo: "ok" };
-          esquecer(); render(app);
+        // a lista de títulos pode ainda estar chegando: só confere depois dela
+        listaTitulos.then(function () {
+          var x = lerForm(), p = problema(x, CONHECIDOS, hoje);
+          if (p) { botao.disabled = false; erro.textContent = ERROS[p]; return; }
+          var api = estado.api, editando = ui.editando;
+          var conferir = x.tipo === "venda" ? carregarSerie(x.ticker).then(function (s) {
+            var outros = estado.lista.filter(function (z) { return z.ticker === x.ticker && (!editando || z.id !== editando.id); });
+            var tinha = quantidadeEm(s, outros, x.data);
+            if (x.quantidade > tinha + 1e-6) throw new Error(L("Venda maior que a posição: você tinha " + qtd(tinha) + " " + unidades(x.ticker, tinha) + " de " + rotulo(x.ticker) + " em " + X.data(x.data) + ".",
+              "Sale larger than the position: you held " + qtd(tinha) + " " + unidades(x.ticker, tinha) + " of " + rotulo(x.ticker) + " on " + X.data(x.data) + "."));
+          }, function () { /* sem histórico: confere sem desdobramentos */ }) : Promise.resolve();
+          return conferir.then(function () {
+            return editando ? api.alterar(editando.id, x) : api.criar([x]);
+          }).then(function () {
+            ui.tipo = x.tipo; ui.editando = null; ui.sel = x.ticker;
+            ui.msg = { texto: editando ? L("Lançamento alterado.", "Entry updated.") : L(nomeTipo(x.tipo) + " de " + qtd(x.quantidade) + " " + rotulo(x.ticker) + " registrada.", nomeTipo(x.tipo) + " of " + qtd(x.quantidade) + " " + rotulo(x.ticker) + " recorded."), tipo: "ok" };
+            esquecer(); render(app);
+          });
         }).catch(function (e) {
           botao.disabled = false;
           erro.textContent = e && e.message && /^(Venda|Sale)/.test(e.message) ? e.message : mensagemErro(e);
@@ -815,22 +1178,28 @@
         cdi = c0 && c1 ? c1 / c0 - 1 : null;
       }
       var aa = rent != null ? anual(rent, ini, fim) : null;
+      var temT = t.titulos, soT = temT && !t.acoes;
       var html = '<section class="cartao sim-bloco"><h2>' + esc(L("Resultado da carteira", "Portfolio result")) + "</h2>" +
-        '<p class="mudo sim-sub">' + esc(L("Até o fechamento de ", "Up to the close of ")) + esc(X.data(estado.ultimoPregao)) +
+        '<p class="mudo sim-sub">' + esc(soT ? L("Até os preços do Tesouro de ", "Up to the Tesouro prices of ") : L("Até o fechamento de ", "Up to the close of ")) + esc(X.data(estado.ultimoPregao)) +
         (usd ? esc(L(", em dólares pela PTAX de cada dia.", ", in US dollars at each day's PTAX rate.")) : ".") + "</p>" +
         '<div class="sim-kpis">' +
-        kpi(L("Patrimônio em ações", "Holdings value"), din(t.valor), "", esc(L("custo ", "cost ") + din(t.custo))) +
+        kpi(temT ? L("Patrimônio", "Holdings value") : L("Patrimônio em ações", "Holdings value"), din(t.valor), "", esc(L("custo ", "cost ") + din(t.custo))) +
         kpi(L("Valorização", "Price gain"), sinal(t.valorizacao, din), classe(t.valorizacao), esc(pct(t.valorizacaoPct) + L(" sobre o custo", " on cost"))) +
-        kpi(L("Lucro nas vendas", "Realized gain"), sinal(t.realizado, din), classe(t.realizado), esc(L("pelo preço médio", "at average cost"))) +
-        kpi(L("Proventos", "Payouts"), din(t.proventos + t.aReceber), "", esc((t.aReceber > 0.005 ? din(t.aReceber) + L(" a receber", " to be paid") : L("recebidos", "received")) + (t.ir > 0.005 ? L(" · IR do JCP ", " · JCP tax ") + din(t.ir) : ""))) +
+        kpi(soT ? L("Lucro nas vendas e resgates", "Realized gain") : L("Lucro nas vendas", "Realized gain"), sinal(t.realizado, din), classe(t.realizado),
+          esc(soT ? L("líquido de IR e custódia", "net of tax and custody") : temT ? L("pelo preço médio; títulos, líquido de IR e custódia", "at average cost; bonds net of tax and custody") : L("pelo preço médio", "at average cost"))) +
+        kpi(soT ? L("Juros", "Coupons") : temT ? L("Proventos e juros", "Payouts and coupons") : L("Proventos", "Payouts"), din(t.proventos + t.aReceber), "",
+          esc((t.aReceber > 0.005 ? din(t.aReceber) + L(" a receber", " to be paid") : L("recebidos", "received")) + (t.ir > 0.005 ? (temT ? L(" · IR retido ", " · tax withheld ") : L(" · IR do JCP ", " · JCP tax ")) + din(t.ir) : ""))) +
         kpi(L("Resultado total", "Total result"), sinal(t.resultado, din), classe(t.resultado), esc(pct(t.resultadoPct) + L(" sobre o total comprado", " on total bought"))) +
         (rent != null ? kpi(L("Rentabilidade por cotas", "Time-weighted return"), pct(rent), classe(rent), esc((aa != null ? X.pct(aa, 1) + L(" ao ano · ", " a year · ") : "") + L("CDI no período: ", "CDI over the period: ") + (cdi != null ? (cdi > 0.00005 ? "+" : "") + X.pct(cdi, 1) : "–"))) : "") +
-        "</div>" + avisosHtml() + "</section>";
+        "</div>" +
+        (temT && t.irTitulos + t.custodia > 0.005 ? '<p class="mudo cart-nota cart-impostos">' + esc(L("Tesouro Direto: ", "Tesouro Direto: ") + din(t.irTitulos) + L(" de IR e IOF e ", " in income tax and IOF and ") +
+          din(t.custodia) + L(" de custódia da B3, já descontados dos juros, das vendas e dos resgates.", " in B3 custody, already deducted from coupons, sales and redemptions.")) + "</p>" : "") +
+        avisosHtml() + "</section>";
       // posições
       html += '<section class="cartao"><div class="cart-titulo"><h2>' + esc(L("Posições", "Holdings")) + ' <span class="mudo">' + cart.posicoes.length + "</span></h2>" +
         '<a href="#cart-novo" class="botao botao-p" data-acao="ir-form">+ ' + esc(L("Lançamento", "Entry")) + "</a></div>" +
         (cart.posicoes.length ? '<div class="tabela-wrap cart-tabela"><table><thead><tr>' +
-          "<th>" + esc(L("Ação", "Stock")) + "</th><th>" + esc(L("Quantidade", "Shares")) + "</th><th>" + esc(L("Preço médio", "Avg. cost")) + "</th><th>" + esc(L("Cotação", "Price")) + "</th>" +
+          "<th>" + esc(L("Ativo", "Asset")) + "</th><th>" + esc(L("Quantidade", "Quantity")) + "</th><th>" + esc(L("Preço médio", "Avg. cost")) + "</th><th>" + esc(L("Cotação", "Price")) + "</th>" +
           "<th>" + esc(L("Valor", "Value")) + "</th><th>" + esc(L("Valorização", "Price gain")) + "</th><th>" + esc(L("Proventos", "Payouts")) + "</th><th>" + esc(L("Resultado", "Result")) + "</th><th>" + esc(L("Peso", "Weight")) + "</th>" +
           "</tr></thead><tbody>" + cart.posicoes.map(linhaPosicao).join("") + "</tbody></table></div>" :
           '<p class="mudo">' + esc(L("Nenhuma posição aberta: tudo o que foi comprado já foi vendido.", "No open positions: everything bought has been sold.")) + "</p>") +
@@ -839,9 +1208,9 @@
       html += '<section class="cartao" id="cart-evolucao"></section>';
       if (cart.encerradas.length) {
         html += '<section class="cartao"><h2>' + esc(L("Posições encerradas", "Closed positions")) + "</h2>" +
-          '<div class="tabela-wrap cart-tabela"><table><thead><tr><th>' + esc(L("Ação", "Stock")) + "</th><th>" + esc(L("Comprado", "Bought")) + "</th><th>" + esc(L("Vendido", "Sold")) + "</th><th>" + esc(L("Proventos", "Payouts")) + "</th><th>" + esc(L("Resultado", "Result")) + "</th></tr></thead><tbody>" +
+          '<div class="tabela-wrap cart-tabela"><table><thead><tr><th>' + esc(L("Ativo", "Asset")) + "</th><th>" + esc(L("Comprado", "Bought")) + "</th><th>" + esc(temT ? L("Vendido e resgatado", "Sold and redeemed") : L("Vendido", "Sold")) + "</th><th>" + esc(L("Proventos", "Payouts")) + "</th><th>" + esc(L("Resultado", "Result")) + "</th></tr></thead><tbody>" +
           cart.encerradas.map(function (p) {
-            return '<tr data-sel="' + esc(p.t) + '"' + (p.t === ui.sel ? ' class="sel"' : "") + '><td><div class="tk"><b>' + esc(p.t) + "</b><span>" + esc(nomeDe(p.t)) + "</span></div></td>" +
+            return '<tr data-sel="' + esc(p.t) + '"' + (p.t === ui.sel ? ' class="sel"' : "") + "><td>" + tkHtml(p.t) + "</td>" +
               '<td class="num">' + din(p.comprado) + '</td><td class="num">' + din(p.vendido) + '</td><td class="num">' + din(p.proventosRecebidos + p.aReceber) + "</td>" +
               '<td class="num ' + classe(p.resultado) + '">' + sinal(p.resultado, din) + "</td></tr>";
           }).join("") + "</tbody></table></div></section>";
@@ -850,9 +1219,8 @@
       desenharAcao();
       desenharEvolucao();
     }
-    function nomeDe(tk) { return CONHECIDOS[tk] ? X.nomeCurto(CONHECIDOS[tk].nome) : ""; }
     function linhaPosicao(p) {
-      return '<tr data-sel="' + esc(p.t) + '"' + (p.t === ui.sel ? ' class="sel"' : "") + ' tabindex="0"><td><div class="tk"><b>' + esc(p.t) + "</b><span>" + esc(nomeDe(p.t)) + "</span></div></td>" +
+      return '<tr data-sel="' + esc(p.t) + '"' + (p.t === ui.sel ? ' class="sel"' : "") + ' tabindex="0"><td>' + tkHtml(p.t) + "</td>" +
         '<td class="num">' + qtd(p.qtd) + '</td><td class="num">' + din(p.pm) + '</td><td class="num">' + (p.preco == null ? "–" : din(p.preco)) + '</td><td class="num">' + din(p.valor) + "</td>" +
         '<td class="num ' + classe(p.valorizacao) + '">' + sinal(p.valorizacao, din) + '<small class="cart-sub">' + pct(p.valorizacaoPct) + "</small></td>" +
         '<td class="num">' + din(p.proventosRecebidos + p.aReceber) + '</td><td class="num ' + classe(p.resultado) + '">' + sinal(p.resultado, din) + "</td>" +
@@ -862,9 +1230,13 @@
       var av = estado.carteira.avisos.filter(function (a) { return a.tipo !== "antes_do_historico"; });
       if (!av.length) return "";
       return '<ul class="cart-avisos">' + av.map(function (a) {
-        if (a.tipo === "venda_maior") return "<li>" + esc(L("Venda de " + qtd(a.quantidade) + " " + a.t + " em " + X.data(a.data) + " maior que a posição (" + qtd(a.posicao) + "): confira os lançamentos; a conta usa só o que havia.",
-          "Sale of " + qtd(a.quantidade) + " " + a.t + " on " + X.data(a.data) + " is larger than the position (" + qtd(a.posicao) + "): check your entries; the calculation uses only what you held.")) + "</li>";
-        if (a.tipo === "sem_historico") return "<li>" + esc(L(a.t + " não tem cotação no site (fora do Ibovespa): fica pelo custo.", a.t + " has no price on the site (not in the Ibovespa): valued at cost.")) + "</li>";
+        var nome = rotulo(a.t);
+        if (a.tipo === "venda_maior") return "<li>" + esc(L("Venda de " + qtd(a.quantidade) + " " + nome + " em " + X.data(a.data) + " maior que a posição (" + qtd(a.posicao) + "): confira os lançamentos; a conta usa só o que havia.",
+          "Sale of " + qtd(a.quantidade) + " " + nome + " on " + X.data(a.data) + " is larger than the position (" + qtd(a.posicao) + "): check your entries; the calculation uses only what you held.")) + "</li>";
+        if (a.tipo === "depois_do_vencimento") return "<li>" + esc(L("Lançamento de " + nome + " em " + X.data(a.data) + ", no vencimento do título ou depois: fica de fora da conta.",
+          "Entry for " + nome + " on " + X.data(a.data) + ", on or after the bond's maturity: left out of the calculation.")) + "</li>";
+        if (a.tipo === "sem_historico") return "<li>" + esc(ehTitulo(a.t) ? L("Não deu para carregar os preços de " + nome + ": fica pelo custo.", "Couldn't load the prices of " + nome + ": valued at cost.") :
+          L(a.t + " não tem cotação no site (fora do Ibovespa): fica pelo custo.", a.t + " has no price on the site (not in the Ibovespa): valued at cost.")) + "</li>";
         return "";
       }).join("") + "</ul>";
     }
@@ -877,15 +1249,18 @@
       if (!p) { c.hidden = true; return; }
       ui.sel = p.t;
       Array.prototype.forEach.call(app.querySelectorAll("tr[data-sel]"), function (tr) { tr.classList.toggle("sel", tr.getAttribute("data-sel") === p.t); });
-      var s = estado.series[p.t];
-      c.innerHTML = '<div class="cart-titulo"><h2>' + esc(p.t) + ' <span class="mudo">' + esc(nomeDe(p.t)) + "</span></h2>" +
+      var s = estado.series[p.t], tit = ehTitulo(p.t);
+      c.innerHTML = '<div class="cart-titulo"><h2>' + esc(rotulo(p.t)) + ' <span class="mudo">' + esc(nomeDe(p.t)) + "</span></h2>" +
         '<div class="seg" role="group" aria-label="' + esc(L("Período", "Period")) + '"><button type="button" data-desde="compra" aria-pressed="' + (ui.desde === "compra") + '">' + esc(L("Desde a compra", "Since purchase")) + "</button>" +
         '<button type="button" data-desde="tudo" aria-pressed="' + (ui.desde === "tudo") + '">' + esc(L("Tudo", "All")) + "</button></div></div>" +
-        '<p class="mudo sim-sub">' + esc(L("Cotação diária ajustada por desdobramentos e grupamentos (na base de ações de hoje). ▲ compra e ▼ venda, com a quantidade; a linha tracejada é o preço médio.",
-          "Daily price adjusted for splits and reverse splits (in today's share basis). ▲ buy and ▼ sell, with the number of shares; the dashed line is your average cost.")) + "</p>" +
+        '<p class="mudo sim-sub">' + esc(tit ?
+          L("Preço de venda de cada dia: o que o Tesouro paga para recomprar o título. Nos títulos com juros ou parcelas, o preço cai no dia do pagamento. ▲ compra e ▼ venda, com a quantidade; a linha tracejada é o preço médio.",
+            "Each day's sell price: what the Tesouro pays to buy the bond back. On bonds with coupons or installments, the price drops on the payment day. ▲ buy and ▼ sell, with the quantity; the dashed line is your average cost.") :
+          L("Cotação diária ajustada por desdobramentos e grupamentos (na base de ações de hoje). ▲ compra e ▼ venda, com a quantidade; a linha tracejada é o preço médio.",
+            "Daily price adjusted for splits and reverse splits (in today's share basis). ▲ buy and ▼ sell, with the number of shares; the dashed line is your average cost.")) + "</p>" +
         '<div class="grafico-lwc cart-grafico" id="cart-graf-acao"></div>' +
-        '<div class="cart-detalhe">' + detalheAcao(p) + "</div>";
-      if (!s) { el("cart-graf-acao").innerHTML = '<p class="mudo">' + esc(L("Sem histórico de cotações desta ação no site.", "No price history for this stock on the site.")) + "</p>"; return; }
+        '<div class="cart-detalhe">' + (s && s.titulo ? detalheTitulo(p) : detalheAcao(p)) + "</div>";
+      if (!s) { el("cart-graf-acao").innerHTML = '<p class="mudo">' + esc(tit ? L("Não deu para carregar os preços deste título.", "Couldn't load this bond's prices.") : L("Sem histórico de cotações desta ação no site.", "No price history for this stock on the site.")) + "</p>"; return; }
       carregarLwc().then(function (LC) {
         if (!el("cart-graf-acao")) return;
         graficoAcao(LC, el("cart-graf-acao"), p, s);
@@ -906,6 +1281,34 @@
       linhas.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
       return "<h3>" + esc(L("Eventos, vendas e proventos", "Corporate events, sales and payouts")) + "</h3><ul class=\"cart-eventos\">" +
         linhas.map(function (l) { return '<li><span class="num mudo">' + esc(X.data(l.d)) + "</span>" + l.html + "</li>"; }).join("") + "</ul>";
+    }
+    // título: quanto sobraria vendendo hoje e o que ele pagou (juros, parcelas, vendas e o vencimento), já líquido
+    function detalheTitulo(p) {
+      var html = "", linhas = [], vezes = function (n, v) { return qtd(n) + " " + unidades(p.t, n) + " × " + reais(v); };
+      if (p.hoje) {
+        html += "<h3>" + esc(L("Se vender hoje", "If you sell today")) + '</h3><p class="cart-hoje">' + esc(
+          L("Pelo preço de venda de ", "At the sell price of ") + X.data(p.dataPreco) + ": " + din(p.hoje.bruto) + L(" brutos, menos ", " gross, minus ") +
+          (p.hoje.custodia > 0.005 ? din(p.hoje.custodia) + L(" de custódia e ", " custody and ") : "") + din(p.hoje.ir) + L(" de IR e IOF = ", " tax and IOF = ")) +
+          "<b>" + esc(din(p.hoje.liquido)) + "</b>" + esc(L(" líquidos.", " net.")) + "</p>";
+      }
+      p.proventos.forEach(function (x) {
+        linhas.push({ d: x.pag, html: "<span>" + esc(L("Juros · ", "Coupon · ") + vezes(x.quantidade, x.porAcao)) + "</span>" +
+          '<span class="num">' + din(x.liquido) + ' <small class="mudo">' + esc(L("líquido", "net")) + "</small></span>" +
+          '<span class="mudo">' + esc(L("IR ", "tax ") + din(x.ir) + (x.custodia > 0.005 ? L(" · custódia ", " · custody ") + din(x.custodia) : "")) + "</span>" });
+      });
+      p.vendas.forEach(function (v) {
+        var nome = v.tipo === "venda" ? L("Venda de ", "Sale of ") + qtd(v.quantidade) :
+          (v.tipo === "amortizacao" ? L("Parcela · ", "Installment · ") : L("Vencimento · ", "Maturity · ")) + vezes(v.quantidade, v.porTitulo);
+        linhas.push({ d: v.data, html: "<span>" + esc(nome) + "</span>" +
+          '<span class="num">' + din(v.receita) + ' <small class="mudo">' + esc(L("líquido", "net")) + "</small></span>" +
+          '<span class="mudo">' + esc(L("ganho ", "gain ") + sinal(v.resultado, din) + (v.ir > 0.005 ? L(" · IR ", " · tax ") + din(v.ir) : "")) + "</span>" });
+      });
+      if (linhas.length) {
+        linhas.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+        html += "<h3>" + esc(L("Juros, parcelas, vendas e vencimento", "Coupons, installments, sales and maturity")) + "</h3><ul class=\"cart-eventos cart-eventos-tt\">" +
+          linhas.map(function (l) { return '<li><span class="num mudo">' + esc(X.data(l.d)) + "</span>" + l.html + "</li>"; }).join("") + "</ul>";
+      }
+      return html;
     }
 
     function opcoesGrafico(fmt) {
@@ -964,7 +1367,7 @@
       chart.subscribeCrosshairMove(function (q) {
         if (!q.point || q.time === undefined) { dicaEl.hidden = true; return; }
         var dia = isoDe(q.time), v = q.seriesData.get(serie);
-        var html = "<b>" + esc(X.data(dia)) + "</b>" + (v ? "<div><span>" + esc(p.t) + '</span><span class="num">' + din(v.value) + "</span></div>" : "");
+        var html = "<b>" + esc(X.data(dia)) + "</b>" + (v ? "<div><span>" + esc(rotulo(p.t)) + '</span><span class="num">' + din(v.value) + "</span></div>" : "");
         (porDia[dia] || []).forEach(function (m) {
           m.itens.forEach(function (x) {
             html += '<div><span><i style="--c:var(' + (x.tipo === "compra" ? "--pos" : "--neg") + ')"></i>' + esc(nomeTipo(x.tipo) + " " + qtd(x.quantidade)) + '</span><span class="num">' + esc(reais(x.preco)) + "</span></div>";
@@ -983,11 +1386,13 @@
       c.innerHTML = '<div class="cart-titulo"><h2>' + esc(L("Evolução", "Over time")) + "</h2>" +
         '<div class="seg" role="group" aria-label="' + esc(L("Mostrar", "Show")) + '"><button type="button" data-evolucao="patrimonio" aria-pressed="' + (ui.evolucao === "patrimonio") + '">' + esc(L("Patrimônio", "Value")) + "</button>" +
         '<button type="button" data-evolucao="rentabilidade" aria-pressed="' + (ui.evolucao === "rentabilidade") + '">' + esc(L("Rentabilidade", "Return")) + "</button></div></div>" +
-        '<p class="mudo sim-sub">' + esc(ui.evolucao === "patrimonio" ?
+        '<p class="mudo sim-sub">' + esc(ui.evolucao === "patrimonio" ? (estado.carteira.total.titulos ?
+          L("Valor do que estava em carteira em cada dia (ações pelo fechamento, títulos pelo preço de venda do Tesouro) e quanto custou (preço médio × quantidade). A distância entre as linhas é a valorização.",
+            "Value of what you held each day (stocks at the close, bonds at the Tesouro sell price) and what it cost (average cost × quantity). The gap between the lines is the price gain.") :
           L("Valor das ações em carteira no fechamento de cada pregão e quanto elas custaram (preço médio × quantidade). A distância entre as linhas é a valorização.",
-            "Value of the shares you held at each day's close and what they cost (average cost × shares). The gap between the lines is the price gain.") :
-          L("Rentabilidade por cotas, como a de um fundo: valorização e proventos, sem o efeito do dinheiro que entrou ou saiu. Comparada com o CDI desde a primeira compra.",
-            "Time-weighted return, like a fund's: price changes and payouts, without the effect of money moving in or out. Compared with the CDI since your first purchase.")) + "</p>" +
+            "Value of the shares you held at each day's close and what they cost (average cost × shares). The gap between the lines is the price gain.")) :
+          L("Rentabilidade por cotas, como a de um fundo: valorização e proventos" + (estado.carteira.total.titulos ? " (com os juros dos títulos, líquidos)" : "") + ", sem o efeito do dinheiro que entrou ou saiu. Comparada com o CDI desde a primeira compra.",
+            "Time-weighted return, like a fund's: price changes and payouts" + (estado.carteira.total.titulos ? " (with bond coupons, net)" : "") + ", without the effect of money moving in or out. Compared with the CDI since your first purchase.")) + "</p>" +
         '<div class="grafico-lwc cart-grafico" id="cart-graf-evolucao"></div><div class="legenda" id="cart-leg-evolucao"></div>';
       carregarLwc().then(function (LC) {
         var q = el("cart-graf-evolucao");
@@ -1048,16 +1453,18 @@
       if (!c) return;
       var avisos = {};
       estado.carteira.avisos.forEach(function (a) { if (a.id) avisos[a.id] = a; });
+      var TITULO_AVISO = { venda_maior: L("Venda maior que a posição", "Sale larger than the position"),
+        depois_do_vencimento: L("No vencimento do título ou depois: fica de fora da conta", "On or after the bond's maturity: left out of the calculation") };
       var lista = ordenar(estado.lista).reverse();
       c.hidden = false;
       c.innerHTML = '<div class="cart-titulo"><h2>' + esc(L("Lançamentos", "Entries")) + ' <span class="mudo">' + lista.length + "</span></h2>" +
         '<span class="cart-origem mudo">' + esc(estado.origem === "conta" ? L("na sua conta", "in your account") : L("neste navegador", "in this browser")) + "</span></div>" +
-        (lista.length ? '<div class="tabela-wrap cart-tabela"><table><thead><tr><th>' + esc(L("Data", "Date")) + "</th><th class=\"esq\">" + esc(L("Tipo", "Type")) + "</th><th class=\"esq\">" + esc(L("Ação", "Stock")) + "</th><th>" +
-          esc(L("Quantidade", "Shares")) + "</th><th>" + esc(L("Preço", "Price")) + "</th><th>" + esc(L("Custos", "Fees")) + "</th><th>" + esc(L("Total", "Total")) + "</th><th></th></tr></thead><tbody>" +
+        (lista.length ? '<div class="tabela-wrap cart-tabela"><table><thead><tr><th>' + esc(L("Data", "Date")) + "</th><th class=\"esq\">" + esc(L("Tipo", "Type")) + "</th><th class=\"esq\">" + esc(L("Ativo", "Asset")) + "</th><th>" +
+          esc(L("Quantidade", "Quantity")) + "</th><th>" + esc(L("Preço", "Price")) + "</th><th>" + esc(L("Custos", "Fees")) + "</th><th>" + esc(L("Total", "Total")) + "</th><th></th></tr></thead><tbody>" +
           lista.map(function (x) {
             var tot = x.quantidade * x.preco + (x.tipo === "compra" ? 1 : -1) * (x.custos || 0), av = avisos[x.id];
-            return '<tr class="cart-lanc' + (av ? " alerta" : "") + '"' + (av ? ' title="' + esc(L("Venda maior que a posição", "Sale larger than the position")) + '"' : "") + ">" +
-              '<td class="num">' + esc(X.data(x.data)) + '</td><td class="esq"><span class="cart-tipo ' + x.tipo + '">' + esc(nomeTipo(x.tipo)) + '</span></td><td class="esq"><b class="cart-tk">' + esc(x.ticker) + "</b></td>" +
+            return '<tr class="cart-lanc' + (av ? " alerta" : "") + '"' + (av ? ' title="' + esc(TITULO_AVISO[av.tipo] || "") + '"' : "") + ">" +
+              '<td class="num">' + esc(X.data(x.data)) + '</td><td class="esq"><span class="cart-tipo ' + x.tipo + '">' + esc(nomeTipo(x.tipo)) + '</span></td><td class="esq"><b class="cart-tk' + (ehTitulo(x.ticker) ? " tt" : "") + '">' + esc(rotulo(x.ticker)) + "</b></td>" +
               '<td class="num">' + qtd(x.quantidade) + '</td><td class="num">' + reais(x.preco) + '</td><td class="num">' + (x.custos ? reais(x.custos) : "–") + '</td><td class="num">' + reais(tot) + "</td>" +
               '<td class="cart-botoes">' + (ui.confirmar === "apagar:" + x.id ?
                 '<button type="button" class="link perigo" data-apagar-sim="' + esc(x.id) + '">' + esc(L("Confirmar", "Confirm")) + '</button> <button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
@@ -1070,7 +1477,8 @@
           '<button type="button" class="link perigo" data-acao="apagar-tudo-sim">' + esc(L("Confirmar: apagar todos os " + lista.length + " lançamentos", "Confirm: delete all " + lista.length + " entries")) + '</button> <button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
           '<button type="button" class="link perigo" data-acao="apagar-tudo">' + esc(L("Apagar todos", "Delete all")) + "</button>") : "") +
         "</div>" +
-        '<p class="mudo cart-nota">' + esc(L("CSV: data;tipo;ticker;quantidade;preco;custos (compra ou venda; data aaaa-mm-dd ou dd/mm/aaaa).", "CSV: date,type,ticker,quantity,price,costs (buy or sell; date yyyy-mm-dd).")) + "</p>";
+        '<p class="mudo cart-nota">' + esc(L("CSV: data;tipo;ticker;quantidade;preco;custos (compra ou venda; data aaaa-mm-dd ou dd/mm/aaaa; título do Tesouro pelo nome, como Tesouro IPCA+ 2035, ou pelo código da exportação).",
+          "CSV: date,type,ticker,quantity,price,costs (buy or sell; date yyyy-mm-dd; Tesouro bonds by name, like Tesouro IPCA+ 2035, or by the code in the export).")) + "</p>";
       var inp = el("cart-importar");
       if (inp) inp.addEventListener("change", function () { if (inp.files && inp.files[0]) importar(inp.files[0]); });
     }
@@ -1085,17 +1493,22 @@
     }
     function importar(arquivo) {
       var leitor = new FileReader();
-      leitor.onload = function () {
-        var r = lerCsv(leitor.result), bons = [], ruins = [];
-        r.itens.forEach(function (it) { var p = problema(it.x, CONHECIDOS, hoje); if (p) ruins.push(it.linha + " (" + ERROS[p].replace(/\.$/, "") + ")"); else bons.push(it.x); });
-        if (!bons.length) { mostrarMsg(L("Nenhum lançamento válido no arquivo.", "No valid entries in the file.") + (ruins.length ? " " + L("Linhas com problema: ", "Lines with problems: ") + ruins.slice(0, 5).join("; ") : ""), "erro"); return; }
-        estado.api.criar(bons).then(function () {
-          ui.msg = { texto: L(bons.length + " lançamento(s) importado(s).", bons.length + " entr" + (bons.length === 1 ? "y" : "ies") + " imported.") +
-            (ruins.length ? " " + L(ruins.length + " linha(s) ignorada(s): ", ruins.length + " line(s) skipped: ") + ruins.slice(0, 5).join("; ") : ""), tipo: ruins.length ? "erro" : "ok" };
-          esquecer(); render(app);
-        }, function (e) { mostrarMsg(mensagemErro(e), "erro"); });
-      };
+      leitor.onload = function () { listaTitulos.then(function () { importarTexto(leitor.result); }); };
       leitor.readAsText(arquivo);
+    }
+    function importarTexto(texto) {
+      var r = lerCsv(texto), bons = [], ruins = [];
+      r.itens.forEach(function (it) {
+        it.x.ticker = resolver(it.x.ticker);   // título do Tesouro pelo nome ou pelo código
+        var p = problema(it.x, CONHECIDOS, hoje);
+        if (p) ruins.push(it.linha + " (" + ERROS[p].replace(/\.$/, "") + ")"); else bons.push(it.x);
+      });
+      if (!bons.length) { mostrarMsg(L("Nenhum lançamento válido no arquivo.", "No valid entries in the file.") + (ruins.length ? " " + L("Linhas com problema: ", "Lines with problems: ") + ruins.slice(0, 5).join("; ") : ""), "erro"); return; }
+      estado.api.criar(bons).then(function () {
+        ui.msg = { texto: L(bons.length + " lançamento(s) importado(s).", bons.length + " entr" + (bons.length === 1 ? "y" : "ies") + " imported.") +
+          (ruins.length ? " " + L(ruins.length + " linha(s) ignorada(s): ", ruins.length + " line(s) skipped: ") + ruins.slice(0, 5).join("; ") : ""), tipo: ruins.length ? "erro" : "ok" };
+        esquecer(); render(app);
+      }, function (e) { mostrarMsg(mensagemErro(e), "erro"); });
     }
 
     // ------------------------------------------------------------ eventos da página
@@ -1240,19 +1653,25 @@
     }).then(function (lista) {
       if (lista == null || minha !== rodada) return null;
       estado.lista = lista;
-      var tks = {};
+      var tks = {}, nada = function () { return null; };
       lista.forEach(function (x) { tks[x.ticker] = 1; });
-      var nomes = Object.keys(tks).filter(function (t) { return CONHECIDOS[t]; });
-      return Promise.all([carregarHist("_indices").catch(function () { return null; })].concat(nomes.map(function (n) { return carregarHist(n).catch(function () { return null; }); })));
+      var acoes = Object.keys(tks).filter(function (t) { return !ehTitulo(t) && CONHECIDOS[t]; }), titulos = Object.keys(tks).filter(ehTitulo);
+      return Promise.all([carregarHist("_indices").catch(nada), listaTitulos]
+        .concat(acoes.map(function (n) { return carregarHist(n).catch(nada); }))
+        .concat(titulos.map(function (n) { return carregarTitulo(n).catch(nada); })));
     }).then(function (r) {
       if (r == null || minha !== rodada) return;
       estado.I = window.INDICES || null;
       estado.fx = usd ? (cambio(estado.I) || UM) : UM;
-      estado.lista.forEach(function (x) { if (window.HIST && window.HIST[x.ticker]) estado.series[x.ticker] = decodificar(window.HIST[x.ticker]); });
-      var op = { fx: estado.fx };
-      estado.carteira = calcular(estado.lista, estado.series, op);
+      estado.lista.forEach(function (x) {
+        if (ehTitulo(x.ticker)) { if (window.TITULOS && window.TITULOS[x.ticker]) estado.series[x.ticker] = decodificarTitulo(window.TITULOS[x.ticker]); }
+        else if (window.HIST && window.HIST[x.ticker]) estado.series[x.ticker] = decodificar(window.HIST[x.ticker]);
+      });
       var por = {};
       estado.lista.forEach(function (x) { (por[x.ticker] = por[x.ticker] || []).push(x); });
+      // o valor dos títulos Selic de cada dia (isenção de custódia até R$ 10 mil), uma vez para as duas contas
+      var op = { fx: estado.fx, selic: totalSelic(estado.series, por) };
+      estado.carteira = calcular(estado.lista, estado.series, op);
       estado.diaria = diaria(Object.keys(por).map(function (tk) { return { s: estado.series[tk] || null, lancs: por[tk] }; }), op);
       var ult = "";
       Object.keys(estado.series).forEach(function (tk) { var ds = estado.series[tk].datas; if (ds[ds.length - 1] > ult) ult = ds[ds.length - 1]; });
@@ -1280,6 +1699,7 @@
     render: render, transacoes: transacoes, marcadores: marcadores, ordenar: ordenar,
     // para os testes (tests/carteira_contas.js)
     decodificar: decodificar, posicao: posicao, quantidadeEm: quantidadeEm, calcular: calcular, diaria: diaria, anual: anual,
+    ehTitulo: ehTitulo, decodificarTitulo: decodificarTitulo, posicaoTitulo: posicaoTitulo, totalSelic: totalSelic,
     problema: problema, csv: csv, lerCsv: lerCsv, lerNumero: lerNumero, dataValida: dataValida, cambio: cambio, cdiEm: cdiEm,
     local: local, remoto: remoto, conta: CONTA, supabaseJs: SUPABASE_JS, chaveSessao: CHAVE_SESSAO,
   };
