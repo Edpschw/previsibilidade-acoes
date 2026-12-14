@@ -411,10 +411,14 @@ def indices(hoje):
         destino = P.FONTES / "ptax" / f"ptax_{ano}.json"   # baixada por processar.py
         try:
             P.baixar(P.URL_PTAX.format(ano=ano), destino, ano == hoje.year)
+        except Exception as e:  # noqa: BLE001
+            print(f"  PTAX {ano} indisponível: {e}" + ("; usa o arquivo guardado" if destino.exists() else ""))
+        try:
             ptax += [(datetime.strptime(x["data"], "%d/%m/%Y").date(), float(x["valor"]))
                      for x in json.loads(destino.read_text())]
         except Exception as e:  # noqa: BLE001
-            print(f"  PTAX {ano} indisponível: {e}")
+            if destino.exists():
+                print(f"  PTAX {ano} ilegível: {e}")
     out = {"gerado_em": datetime.now().strftime("%Y-%m-%d %H:%M")}
     if cdi:
         acc, datas, valores = 1.0, [], []
