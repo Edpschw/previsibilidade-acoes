@@ -479,6 +479,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .pilulas button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
 .pilulas button:hover { color: var(--text); }
 .pilulas button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.pilulas.tes-atalhos { border-radius: 16px; }   /* aba Tesouro: quebra em duas linhas no celular */
 .pilulas .conta { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 2px; border-radius: 999px; font-size: 11px; background: color-mix(in srgb, currentColor 14%, transparent); }
 
 .agenda-item { grid-template-columns: 54px minmax(150px, 1.4fr) auto repeat(3, minmax(88px, 1fr)); }

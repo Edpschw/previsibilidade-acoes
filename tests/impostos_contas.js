@@ -29,4 +29,19 @@ assert.strictEqual(I.textoJcp(), "15% até 2025, 17,5% de 2026 a 30/06/2028 e 20
 assert.strictEqual(I.textoJcp(true), "15% through 2025, 17.5% from 2026 to 2028-06-30 and 20% since 2028-07-01");
 I.JCP.length = 0; antes.forEach((r) => I.JCP.push(r));
 
+// renda fixa: IR regressivo pelos dias corridos (Lei 11.033/2004)
+assert.deepStrictEqual([1, 180, 181, 360, 361, 720, 721, 10000].map(I.irRendaFixa), [0.225, 0.225, 0.2, 0.2, 0.175, 0.175, 0.15, 0.15]);
+// IOF regressivo nos primeiros 29 dias (Decreto 6.306/2007): 96% no 1º, 3% no 29º, zero do 30º em diante
+assert.strictEqual(I.IOF.length, 29);
+for (let i = 1; i < I.IOF.length; i++) assert(I.IOF[i] < I.IOF[i - 1]);
+assert.deepStrictEqual([1, 2, 10, 21, 29, 30, 400].map(I.iof), [0.96, 0.93, 0.66, 0.3, 0.03, 0, 0]);
+// custódia da B3: 0,20% ao ano; Selic isento até R$ 10 mil (acima, só sobre o que passa); Educa+ e Renda+ isentos
+assert.strictEqual(I.custodia("prefixado", 5000), 0.002);
+assert.strictEqual(I.custodia("ipca", 1e6), 0.002);
+assert.strictEqual(I.custodia("selic", 10000), 0);
+assert.strictEqual(I.custodia("selic", 40000), 0.0015);
+assert.strictEqual(I.custodia("reserva", 20000), 0.001);
+assert.strictEqual(I.custodia("educa", 1e6), 0);
+assert.strictEqual(I.custodia("renda", 1e6), 0);
+
 console.log("regras de imposto: ok");

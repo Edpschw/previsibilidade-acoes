@@ -4,7 +4,7 @@
 window.I18N = {
   pt: {
     titulo: "Real Terms · Ações brasileiras em termos reais",
-    nav_inicio: "Início", nav_acoes: "Ações", nav_teia: "Comparar", nav_agenda: "Agenda", nav_ranking: "Ranking", nav_simular: "Simular", nav_carteira: "Carteira", nav_qualidade: "Qualidade", nav_graficos: "Gráficos", nav_revisar: "Revisar", nav_principal: "Navegação principal",
+    nav_inicio: "Início", nav_acoes: "Ações", nav_teia: "Comparar", nav_agenda: "Agenda", nav_ranking: "Ranking", nav_simular: "Simular", nav_tesouro: "Tesouro", nav_carteira: "Carteira", nav_qualidade: "Qualidade", nav_graficos: "Gráficos", nav_revisar: "Revisar", nav_principal: "Navegação principal",
     buscar: "Buscar ticker ou empresa",
     nada_encontrado: "Nada encontrado",
     moeda: "Moeda", idioma: "Idioma", tema: "Alternar tema claro/escuro",
@@ -103,7 +103,7 @@ window.I18N = {
     d_controladora: "Atribuído à controladora", d_ativo: "Ativo total", d_pl: "Patrimônio líquido", d_div_bruta: "Dívida bruta",
     d_caixa: "Caixa e aplicações", d_dl: "Dívida líquida", d_fco: "Caixa operacional", d_capex: "Capex", d_dvd: "Dividendos e JCP pagos",
     metodo_titulo: "Metodologia e limitações",
-    rodape_fontes: "<strong>Fontes:</strong> demonstrações financeiras padronizadas (DFP), informações trimestrais (ITR) e formulário cadastral (FCA) da CVM, dados abertos; cotações e fichas de emissores da B3; dólar pela PTAX de venda do Banco Central (média do ano para resultados, último dia útil para balanço).",
+    rodape_fontes: "<strong>Fontes:</strong> demonstrações financeiras padronizadas (DFP), informações trimestrais (ITR) e formulário cadastral (FCA) da CVM, dados abertos; cotações e fichas de emissores da B3; dólar pela PTAX de venda do Banco Central (média do ano para resultados, último dia útil para balanço); taxas do Tesouro Direto do Tesouro Nacional (Tesouro Transparente).",
     rodape_aviso: "Ferramenta de dados, não recomendação de investimento. Os números vêm como as empresas os entregaram à CVM e podem conter reapresentações ou erros de preenchimento.",
     rodape_qualidade: "<a href='#/qualidade'>Qualidade dos dados</a>: o que conferimos todo dia, o que bate e o que não bate.",
     assinar_rotulo: "<b>Real Terms Daily</b>: o resumo de cada pregão no seu e-mail, em inglês",
@@ -114,7 +114,7 @@ window.I18N = {
   },
   en: {
     titulo: "Real Terms · Brazilian stocks, in real terms",
-    nav_inicio: "Home", nav_acoes: "Stocks", nav_teia: "Compare", nav_agenda: "Dividends", nav_ranking: "Ranking", nav_simular: "Simulate", nav_carteira: "Portfolio", nav_qualidade: "Quality", nav_graficos: "Charts", nav_revisar: "Review", nav_principal: "Main navigation",
+    nav_inicio: "Home", nav_acoes: "Stocks", nav_teia: "Compare", nav_agenda: "Dividends", nav_ranking: "Ranking", nav_simular: "Simulate", nav_tesouro: "Treasuries", nav_carteira: "Portfolio", nav_qualidade: "Quality", nav_graficos: "Charts", nav_revisar: "Review", nav_principal: "Main navigation",
     buscar: "Search ticker or company",
     nada_encontrado: "No results",
     moeda: "Currency", idioma: "Language", tema: "Toggle light/dark theme",
@@ -205,7 +205,7 @@ window.I18N = {
     d_controladora: "Attributable to shareholders", d_ativo: "Total assets", d_pl: "Shareholders' equity", d_div_bruta: "Gross debt",
     d_caixa: "Cash and investments", d_dl: "Net debt", d_fco: "Operating cash flow", d_capex: "Capex", d_dvd: "Dividends and interest on equity paid",
     metodo_titulo: "Methodology and limitations",
-    rodape_fontes: "<strong>Sources:</strong> standardized annual (DFP) and quarterly (ITR) financial statements and registration forms (FCA) from the CVM open-data portal; prices and issuer records from B3; USD at the Central Bank's PTAX selling rate (yearly average for income and cash flow, last business day for the balance sheet).",
+    rodape_fontes: "<strong>Sources:</strong> standardized annual (DFP) and quarterly (ITR) financial statements and registration forms (FCA) from the CVM open-data portal; prices and issuer records from B3; USD at the Central Bank's PTAX selling rate (yearly average for income and cash flow, last business day for the balance sheet); Tesouro Direto rates from Brazil's National Treasury (Tesouro Transparente).",
     rodape_aviso: "A data tool, not investment advice. Figures are as companies filed them with the CVM and may include restatements or filing errors.",
     rodape_qualidade: "<a href='#/qualidade'>Data quality</a>: what we check every day, what matches and what does not.",
     assinar_rotulo: "<b>Real Terms Daily</b>: every trading session in your inbox",

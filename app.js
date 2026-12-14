@@ -1124,7 +1124,7 @@
 
   // ---------------------------------------------------------------- roteamento e controles
 
-  /** "#/" início · "#/acoes" lista de ações · "#/ranking/PETR4" ranking por fundamentos · "#/comparar/PETR4,VALE3" comparar (#/teia e #/mapa antigos caem nela) · "#/graficos/PETR4,VALE3/cotacao,pl" gráficos · "#/simular/PETR4,VALE3/2020-01-02/10000" simulador · "#/carteira/PETR4" carteira do usuário · "#/qualidade/PETR4" qualidade · "#/revisar/PETR4" revisão dos dados · "#/PETR4" empresa */
+  /** "#/" início · "#/acoes" lista de ações · "#/ranking/PETR4" ranking por fundamentos · "#/comparar/PETR4,VALE3" comparar (#/teia e #/mapa antigos caem nela) · "#/graficos/PETR4,VALE3/cotacao,pl" gráficos · "#/simular/PETR4,VALE3/2020-01-02/10000" simulador · "#/tesouro" Tesouro Direto como régua · "#/carteira/PETR4" carteira do usuário · "#/qualidade/PETR4" qualidade · "#/revisar/PETR4" revisão dos dados · "#/PETR4" empresa */
   function rota() {
     var m = location.hash.match(/^#\/([A-Za-z0-9]+)/);
     var alvo = m ? m[1] : "";
@@ -1132,7 +1132,7 @@
     espiao = null;
     if (window.RealTermsTeia) window.RealTermsTeia.parar();
     var pagina = alvo === "" ? "inicio" : alvo === "acoes" ? "acoes" : alvo === "comparar" || alvo === "teia" || alvo === "mapa" ? "teia" :
-      alvo === "agenda" ? "agenda" : alvo === "ranking" ? "ranking" : alvo === "simular" ? "simular" :
+      alvo === "agenda" ? "agenda" : alvo === "ranking" ? "ranking" : alvo === "simular" ? "simular" : alvo === "tesouro" ? "tesouro" :
       alvo === "qualidade" ? "qualidade" : alvo === "graficos" ? "graficos" : alvo === "revisar" ? "revisar" : alvo === "carteira" ? "carteira" :
       alvo === "curso" ? "inicio" : "empresa";  // #/curso/7 abre a aula 7 do curso da página inicial
     $$("[data-nav]").forEach(function (a) { a.setAttribute("aria-current", a.getAttribute("data-nav") === pagina ? "page" : "false"); });
@@ -1146,6 +1146,7 @@
     else if (pagina === "agenda") { if (window.RealTermsAgenda) window.RealTermsAgenda.render($("#app")); }
     else if (pagina === "ranking") { if (window.RealTermsRanking) window.RealTermsRanking.render($("#app")); }
     else if (pagina === "simular") { if (window.RealTermsSimular) window.RealTermsSimular.render($("#app")); }
+    else if (pagina === "tesouro") { if (window.RealTermsTesouro) window.RealTermsTesouro.render($("#app")); }
     else if (pagina === "qualidade") { if (window.RealTermsQualidade) window.RealTermsQualidade.render($("#app")); }
     else if (pagina === "graficos") { if (window.RealTermsGraficos) window.RealTermsGraficos.render($("#app")); }
     else if (pagina === "revisar") { if (window.RealTermsRevisar) window.RealTermsRevisar.render($("#app")); }
