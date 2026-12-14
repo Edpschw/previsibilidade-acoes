@@ -336,8 +336,12 @@ def _campo(item, *nomes):
 
 def proventos_da_pagina(itens, classe_b3, hoje):
     """Itens da página de eventos corporativos → [(data-com, R$ por ação, tipo, pagamento)] da classe
-    (ON, PN, PNA, UNT…). A página não traz a data de pagamento: fica a data-com mais 30 dias."""
-    out, vistos = [], set()
+    (ON, PN, PNA, UNT…). A página não traz a data de pagamento: fica a data-com mais 30 dias.
+    Linhas iguais são parcelas do mesmo provento e contam todas: a página não tem nenhum campo que as separe.
+    Conferido com os dados de dez/2026: nos 16 grupos de linhas iguais que também estão na ficha (que traz a data
+    de pagamento), o número de linhas é o número de parcelas; e as 4 linhas iguais da Eletrobras em 29/01/2010
+    somam R$ 11,37 por ação, a queda da ação no pregão seguinte (de R$ 40,04 para R$ 28,69)."""
+    out = []
     for x in itens:
         tipo = TIPOS_DINHEIRO.get((_campo(x, "corporateAction", "label", "typeEvent") or "").strip().upper())
         com = P.data_br(_campo(x, "lastDatePriorEx", "lastDatePrior", "dateLastPrior"))
@@ -354,12 +358,22 @@ def proventos_da_pagina(itens, classe_b3, hoje):
         pag = P.data_br(_campo(x, "paymentDate", "datePayment"))
         if not pag:
             pag = com + timedelta(days=PAGAMENTO_ESTIMADO)
-        chave = (com, valor, tipo, pag)
-        if chave in vistos:
-            continue
-        vistos.add(chave)
         out.append((com.isoformat(), valor, tipo, pag.isoformat() if pag <= hoje or pag.year < 9999 else None))
     return sorted(out)
+
+
+def somar_composicao(itens, composicao, por_classe, hoje):
+    """Unit sem linha própria na página: proventos das ações que a compõem, composicao = {espécie: quantidade}.
+    Parcelas iguais (mesma data-com, tipo e pagamento estimado) se somam na ordem: a primeira de cada ação com a
+    primeira das outras, e assim por diante, para a unit ficar com o mesmo número de parcelas."""
+    somados = {}
+    for esp, n in composicao.items():
+        ordem = {}
+        for com, valor, tipo, pag in proventos_da_pagina(itens, por_classe.get(esp, ""), hoje):
+            k = (com, tipo, pag)
+            ordem[k] = ordem.get(k, -1) + 1
+            somados[k + (ordem[k],)] = somados.get(k + (ordem[k],), 0) + valor * n
+    return sorted((com, round(v, 8), tipo, pag) for (com, tipo, pag, _), v in somados.items())
 
 
 def juntar_proventos(da_ficha, da_pagina):
@@ -549,11 +563,7 @@ def main():
             if unit and not hist and comp:
                 # unit sem linha própria na página: soma as ações que a compõem
                 por_classe = {"ACNOR": "ON", "ACNPR": "PN", "ACNPA": "PNA", "ACNPB": "PNB"}
-                somados = {}
-                for esp, n in comp.items():
-                    for com, valor, tipo, pag in proventos_da_pagina(paginas.get(t[:4]) or [], por_classe.get(esp, ""), hoje):
-                        somados[(com, tipo, pag)] = somados.get((com, tipo, pag), 0) + valor * n
-                hist = sorted((com, round(v, 8), tipo, pag) for (com, tipo, pag), v in somados.items())
+                hist = somar_composicao(paginas.get(t[:4]) or [], comp, por_classe, hoje)
             provs = juntar_proventos(provs, hist)
             escrever(t, serie, eventos, provs, origem, hoje)
             feitos.add(t)
