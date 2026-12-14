@@ -1,5 +1,6 @@
 // Contas do simulador (simular.js) com histórico sintético, sem navegador: node tests/simular_contas.js
 global.window = { DADOS: {} }; global.document = undefined;
+require(require("path").join(__dirname, "..", "impostos.js"));   // as alíquotas por data (o index.html carrega antes)
 require(require("path").join(__dirname, "..", "simular.js"));
 const S = window.RealTermsSimular, assert = require("assert");
 const quase = (a, b, tol = 1e-6) => assert(Math.abs(a - b) < tol, `${a} != ${b}`);
@@ -45,6 +46,17 @@ const c = S.simularCarteira([s, S.decodificar(h2)], "2024-01-02", 2000, { irJcp:
 quase(c.investido, 2000);
 quase(c.valor, (20 * 60 + 8.5) + (20 * 60 + 10));
 assert(c.linha.length >= 1);
+
+// IR do JCP pela data-com: 15% até 2025, 17,5% desde 2026 (LC 224/2025). Preço fixo em R$ 100; compra de
+// R$ 1.000 (10 ações); JCP de R$ 1 com data-com em 29/12/2025 (pago em 05/01/2026) e outro em 02/01/2026 (sem pagamento)
+const hv = { t: "VIRA3", d0: "2025-12-26", dd: [3, 1, 3, 3, 1], esc: 100, p0: 10000, dp: [0, 0, 0, 0, 0], ev: [],
+  pv: [["2025-12-29", 1.0, "jcp", "2026-01-05"], ["2026-01-02", 1.0, "jcp", null]] };
+r = S.simularTicker(S.decodificar(hv), "2025-12-26", 1000, { irJcp: true });
+quase(r.recebido.jcp, 10 * 0.85 + 10 * 0.825);   // 8,50 + 8,25
+quase(r.recebido.ir, 1.5 + 1.75);
+quase(r.aReceber, 8.25);                           // o de 2026 ainda não foi pago
+quase(r.acoesR, 10 + 8.5 / 100);                   // só o de 2025 foi pago e reinvestido
+quase(S.simularTicker(S.decodificar(hv), "2025-12-26", 1000, { irJcp: false }).recebido.jcp, 20);
 
 // ao ano
 quase(S.anual(0.21, "2020-01-01", "2022-01-01"), 0.1, 1e-3);

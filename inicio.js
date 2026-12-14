@@ -319,8 +319,8 @@
     {
       nivel: 1, palavra: ["DIVIDENDOS", "DIVIDENDS"],
       pergunta: ["Como o acionista recebe?", "How do shareholders get paid?"],
-      lead: ["Parte do lucro volta ao acionista em dinheiro: dividendos e juros sobre capital próprio (<b>JCP</b>, com 15% de imposto retido). Recebe quem tem a ação no fim da <b>Data-com</b>; o dinheiro cai na data de pagamento.",
-        "Part of the profit goes back to shareholders in cash: dividends and interest on equity (<b>Interest on equity</b>, with 15% tax withheld). Whoever holds the share at the end of the <b>Record date</b> gets paid; the cash arrives on the payment date."],
+      lead: ["Parte do lucro volta ao acionista em dinheiro: dividendos e juros sobre capital próprio (<b>JCP</b>, com imposto retido na fonte: 17,5% desde 2026). Recebe quem tem a ação no fim da <b>Data-com</b>; o dinheiro cai na data de pagamento.",
+        "Part of the profit goes back to shareholders in cash: dividends and interest on equity (<b>Interest on equity</b>, with 17.5% tax withheld since 2026). Whoever holds the share at the end of the <b>Record date</b> gets paid; the cash arrives on the payment date."],
       pontos: [
         ["No dia seguinte à data-com, o preço costuma cair perto do valor que será pago.", "The day after the record date, the price usually drops by about the amount to be paid."],
         ["<b>Dividend yield</b> = proventos de 12 meses ÷ preço: o \"aluguel\" da ação.", "<b>Dividend yield</b> = 12 months of payouts ÷ price: the share's \"rent\"."],

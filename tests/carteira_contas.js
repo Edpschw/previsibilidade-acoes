@@ -9,6 +9,7 @@ global.window = {
   },
 };
 global.document = undefined;
+require(require("path").join(__dirname, "..", "impostos.js"));   // as alíquotas por data (o index.html carrega antes)
 require(require("path").join(__dirname, "..", "carteira.js"));
 const C = window.RealTermsCarteira, assert = require("assert");
 const quase = (a, b, tol = 1e-6) => assert(Math.abs(a - b) < tol, `${a} != ${b}`);
@@ -58,6 +59,21 @@ assert.strictEqual(p.avisos.length, 0);
 
 // sem IR no JCP
 quase(C.posicao(s, lancs, { irJcp: false }).recebido.jcp, 200);
+
+// IR do JCP pela data-com: 15% até 2025, 17,5% desde 2026 (LC 224/2025). 100 ações a R$ 10; JCP de R$ 1 com
+// data-com em 30/12/2025 (pago em 06/01/2026) e outro em 05/01/2026 (pago em 07/01/2026)
+const hv = { t: "VIRA3", d0: "2025-12-29", dd: [1, 3, 4, 1, 1], esc: 1, p0: 10, dp: [0, 0, 0, 0, 0], ev: [],
+  pv: [["2025-12-30", 1.0, "jcp", "2026-01-06"], ["2026-01-05", 1.0, "jcp", "2026-01-07"]] };
+const sv = C.decodificar(hv), lv = [{ id: "v1", ticker: "VIRA3", tipo: "compra", data: "2025-12-29", quantidade: 100, preco: 10, custos: 0 }];
+p = C.posicao(sv, lv);
+quase(p.recebido.jcp, 85 + 82.5);
+quase(p.recebido.ir, 15 + 17.5);
+assert.deepStrictEqual(p.proventos.map((x) => Math.round(x.ir * 100) / 100), [15, 17.5]);
+quase(C.posicao(sv, lv, { irJcp: false }).recebido.ir, 0);
+// a série diária desconta a mesma alíquota: com o preço parado, cada provento líquido é o retorno do pregão
+// seguinte à data-com (8,5% e depois 8,25%)
+const dv = C.diaria([{ s: sv, lancs: lv }]);
+quase(dv.cota[dv.cota.length - 1], (1 + 85 / 1000) * (1 + 82.5 / 1000));
 
 // quantidade em cada dia: o desdobramento conta a partir da data dele; a venda, no fim do dia
 assert.strictEqual(C.quantidadeEm(s, lancs, "2024-01-01"), 0);

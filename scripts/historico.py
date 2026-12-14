@@ -269,7 +269,7 @@ def eventos_com_data(datas, precos, sup, raizes, especies, anuais):
 
 def proventos(sup, raizes, especie, composicao=None):
     """Proventos em dinheiro da classe: [(data-com, R$ por ação na base daquela data, tipo, pagamento)].
-    Valor bruto, como a B3 divulga (o JCP tem 15% de IR retido na fonte). Unit sem provento próprio
+    Valor bruto, como a B3 divulga (o IR retido do JCP sai nas contas do site: impostos.js). Unit sem provento próprio
     na ficha (BPAC11): soma os das ações que a compõem, composicao = {espécie: quantidade}."""
     def da_classe(esp):
         vistos, out = set(), []

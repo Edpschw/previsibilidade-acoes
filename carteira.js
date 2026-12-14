@@ -4,8 +4,8 @@
  * custos (corretagem, emolumentos). Cada ação é seguida da primeira compra até o último pregão:
  *   - preço médio com os custos, como na regra do IR; a venda realiza lucro ou prejuízo pelo preço médio;
  *   - desdobramento, grupamento e bonificação mudam a quantidade e mantêm o custo total (o preço médio se ajusta);
- *   - dividendos, JCP (com 15% de IR retido) e rendimentos para quem terminou a data-com com a ação; até a data de
- *     pagamento ficam "a receber";
+ *   - dividendos, JCP (com o IR retido na fonte da época, pela data-com: impostos.js) e rendimentos para quem
+ *     terminou a data-com com a ação; até a data de pagamento ficam "a receber";
  *   - resultado = valorização das ações em carteira + lucro das vendas + proventos;
  *   - rentabilidade por cotas, como a de um fundo: comprar ou vender não muda o retorno, só o preço e os proventos.
  *     Comparada com o CDI do mesmo período.
@@ -38,11 +38,13 @@
   var CHAVE_LOCAL = "realterms-carteira";   // lançamentos sem login (localStorage)
   var TABELA = "transacao";
   var CAMPOS = "id,ticker,tipo,data,quantidade,preco,custos,criado_em";
-  var IR_JCP = 0.15;           // IR retido na fonte sobre JCP (pessoa física)
   var MAX_LANCAMENTOS = 5000;  // o mesmo limite do banco (db/carteira.sql)
   var SENHA_MIN = 8;
   var EPS = 1e-9;
   var UM = function () { return 1; };
+  var SEM_IR = function () { return 0; };
+  /** IR retido na fonte sobre o JCP com data-com em `data` (impostos.js: 15% até 2025, 17,5% desde 2026) */
+  function irJcp(data) { return window.RealTermsImpostos.jcp(data); }
 
   // ---------------------------------------------------------------- datas e histórico
 
@@ -137,7 +139,7 @@
 
   function provento(r, p, fx, ir, fim) {
     var tipo = p[2] === "dividendo" || p[2] === "jcp" ? p[2] : "outros";
-    var bruto = r.qtd * p[1], imposto = p[2] === "jcp" ? bruto * ir : 0;
+    var bruto = r.qtd * p[1], imposto = p[2] === "jcp" ? bruto * ir(p[0]) : 0;
     var pago = !!(p[3] && p[3] <= fim), taxa = fx(pago ? p[3] : fim);
     var item = { com: p[0], pag: p[3] || null, tipo: p[2], quantidade: r.qtd, porAcao: p[1], bruto: bruto / taxa,
       ir: imposto / taxa, liquido: (bruto - imposto) / taxa, pago: pago };
@@ -149,7 +151,7 @@
    *  op = { fx(data) → divisor da moeda (1 em reais), irJcp (padrão true), ate: "aaaa-mm-dd" (para antes, sem cotação) } */
   function posicao(s, lancs, op) {
     op = op || {};
-    var fx = op.fx || UM, ir = op.irJcp === false ? 0 : IR_JCP;
+    var fx = op.fx || UM, ir = op.irJcp === false ? SEM_IR : irJcp;
     var lista = ordenar(lancs), fim = s ? s.datas[s.datas.length - 1] : null;
     var r = { t: lista[0].ticker, qtd: 0, custo: 0, realizado: 0, comprado: 0, vendido: 0, aReceber: 0,
       recebido: { dividendo: 0, jcp: 0, outros: 0, ir: 0 }, proventos: [], eventos: [], vendas: [], avisos: [],
@@ -225,7 +227,7 @@
    *  seguinte à data-com, quando o preço cai. itens: [{ s, lancs }]; op como em posicao(). */
   function diaria(itens, op) {
     op = op || {};
-    var fx = op.fx || UM, ir = op.irJcp === false ? 0 : IR_JCP;
+    var fx = op.fx || UM, ir = op.irJcp === false ? SEM_IR : irJcp;
     var porAcao = itens.filter(function (it) { return it.s && it.lancs.length; }).map(function (it) {
       var s = it.s, lista = ordenar(it.lancs), atos = atosDe(s, lista), k = 0, qtd = 0, custo = 0, pend = [], dias = [];
       for (var i = desde(s.datas, lista[0].data); i < s.datas.length; i++) {
@@ -246,7 +248,7 @@
             }
           } else if (qtd > EPS) {
             var b = qtd * a.p[1];
-            pend.push({ com: a.d, v: b - (a.p[2] === "jcp" ? b * ir : 0) });
+            pend.push({ com: a.d, v: b - (a.p[2] === "jcp" ? b * ir(a.p[0]) : 0) });
           }
         }
         // provento cuja data-com já passou: o preço caiu hoje, o dinheiro conta como retorno
@@ -596,8 +598,8 @@
       '<section class="cartao cart-novo" id="cart-novo"></section>' +
       '<section class="cartao" id="cart-lista" hidden></section>' +
       '<p class="aviso">' + esc(L(
-        "Contas sobre o fechamento de cada pregão (B3), com os proventos e eventos que a B3 publica. Preço médio com os custos, como na regra do IR, e JCP com 15% de IR retido; o cálculo não substitui o informe da corretora nem a apuração do imposto. Não é recomendação de investimento.",
-        "Calculated on each trading day's close (B3), with the payouts and corporate events B3 publishes. Average cost includes fees, as Brazil's tax rules require, and interest on equity is net of the 15% withholding tax. This doesn't replace your broker's statement or your tax calculation. Not investment advice.")) + "</p></div>";
+        "Contas sobre o fechamento de cada pregão (B3), com os proventos e eventos que a B3 publica. Preço médio com os custos, como na regra do IR, e JCP com o IR retido na fonte pela data-com (" + window.RealTermsImpostos.textoJcp() + "); o cálculo não substitui o informe da corretora nem a apuração do imposto. Não é recomendação de investimento.",
+        "Calculated on each trading day's close (B3), with the payouts and corporate events B3 publishes. Average cost includes fees, as Brazil's tax rules require, and interest on equity is net of the tax withheld at source by record date (" + window.RealTermsImpostos.textoJcp(true) + "). This doesn't replace your broker's statement or your tax calculation. Not investment advice.")) + "</p></div>";
 
     var el = function (id) { return document.getElementById(id); };
     var raiz = el("cart-pagina");
