@@ -108,6 +108,19 @@ h3 { font-size: 14px; margin: 0; }
 .filtros select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; max-width: 240px; }
 .check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); cursor: pointer; }
 .contagem { margin-left: auto; font-size: 13px; color: var(--muted); }
+/* filtro por indicadores na lista de ações */
+details.faixas { padding: 12px 16px; margin-bottom: 14px; }
+details.faixas > summary { cursor: pointer; font-weight: 650; font-size: 14px; }
+details.faixas > summary .n-faixas { color: var(--accent); }
+details.faixas[open] > summary { margin-bottom: 12px; }
+.faixas-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 8px 28px; }
+.faixa { display: grid; grid-template-columns: 132px 64px 64px minmax(36px, 1fr); gap: 6px; align-items: center; font-size: 13.5px; }
+.faixa-rot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.faixa input { width: 100%; padding: 5px 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.faixa input.invalido { border-color: var(--neg); }
+.faixa-un { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.faixas-nota { font-size: 12.5px; margin: 12px 0 0; line-height: 1.5; }
+.faixas-nota .filtro-setor-limpar { margin-left: 6px; }
 .tabela-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }

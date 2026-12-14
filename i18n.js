@@ -21,7 +21,7 @@ window.I18N = {
     ultimo_exercicio: "Último exercício disponível",
     tambem_em: "Também negociada em: {0}",
     col_acao: "Ação", col_setor: "Setor", col_score: "Previsibilidade", col_preco: "Cotação", col_vm: "Valor de mercado",
-    col_pl: "P/L", col_pvp: "P/VP", col_dy: "DY", col_roe: "ROE 12m", col_mliq: "Marg. líq. 12m",
+    col_pl: "P/L", col_pvp: "P/VP", col_dy: "DY", col_roe: "ROE 12m", col_roic: "ROIC 12m", col_mliq: "Marg. líq. 12m",
     col_dlebitda: "Dív.líq./EBITDA", col_liq: "Liquidez/dia",
     // níveis
     nivel_alta: "Alta", nivel_media: "Média", nivel_baixa: "Baixa", nivel_sem: "Sem histórico",
@@ -130,7 +130,7 @@ window.I18N = {
     ultimo_exercicio: "Latest fiscal year available",
     tambem_em: "Also traded in: {0}",
     col_acao: "Stock", col_setor: "Sector", col_score: "Predictability", col_preco: "Price", col_vm: "Market cap",
-    col_pl: "P/E", col_pvp: "P/B", col_dy: "Yield", col_roe: "ROE TTM", col_mliq: "Net margin TTM",
+    col_pl: "P/E", col_pvp: "P/B", col_dy: "Yield", col_roe: "ROE TTM", col_roic: "ROIC TTM", col_mliq: "Net margin TTM",
     col_dlebitda: "Net debt/EBITDA", col_liq: "Daily volume",
     nivel_alta: "High", nivel_media: "Medium", nivel_baixa: "Low", nivel_sem: "Not enough history",
     voltar: "← All companies",

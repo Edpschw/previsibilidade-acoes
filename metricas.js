@@ -196,9 +196,29 @@
     return ipcaMeses(ipca, +u.slice(5, 7));
   }
 
+  // ---------------------------------------------------------------- filtro de ações (lista #/acoes)
+
+  /** número digitado pela pessoa: "6,5", "6.5", "1.234,5", "-2", "12%"; vazio ou ilegível → null */
+  function numeroDigitado(txt) {
+    var s = String(txt == null ? "" : txt).replace(/[\s%x×]/gi, "").replace(/^R\$|^US\$/i, "");
+    if (!s) return null;
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");   // 1.234,5 → 1234.5
+    if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+    var v = parseFloat(s);
+    return isFinite(v) ? v : null;
+  }
+
+  /** v dentro da faixa {min, max} (cada ponta pode faltar, inclusive). Com alguma ponta, sem valor não passa. */
+  function dentro(v, faixa) {
+    if (!faixa || (faixa.min == null && faixa.max == null)) return true;
+    if (v == null || !isFinite(v)) return false;
+    return (faixa.min == null || v >= faixa.min) && (faixa.max == null || v <= faixa.max);
+  }
+
   var api = { IR_EBIT: IR_EBIT, MIN_GRUPO: MIN_GRUPO, mediana: mediana, roic: roic, referencia: referencia, faixa: faixa,
     ate: ate, datasDe: datasDe, mesesAntes: mesesAntes, variacao: variacao, volatilidade: volatilidade, quedaMaxima: quedaMaxima, extremos: extremos,
-    dyAnual: dyAnual, dyDesde: dyDesde, ipcaMeses: ipcaMeses, ipcaUltimo: ipcaUltimo, ipcaAno: ipcaAno };
+    dyAnual: dyAnual, dyDesde: dyDesde, ipcaMeses: ipcaMeses, ipcaUltimo: ipcaUltimo, ipcaAno: ipcaAno,
+    numeroDigitado: numeroDigitado, dentro: dentro };
   if (typeof window !== "undefined") window.RealTermsMetricas = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

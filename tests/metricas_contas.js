@@ -159,6 +159,28 @@ quase(M.ipcaAno(ipca, 2026), 1.13 / 1.12 - 1);     // jan e fev/2026
 assert.strictEqual(M.ipcaAno(ipca, 2027), null);   // nenhum mês de 2027 publicado
 assert.strictEqual(M.ipcaUltimo({ m0: "2025-11", i: [1, 1, 1] }), "2026-01");
 
+// filtro de ações: número digitado e faixa
+assert.strictEqual(M.numeroDigitado("6,5"), 6.5);
+assert.strictEqual(M.numeroDigitado("6.5"), 6.5);
+assert.strictEqual(M.numeroDigitado(" 1.234,5 "), 1234.5);
+assert.strictEqual(M.numeroDigitado("-2"), -2);
+assert.strictEqual(M.numeroDigitado("12%"), 12);
+assert.strictEqual(M.numeroDigitado("8x"), 8);
+assert.strictEqual(M.numeroDigitado(",5"), 0.5);
+assert.strictEqual(M.numeroDigitado(""), null);
+assert.strictEqual(M.numeroDigitado("abc"), null);
+assert.strictEqual(M.numeroDigitado("1-2"), null);
+assert.strictEqual(M.numeroDigitado(null), null);
+assert.strictEqual(M.dentro(5, {}), true);
+assert.strictEqual(M.dentro(null, {}), true);                  // sem limite, quem não tem o indicador fica
+assert.strictEqual(M.dentro(null, { min: 0 }), false);         // com limite, sai
+assert.strictEqual(M.dentro(NaN, { max: 10 }), false);
+assert.strictEqual(M.dentro(10, { min: 0, max: 10 }), true);   // pontas inclusivas
+assert.strictEqual(M.dentro(0, { min: 0, max: 10 }), true);
+assert.strictEqual(M.dentro(-3, { max: 10 }), true);           // P/L negativo passa num "até 10" sem mínimo
+assert.strictEqual(M.dentro(10.01, { min: 0, max: 10 }), false);
+assert.strictEqual(M.dentro(-0.01, { min: 0 }), false);
+
 // ROIC da página = ROIC do ranking (ranking.js, q_roic, antes do corte em −50% e 100%) em todas as empresas da base
 require(path.join(raiz, "data", "empresas.js"));
 require(path.join(raiz, "setores.js"));
