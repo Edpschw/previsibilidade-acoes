@@ -1082,7 +1082,14 @@ def carregar_ptax(forcar: bool):
     for ano in range(ANO_INICIAL - 1, date.today().year + 1):
         destino = FONTES / "ptax" / f"ptax_{ano}.json"
         corrente = ano == date.today().year
-        baixar(URL_PTAX.format(ano=ano), destino, corrente or (forcar and ano >= ANO_FINAL - 1))
+        try:
+            baixar(URL_PTAX.format(ano=ano), destino, corrente or (forcar and ano >= ANO_FINAL - 1))
+        except Exception as e:  # noqa: BLE001
+            # o SGS do Banco Central às vezes responde 503 por horas (12/12/2026: a atualização do dia
+            # parou aqui): com o arquivo da última resposta, a base sai com a PTAX de uns dias atrás
+            if not destino.exists():
+                raise
+            print(f"  PTAX {ano} indisponível ({e}); usa o arquivo guardado")
         serie = json.loads(destino.read_text())
         if not serie:
             continue
