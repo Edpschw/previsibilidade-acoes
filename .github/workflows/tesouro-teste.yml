@@ -20,17 +20,5 @@ jobs:
           python-version: "3.12"
       - name: Dependências
         run: pip install -r requirements.txt
-      - name: Taxas do Tesouro
-        run: python3 scripts/tesouro.py
-      - name: Testes do script
-        run: python3 -m unittest tests.test_tesouro.Leitura tests.test_tesouro.Contas tests.test_tesouro.ParaOSimular -v
-      - name: Commitar o arquivo gerado
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          ls -la data/historico/_tesouro.js data/historico/_tesouro_simular.js scripts/sources/tesouro/
-          head -c 1500 data/historico/_tesouro.js
-          head -c 600 data/historico/_tesouro_simular.js
-          git add data/historico/_tesouro.js data/historico/_tesouro_simular.js
-          git commit -m "Teste: _tesouro.js e _tesouro_simular.js gerados no Actions" || exit 0
-          git push
+      - name: Análise para a Carteira
+        run: python3 scripts/analise_carteira.py
