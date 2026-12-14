@@ -43,5 +43,19 @@ assert.strictEqual(I.custodia("selic", 40000), 0.0015);
 assert.strictEqual(I.custodia("reserva", 20000), 0.001);
 assert.strictEqual(I.custodia("educa", 1e6), 0);
 assert.strictEqual(I.custodia("renda", 1e6), 0);
+// custódia pela data: 0,30% até 2018, 0,25% de 2019 a 2021 (Selic isento até R$ 10 mil desde 1º/8/2020), 0,20% desde 2022
+assert.strictEqual(I.custodia("ipca", 5000, "2015-06-30"), 0.003);
+assert.strictEqual(I.custodia("selic", 5000, "2018-12-31"), 0.003);
+assert.strictEqual(I.custodia("selic", 5000, "2019-01-01"), 0.0025);
+assert.strictEqual(I.custodia("selic", 5000, "2020-07-31"), 0.0025);
+assert.strictEqual(I.custodia("selic", 5000, "2020-08-01"), 0);
+assert.strictEqual(I.custodia("selic", 20000, "2021-06-30"), 0.00125);
+assert.strictEqual(I.custodia("prefixado", 5000, "2021-12-31"), 0.0025);
+assert.strictEqual(I.custodia("prefixado", 5000, "2022-01-01"), 0.002);
+assert.strictEqual(I.custodia("prefixado", 5000, "2005-01-01"), 0.003);   // antes da primeira regra: a primeira
+// ações: 15% sobre o ganho do mês; isento com vendas de até R$ 20 mil no mês; prejuízo não paga
+assert.deepStrictEqual(I.irAcoes(20000, 5000, "2024-05-10"), { aliquota: 0.15, isento: true, ir: 0 });
+assert.deepStrictEqual(I.irAcoes(20000.01, 5000, "2024-05-10"), { aliquota: 0.15, isento: false, ir: 750 });
+assert.deepStrictEqual(I.irAcoes(50000, -100, "2024-05-10"), { aliquota: 0.15, isento: false, ir: 0 });
 
 console.log("regras de imposto: ok");
