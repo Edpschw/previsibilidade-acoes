@@ -184,6 +184,19 @@ class Saida(unittest.TestCase):
                 self.assertEqual(H.serie_sgs(12, 2026, date(2026, 12, 14), False), [(date(2026, 1, 2), 0.05)])
                 self.assertEqual(H.serie_sgs(12, 2025, date(2026, 12, 14), False), [])   # nunca baixado
 
+    def test_ptax_sem_resposta_usa_o_arquivo_guardado(self):
+        def sgs(serie, ano, hoje, refazer):
+            return []
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(H.P, "FONTES", Path(tmp)), \
+                mock.patch.object(H, "INICIO", date(2026, 1, 1)), mock.patch.object(H, "serie_sgs", sgs), \
+                mock.patch.object(H.P, "baixar", side_effect=OSError("503")), mock.patch("builtins.print"):
+            arq = Path(tmp) / "ptax" / "ptax_2026.json"
+            arq.parent.mkdir(parents=True)
+            arq.write_text('[{"data": "11/12/2026", "valor": "5.50"}]')
+            ind = H.indices(date(2026, 12, 14))
+        self.assertEqual(ind["ptax"], {"d0": "2026-12-11", "dd": [], "v": [5.5]})
+
     def test_indices_cdi_e_ipca(self):
         def sgs(serie, ano, hoje, refazer):
             if ano != 2025:

@@ -539,6 +539,28 @@ class UltimoPregaoDoAno(unittest.TestCase):
                 self.assertEqual(len(pedidos), 1)
 
 
+class PtaxSemResposta(unittest.TestCase):
+    """Caso real: em 12/12/2026 o SGS do Banco Central respondeu 503 e a atualização do dia parou na PTAX."""
+
+    def test_usa_o_arquivo_guardado(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(P, "FONTES", Path(tmp)), \
+                mock.patch.object(P, "ANO_INICIAL", 2026), mock.patch("builtins.print"):
+            for ano in (2025, 2026):
+                arq = Path(tmp) / "ptax" / f"ptax_{ano}.json"
+                arq.parent.mkdir(parents=True, exist_ok=True)
+                arq.write_text('[{"data": "10/12/%d", "valor": "5.40"}, {"data": "11/12/%d", "valor": "5.50"}]' % (ano, ano))
+            with mock.patch.object(P, "baixar", side_effect=OSError("503")), \
+                    mock.patch.object(P, "date", mock.Mock(today=lambda: date(2026, 12, 14))):
+                ptax, atual = P.carregar_ptax(False)
+            self.assertEqual(atual, {"data": "2026-12-11", "valor": 5.5})
+            self.assertEqual(ptax[2026], {"media": 5.45, "fim": 5.5})
+            (Path(tmp) / "ptax" / "ptax_2026.json").unlink()                 # sem arquivo guardado: para
+            with mock.patch.object(P, "baixar", side_effect=OSError("503")), \
+                    mock.patch.object(P, "date", mock.Mock(today=lambda: date(2026, 12, 14))):
+                with self.assertRaises(OSError):
+                    P.carregar_ptax(False)
+
+
 class CorteDeLiquidez(unittest.TestCase):
     def test_entra_com_um_milhao(self):
         self.assertTrue(P.no_corte(1_000_000, False))

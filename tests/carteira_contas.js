@@ -226,6 +226,176 @@ lido = C.lerCsv("ticker,quantity,price,date,type\nTEST3,10,12.5,2024-01-03,buy\n
 assert.deepStrictEqual(lido.itens[0].x, { data: "2024-01-03", tipo: "compra", ticker: "TEST3", quantidade: 10, preco: 12.5, custos: 0 });
 assert.strictEqual(lido.itens[0].linha, 2);
 
+// ---------------------------------------------------------------- Tesouro Direto
+// arquivo sintético no formato de scripts/tesouro.py (preços em centavos, em diferenças; taxa em centésimos de ponto)
+const msDe = (d) => Date.parse(d + "T00:00:00Z");
+const difs = (xs) => { let ult = 0; return xs.map((v) => { if (v == null) return null; const d = v - ult; ult = v; return d; }); };
+function titulo(t, tipo, venc, dias, venda, compra, fl) {
+  const vs = venda.map((v) => Math.round(v * 100));
+  return { t, tipo, nome: "Tesouro " + t, curto: t, venc, d0: dias[0], ate: dias[dias.length - 1], a_venda: true,
+    dd: dias.slice(1).map((d, i) => (msDe(d) - msDe(dias[i])) / 864e5), esc: 100, p0: vs[0], dp: vs.slice(1).map((v, i) => v - vs[i]),
+    pc: difs(compra.map((v) => (v == null ? null : Math.round(v * 100)))), tc: difs(compra.map((v) => (v == null ? null : 1234)).map((v, i) => v == null ? null : v + i)), fl };
+}
+const T = (tk) => (tipo, data, quantidade, preco, custos, id) => ({ id: id || `${tk}-${tipo}-${data}`, ticker: tk, tipo, data, quantidade, preco, custos });
+const CUST = 0.002 / 365.25;   // custódia da B3 por dia corrido desde 2022
+
+// Prefixado com juros: cupom marcado para 1º/7/2024 (segunda) e pago no mesmo dia. Na véspera (28/6), o preço de compra
+// já vem sem os juros (a compra liquida no dia seguinte) e o de venda ainda com eles (a venda liquida no mesmo dia).
+const diasF = ["2024-06-26", "2024-06-27", "2024-06-28", "2024-07-01", "2024-07-02", "2024-07-03"];
+const sF = C.decodificarTitulo(titulo("TF290101", "prefixado_juros", "2029-01-01", diasF, [1000, 1001, 1002, 954, 955, 956],
+  [1003, 1004, 957, 958, null, 960], [["2024-07-01", 48.808848, "juros", 0, "2024-07-01", "2024-01-01"]]));
+assert.strictEqual(sF.titulo, true);
+assert.deepStrictEqual(sF.datas, diasF);
+assert.deepStrictEqual(sF.precos, [1000, 1001, 1002, 954, 955, 956]);
+assert.deepStrictEqual(sF.compra, [1003, 1004, 957, 958, null, 960]);
+quase(sF.taxa[0], 0.1234); quase(sF.taxa[5], 0.1239); assert.strictEqual(sF.taxa[4], null);
+assert.deepStrictEqual(sF.fl[0], { data: "2024-07-01", valor: 48.808848, tipo: "juros", fracao: 0, marcada: "2024-07-01", anterior: "2024-01-01" });
+assert(C.ehTitulo("TF290101") && C.ehTitulo("TE301215") && !C.ehTitulo("PETR4") && !C.ehTitulo("TX290101") && !C.ehTitulo("TF2901"));
+
+const F = T("TF290101");
+const lancF = [F("venda", "2024-07-03", 4, 956, 0), F("compra", "2024-06-26", 10, 1003, 0), F("compra", "2024-06-28", 5, 957, 0)];
+let pf = C.posicaoTitulo(sF, lancF);
+// juros só para o lote de 26/6 (liquidado em 27/6); o de 28/6 liquida no dia do pagamento e foi comprado sem eles
+const brutoF = 10 * 48.808848;
+assert.strictEqual(pf.proventos.length, 1);
+quase(pf.proventos[0].quantidade, 10);
+quase(pf.proventos[0].bruto, brutoF);
+// primeiro cupom de um lote comprado no meio do semestre: IR (22,5%, 5 dias) só sobre a parte de 27/6 a 1º/7 (4 de 182 dias)
+quase(pf.proventos[0].ir, 0.225 * brutoF * 4 / 182);
+// custódia provisionada desde a liquidação sobre o valor de cada dia, cobrada nos juros
+const custF = 10 * 1001 * CUST + 10 * 1002 * 3 * CUST;
+quase(pf.proventos[0].custodia, custF);
+const jurosF = brutoF - 0.225 * brutoF * 4 / 182 - custF;
+quase(pf.recebido.juros, jurosF);
+quase(pf.proventosRecebidos, jurosF);
+// venda de 4 em 3/7, do lote mais antigo: custódia de 1º/7 a 3/7, IOF (7 dias: 76%) e IR (22,5%) sobre o ganho, que inclui a
+// parte dos juros que não pagou IR no cupom
+const custA = (10 * 954 + 10 * 955) * CUST * 0.4;
+const baseF = 4 * 956 - custA - 4 * 1003 + (brutoF - brutoF * 4 / 182) * 0.4;
+const iofF = 0.76 * baseF, irF = 0.225 * (baseF - iofF);
+assert.strictEqual(pf.vendas.length, 1);
+assert.strictEqual(pf.vendas[0].tipo, "venda");
+quase(pf.vendas[0].custodia, custA);
+quase(pf.vendas[0].ir, iofF + irF);
+quase(pf.vendas[0].receita, 4 * 956 - custA - iofF - irF);
+quase(pf.vendas[0].resultado, 4 * 956 - custA - iofF - irF - 4 * 1003);
+quase(pf.qtd, 11);
+quase(pf.custo, 6 * 1003 + 5 * 957);
+quase(pf.comprado, 10 * 1003 + 5 * 957);
+quase(pf.valor, 11 * 956);
+quase(pf.irVendas, iofF + irF);
+quase(pf.custodia, custF + custA);
+// resultado = o que vale + o que voltou − o que foi pago
+quase(pf.resultado, pf.valor + pf.vendido + pf.recebido.juros - pf.comprado);
+// se vendesse no último preço: o lote antigo ainda tem a parte dos juros sem IR; o novo, prejuízo (sem IR)
+quase(pf.hoje.bruto, pf.valor);
+quase(pf.hoje.custodia, (10 * 954 + 10 * 955) * CUST * 0.6 + (5 * 954 + 5 * 955) * CUST);
+quase(pf.hoje.liquido, pf.hoje.bruto - pf.hoje.custodia - pf.hoje.ir);
+assert(pf.hoje.ir > 0);
+assert.strictEqual(C.quantidadeEm(sF, lancF, "2024-06-01"), 0);
+assert.strictEqual(C.quantidadeEm(sF, lancF, "2024-06-27"), 10);
+assert.strictEqual(C.quantidadeEm(sF, lancF, "2024-07-03"), 11);
+// em dólares: cada valor pela taxa do dia; o imposto, em reais
+const pfUsd = C.posicaoTitulo(sF, lancF, { fx: () => 5 });
+quase(pfUsd.comprado, (10 * 1003 + 5 * 957) / 5);
+quase(pfUsd.recebido.juros, jurosF / 5);
+quase(pfUsd.valor, 11 * 956 / 5);
+// venda no dia do pagamento recebe os juros; na véspera, os juros vão no preço de venda; compra no dia, sem eles
+pf = C.posicaoTitulo(sF, [F("compra", "2024-06-26", 10, 1003, 0), F("venda", "2024-07-01", 10, 954, 0)]);
+assert.strictEqual(pf.proventos.length, 1); assert.strictEqual(pf.aberta, false);
+pf = C.posicaoTitulo(sF, [F("compra", "2024-06-26", 10, 1003, 0), F("venda", "2024-06-28", 10, 1002, 0)]);
+assert.strictEqual(pf.proventos.length, 0); assert.strictEqual(pf.aberta, false);
+pf = C.posicaoTitulo(sF, [F("compra", "2024-07-01", 10, 958, 0)]);
+assert.strictEqual(pf.proventos.length, 0);
+// venda maior que a posição: vende o que havia, com aviso
+pf = C.posicaoTitulo(sF, [F("compra", "2024-06-26", 2, 1003, 0), F("venda", "2024-06-27", 3, 1001, 0, "v1")]);
+assert.deepStrictEqual(pf.avisos.map((a) => [a.tipo, a.id]), [["venda_maior", "v1"]]);
+quase(pf.vendas[0].quantidade, 2);
+// série diária: no dia dos juros o preço cai, e os juros líquidos entram como retorno
+const dF = C.diaria([{ s: sF, lancs: lancF }]);
+assert.deepStrictEqual(dF.datas, diasF);
+quase(dF.valor[2], 15 * 1002);
+quase(dF.valor[5], 11 * 956);
+quase(dF.custo[5], 6 * 1003 + 5 * 957);
+quase(dF.cota[1], 1001 / 1000 * dF.cota[0]);
+quase(dF.cota[3] / dF.cota[2] - 1, (15 * 954 - 15 * 1002 + jurosF) / (15 * 1002));
+
+// Tesouro Selic: custódia só sobre o que passa de R$ 10 mil, somados os títulos Selic da carteira
+const diasS = ["2024-03-01", "2024-04-01", "2024-05-02"];
+const sS1 = C.decodificarTitulo(titulo("TS290301", "selic", "2029-03-01", diasS, [14000, 14000, 14000], [14001, 14001, 14001], []));
+const sS2 = C.decodificarTitulo(titulo("TS270301", "selic", "2027-03-01", diasS, [7000, 7000, 7000], [7001, 7001, 7001], []));
+const S1 = T("TS290301"), S2 = T("TS270301");
+// R$ 14 mil num título: custódia sobre R$ 4 mil, da liquidação (1º/4) à venda (2/5)
+let ps = C.posicaoTitulo(sS1, [S1("compra", "2024-03-01", 1, 14000, 0), S1("venda", "2024-05-02", 1, 14000, 0)]);
+quase(ps.vendas[0].custodia, 4000 * 0.002 * 31 / 365.25);
+quase(ps.vendas[0].ir, 0);   // sem ganho, sem IR
+// R$ 7 mil sozinho: isento
+ps = C.posicaoTitulo(sS2, [S2("compra", "2024-03-01", 1, 7000, 0), S2("venda", "2024-05-02", 1, 7000, 0)]);
+quase(ps.vendas[0].custodia, 0);
+// R$ 7 mil em cada um (R$ 14 mil somados): R$ 4 mil pagam custódia, divididos pelo valor de cada título
+const lancS = [S1("compra", "2024-03-01", 0.5, 14000, 0), S2("compra", "2024-03-01", 1, 7000, 0), S1("venda", "2024-05-02", 0.5, 14000, 0), S2("venda", "2024-05-02", 1, 7000, 0)];
+const opS = { fx: (d) => 1 };
+const cs = C.calcular(lancS, { TS290301: sS1, TS270301: sS2 }, opS);
+assert(!("selic" in opS));   // o op de quem chamou não muda
+quase(cs.total.custodia, 4000 * 0.002 * 31 / 365.25);
+cs.encerradas.forEach((p) => quase(p.custodia, 2000 * 0.002 * 31 / 365.25));
+assert.strictEqual(cs.total.titulos, true); assert.strictEqual(cs.total.acoes, false);
+const selic = C.totalSelic({ TS290301: sS1, TS270301: sS2 }, { TS290301: lancS.slice(0, 1), TS270301: lancS.slice(1, 2) });
+quase(selic("2024-04-01"), 14000);
+assert.strictEqual(C.totalSelic({ TF290101: sF }, { TF290101: lancF }), null);
+
+// Educa+: a parcela mensal devolve 1/60 do principal que restava, com IR sobre o ganho dessa parte; sem custódia
+const diasE = ["2025-12-10", "2026-01-14", "2026-01-15", "2026-01-16"];
+const sE = C.decodificarTitulo(titulo("TE301215", "educa", "2030-12-15", diasE, [3000, 3010, 2960, 2961], [3005, 3015, 2965, 2966],
+  [["2026-01-15", 76.419292, "amortizacao", 1 / 60, "2026-01-15", null]]));
+const E = T("TE301215");
+const pe = C.posicaoTitulo(sE, [E("compra", "2025-12-10", 2, 3000, 0)]);
+const ganhoE = 2 * 76.419292 - 6000 / 60;
+assert.strictEqual(pe.vendas.length, 1);
+assert.strictEqual(pe.vendas[0].tipo, "amortizacao");
+quase(pe.vendas[0].ir, 0.225 * ganhoE);   // 36 dias: 22,5%, sem IOF
+quase(pe.vendas[0].receita, 2 * 76.419292 - 0.225 * ganhoE);
+quase(pe.vendas[0].custo, 100);
+quase(pe.custodia, 0);
+quase(pe.qtd, 2);
+quase(pe.custo, 5900);
+quase(pe.valor, 2 * 2961);
+quase(pe.resultado, pe.valor + pe.vendido - pe.comprado);
+
+// Prefixado no vencimento: R$ 1.000 por título no dia útil seguinte (2/1/2025), menos a custódia e o IR (213 dias: 20%)
+const diasP = ["2024-06-03", "2024-12-31"];
+const sP = C.decodificarTitulo(titulo("TP250101", "prefixado", "2025-01-01", diasP, [900, 950], [901, null],
+  [["2025-01-02", 1000, "vencimento", 1, "2025-01-01", null]]));
+const P = T("TP250101");
+const lancP = [P("compra", "2024-06-03", 3, 900, 0)];
+const pp = C.posicaoTitulo(sP, lancP);
+const custP = 3 * 950 * 2 * CUST, irP = 0.2 * (3000 - custP - 2700);
+assert.strictEqual(pp.aberta, false);
+assert.strictEqual(pp.vendas[0].tipo, "vencimento");
+quase(pp.vendas[0].custodia, custP);
+quase(pp.vendas[0].ir, irP);
+assert.deepStrictEqual([pp.venceu.data, pp.venceu.marcada], ["2025-01-02", "2025-01-01"]);
+quase(pp.venceu.receita, 3000 - custP - irP);
+quase(pp.resultado, pp.vendido - pp.comprado);
+assert.strictEqual(C.quantidadeEm(sP, lancP, "2025-01-03"), 0);
+const dP = C.diaria([{ s: sP, lancs: lancP }]);
+assert.deepStrictEqual(dP.datas, ["2024-06-03", "2024-12-31", "2025-01-02"]);
+quase(dP.valor[2], 0);
+quase(dP.cota[2], (3000 - custP - irP) / 2700);
+// lançamento no vencimento ou depois: fica de fora, com aviso; problema() não deixa gravar
+const pv = C.posicaoTitulo(sP, lancP.concat([P("venda", "2025-01-01", 3, 1000, 0, "tarde")]));
+assert.deepStrictEqual(pv.avisos.map((a) => [a.tipo, a.id]), [["depois_do_vencimento", "tarde"]]);
+const conhT = { TP250101: { titulo: true, venc: "2025-01-01" } };
+assert.strictEqual(C.problema({ ...ok, ticker: "TP250101", data: "2024-12-31" }, conhT, "2026-12-31"), "");
+assert.strictEqual(C.problema({ ...ok, ticker: "TP250101", data: "2025-01-01" }, conhT, "2026-12-31"), "vencido");
+// ações e títulos juntos
+const cm = C.calcular(lancs.concat(lancP), { TEST3: s, TP250101: sP });
+assert.strictEqual(cm.total.titulos, true); assert.strictEqual(cm.total.acoes, true);
+quase(cm.total.custodia, custP);
+quase(cm.total.irTitulos, irP);
+quase(cm.total.resultado, C.posicao(s, lancs).resultado + pp.resultado);
+assert.strictEqual(C.calcular(lancs, { TEST3: s }).total.titulos, false);
+
 // ---------------------------------------------------------------- sem login: no navegador
 (async () => {
   const local = C.local;

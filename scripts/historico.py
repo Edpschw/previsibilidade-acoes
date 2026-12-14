@@ -271,7 +271,9 @@ def eventos_com_data(datas, precos, sup, raizes, especies, anuais):
 def proventos(sup, raizes, especie, composicao=None):
     """Proventos em dinheiro da classe: [(data-com, R$ por ação na base daquela data, tipo, pagamento)].
     Valor bruto, como a B3 divulga (o IR retido do JCP sai nas contas do site: impostos.js). Unit sem provento próprio
-    na ficha (BPAC11): soma os das ações que a compõem, composicao = {espécie: quantidade}."""
+    na ficha (BPAC11): soma os das ações que a compõem, composicao = {espécie: quantidade}.
+    Repetido é o mesmo item com a mesma data de pagamento; parcelas iguais (mesma data-com, valor e tipo, pagas em
+    datas diferentes) ficam todas."""
     def da_classe(esp):
         vistos, out = set(), []
         for x in (sup or {}).get("cashDividends") or []:
@@ -280,7 +282,7 @@ def proventos(sup, raizes, especie, composicao=None):
             valor = P.num_br(x.get("rate"))
             if not tipo or not com or valor <= 0 or com < INICIO or not _do_ticker(x, raizes, (esp,)):
                 continue
-            chave = (com, round(valor, 8), tipo)
+            chave = (com, round(valor, 8), tipo, pag)
             if chave in vistos:
                 continue
             vistos.add(chave)
@@ -352,7 +354,7 @@ def proventos_da_pagina(itens, classe_b3, hoje):
         pag = P.data_br(_campo(x, "paymentDate", "datePayment"))
         if not pag:
             pag = com + timedelta(days=PAGAMENTO_ESTIMADO)
-        chave = (com, valor, tipo)
+        chave = (com, valor, tipo, pag)
         if chave in vistos:
             continue
         vistos.add(chave)
@@ -362,11 +364,16 @@ def proventos_da_pagina(itens, classe_b3, hoje):
 
 def juntar_proventos(da_ficha, da_pagina):
     """Ficha (12 meses, com data de pagamento) por cima da página de eventos (histórico inteiro):
-    o mesmo provento (data-com, tipo e valor a 0,1%) fica com a data de pagamento da ficha."""
-    out = list(da_ficha)
+    o mesmo provento (data-com, tipo e valor a 0,1%) fica com a data de pagamento da ficha. Um item da ficha
+    cobre um só da página: com duas parcelas iguais na página e uma na ficha, a outra parcela fica."""
+    out, livres = list(da_ficha), list(da_ficha)
     for p in da_pagina:
-        if not any(p[0] == f[0] and p[2] == f[2] and abs(p[1] - f[1]) <= 0.001 * max(p[1], f[1]) for f in da_ficha):
+        par = next((f for f in livres if p[0] == f[0] and p[2] == f[2] and abs(p[1] - f[1]) <= 0.001 * max(p[1], f[1])),
+                   None)
+        if par is None:
             out.append(p)
+        else:
+            livres.remove(par)
     return sorted(out)
 
 
@@ -411,10 +418,14 @@ def indices(hoje):
         destino = P.FONTES / "ptax" / f"ptax_{ano}.json"   # baixada por processar.py
         try:
             P.baixar(P.URL_PTAX.format(ano=ano), destino, ano == hoje.year)
+        except Exception as e:  # noqa: BLE001
+            print(f"  PTAX {ano} indisponível: {e}" + ("; usa o arquivo guardado" if destino.exists() else ""))
+        try:
             ptax += [(datetime.strptime(x["data"], "%d/%m/%Y").date(), float(x["valor"]))
                      for x in json.loads(destino.read_text())]
         except Exception as e:  # noqa: BLE001
-            print(f"  PTAX {ano} indisponível: {e}")
+            if destino.exists():
+                print(f"  PTAX {ano} ilegível: {e}")
     out = {"gerado_em": datetime.now().strftime("%Y-%m-%d %H:%M")}
     if cdi:
         acc, datas, valores = 1.0, [], []

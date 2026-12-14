@@ -3,13 +3,16 @@
  * Passado: compra de uma ou mais ações (valor dividido em partes iguais) no fechamento do dia escolhido
  * (ou do primeiro pregão do ano), seguida até o último pregão: valorização, desdobramentos e grupamentos,
  * dividendos, JCP (com o IR retido na fonte da época, se marcado: impostos.js) e rendimentos, com ou sem
- * reinvestimento na data de pagamento. Comparação com o CDI e o IPCA do mesmo período.
+ * reinvestimento na data de pagamento. Comparação com o CDI e o IPCA do mesmo período e com o Tesouro Direto comprado
+ * no mesmo dia (Selic, Prefixado e IPCA+, vendidos no último dia com preço), antes e depois do IR e da custódia; as
+ * ações, antes e depois do IR sobre o ganho na venda (impostos.js).
  * Futuro: projeção de 5 anos da carteira de hoje, em três cenários (pessimista, referência e otimista =
  * percentis 10, 50 e 90). O centro vem dos fundamentos (dividend yield sustentável + crescimento do lucro
  * por ação + reprecificação parcial do P/L); a dispersão, da volatilidade semanal de 3 anos e das
  * correlações entre as ações. Pressupostos à mostra. Teoria e parâmetros: docs/metodologia-simulacao.md.
  *
- * Dados sob demanda: data/historico/<TICKER>.js e data/historico/_indices.js (scripts/historico.py).
+ * Dados sob demanda: data/historico/<TICKER>.js e data/historico/_indices.js (scripts/historico.py) e
+ * data/historico/_tesouro_simular.js (scripts/tesouro.py).
  * Não é recomendação de investimento. */
 (function () {
   "use strict";
@@ -31,9 +34,9 @@
   var promessas = {};
   function versao() { var D = window.DADOS || {}; return String(D.cotacoes_em || D.gerado_em || "").replace(/\D/g, ""); }
   /** carrega data/historico/<nome>.js uma vez (tag script: funciona também abrindo o arquivo local) */
+  var GLOBAIS = { _indices: "INDICES", _tesouro_simular: "TESOURO_SIM" };   // arquivos que não são de um ticker
   function carregar(nome) {
-    if (nome !== "_indices" && window.HIST && window.HIST[nome]) return Promise.resolve();
-    if (nome === "_indices" && window.INDICES) return Promise.resolve();
+    if (GLOBAIS[nome] ? window[GLOBAIS[nome]] : window.HIST && window.HIST[nome]) return Promise.resolve();
     if (promessas[nome]) return promessas[nome];
     promessas[nome] = new Promise(function (ok, falha) {
       var s = document.createElement("script");
@@ -102,7 +105,7 @@
     if (i0 > fim) return null;
     var dCompra = s.datas[i0], hoje = s.datas[fim];
     var acoes = valor / s.precos[i0], acoesR = acoes;
-    var caixa = 0, pendente = 0, pendenteR = 0;
+    var caixa = 0, pendente = 0, pendenteR = 0, reinvestido = 0;
     var recebido = { dividendo: 0, jcp: 0, outros: 0, ir: 0 };
     var porAno = {};
     var atos = [], aplicados = [];
@@ -132,6 +135,7 @@
         } else {
           caixa += a.x.liq; pendente -= a.x.liq; pendenteR -= a.x.liqR;
           acoesR += a.x.liqR / preco;   // reinveste no fechamento do pagamento
+          reinvestido += a.x.liqR;
         }
       }
     }
@@ -148,7 +152,7 @@
       t: s.t, dCompra: dCompra, pCompra: s.precos[i0], hoje: hoje, pHoje: pFim, investido: valor,
       acoes0: valor / s.precos[i0], acoes: acoes, acoesR: acoesR, eventos: aplicados,
       valor: acoes * pFim + caixa + pendente, valorR: acoesR * pFim + pendenteR,
-      emAcoes: acoes * pFim, emAcoesR: acoesR * pFim, aReceber: pendente, aReceberR: pendenteR,
+      emAcoes: acoes * pFim, emAcoesR: acoesR * pFim, aReceber: pendente, aReceberR: pendenteR, reinvestido: reinvestido,
       valorizacao: acoes * pFim - valor, proventos: proventos, recebido: recebido, porAno: porAno, mensal: mensal,
     };
   }
@@ -182,6 +186,113 @@
       outros: soma(function (x) { return x.recebido.outros; }), ir: soma(function (x) { return x.recebido.ir; }),
       aReceber: soma(function (x) { return x.aReceber; }), aReceberR: soma(function (x) { return x.aReceberR; }),
     };
+  }
+
+  /** A carteira vendida no último pregão: IR sobre o ganho (o valor das ações menos o investido e os proventos
+   *  reinvestidos, que viram custo), isento se a venda do mês somar até R$ 20 mil (impostos.js, irAcoes). Proventos em
+   *  dinheiro e a receber ficam como estão (o JCP já veio com o IR retido). Valores em reais. */
+  function vendaAcoes(c, reinvestir) {
+    var venda = 0, ganho = 0;
+    c.itens.forEach(function (x) {
+      var v = reinvestir ? x.emAcoesR : x.emAcoes;
+      venda += v;
+      ganho += v - x.investido - (reinvestir ? x.reinvestido : 0);
+    });
+    var r = window.RealTermsImpostos.irAcoes(venda, ganho, c.hoje), bruto = reinvestir ? c.valorR : c.valor;
+    return { venda: venda, ganho: ganho, isento: r.isento, aliquota: r.aliquota, ir: r.ir, bruto: bruto, liquido: bruto - r.ir };
+  }
+
+  // ---------------------------------------------------------------- Tesouro comprado no mesmo dia
+
+  /** data/historico/_tesouro_simular.js (scripts/tesouro.py, para_simular) decodificado: os dias, o Tesouro Selic como
+   *  índice (1 no primeiro dia) e, no Prefixado e no IPCA+, o título que o Simular compra em cada dia (vencimento,
+   *  preço de compra, taxa de compra) e, por vencimento, o preço e a taxa de venda de hoje ou o valor do resgate. */
+  var tsCache = null;
+  function tesouroSim(T) {
+    T = T || window.TESOURO_SIM;
+    if (!T || !T.d0) return null;
+    if (tsCache && tsCache.T === T) return tsCache.v;
+    var datas = datasDe(T.d0, T.dd), n = datas.length, selic = [1];
+    for (var i = 1; i < n; i++) selic.push(selic[i - 1] * (1 + (T.selic[i] || 0) / 1e8));
+    function tipo(o) {
+      var venc = [], pu = [], taxa = [], info = {}, k = 0, atual = null, aPu = 0, aTx = 0;
+      for (var j = 0; j < n; j++) {
+        while (k < o.trocas.length && o.trocas[k][0] <= j) atual = o.trocas[k++][1];
+        var p = o.pu[j], t = o.taxa[j], ok = atual != null && p != null;
+        if (p != null) aPu += p;
+        if (t != null) aTx += t;
+        venc.push(ok ? o.vencs[atual].venc : null);
+        pu.push(ok ? aPu / 100 : null);
+        taxa.push(ok && t != null ? aTx / 10000 : null);
+      }
+      o.vencs.forEach(function (x) { info[x.venc] = x; });
+      return { venc: venc, pu: pu, taxa: taxa, info: info };
+    }
+    var v = { data: T.data, datas: datas, selic: selic, prefixado: tipo(T.prefixado), ipca: tipo(T.ipca) };
+    tsCache = { T: T, v: v };
+    return v;
+  }
+
+  /** Custódia da B3 paga de i0 a i1 (impostos.js, pela regra de cada dia): `valorEm(i)` é o valor do título no dia i
+   *  antes da custódia, que sai dele. Devolve o total pago, em reais. */
+  function custodiaPaga(tipo, datas, i0, i1, valorEm) {
+    var I = window.RealTermsImpostos, pago = 0;
+    for (var i = i0 + 1; i <= i1; i++) {
+      var v = valorEm(i - 1) - pago, dias = (Date.parse(datas[i]) - Date.parse(datas[i - 1])) / 864e5;
+      pago += v * I.custodia(tipo, v, datas[i - 1]) * dias / 365.25;
+    }
+    return pago;
+  }
+
+  /** IOF e IR do resgate (impostos.js), pelos dias corridos de d0 a d1, sobre o ganho depois da custódia */
+  function resgateRendaFixa(investido, bruto, custodia, d0, d1) {
+    var I = window.RealTermsImpostos, dias = Math.round((Date.parse(d1) - Date.parse(d0)) / 864e5);
+    var ganho = bruto - custodia - investido, iof = ganho > 0 ? I.iof(dias) * ganho : 0;
+    var aliq = I.irRendaFixa(dias), ir = ganho - iof > 0 ? aliq * (ganho - iof) : 0;
+    return { dias: dias, iof: iof, aliquota: aliq, ir: ir, liquido: bruto - custodia - iof - ir };
+  }
+
+  /** `valor` no Tesouro Selic do dia a ao dia b (índices de ts.datas), vendido em b */
+  function pernaSelic(ts, a, b, valor) {
+    var em = function (i) { return valor * ts.selic[i] / ts.selic[a]; };
+    var bruto = em(b), cust = custodiaPaga("selic", ts.datas, a, b, em), r = resgateRendaFixa(valor, bruto, cust, ts.datas[a], ts.datas[b]);
+    return { bruto: bruto, custodia: cust, iof: r.iof, ir: r.ir, aliquota: r.aliquota, liquido: r.liquido };
+  }
+
+  /** `valor` no título sem cupom (prefixado ou ipca) que o Simular compra no dia a, vendido ao Tesouro no último dia
+   *  (fim) pelo preço de recompra; se ele venceu antes, o resgate líquido segue no Tesouro Selic até o fim. A custódia
+   *  conta sobre o valor que cresce do preço de compra ao de venda (ou ao resgate) a juro constante. */
+  function pernaTitulo(ts, chave, a, fim, valor) {
+    var s = ts[chave], venc = s.venc[a], x = venc && s.info[venc];
+    if (!x || !(x.resgate || x.pu)) return null;
+    var d0 = ts.datas[a], venceu = x.resgate != null, iV = venceu ? Math.min(desde(ts.datas, venc), fim) : fim;
+    var final1 = valor / s.pu[a] * (venceu ? x.resgate : x.pu), t1 = Date.parse(ts.datas[iV]) - Date.parse(d0);
+    var em = function (i) { return valor * Math.pow(final1 / valor, t1 > 0 ? (Date.parse(ts.datas[i]) - Date.parse(d0)) / t1 : 1); };
+    var cust = custodiaPaga(chave, ts.datas, a, iV, em), r1 = resgateRendaFixa(valor, final1, cust, d0, venceu ? venc : ts.datas[fim]);
+    var out = { chave: chave, compra: d0, venc: venc, taxa: s.taxa[a], venceu: venceu, taxaHoje: venceu ? null : x.taxa, precoEm: x.em || null,
+      bruto: final1, custodia: cust, iof: r1.iof, ir: r1.ir, aliquota: r1.aliquota, liquido: r1.liquido };
+    if (!venceu) return out;
+    var r2 = pernaSelic(ts, iV, fim, r1.liquido);   // o dinheiro do vencimento vai para o Tesouro Selic
+    out.bruto = final1 * ts.selic[fim] / ts.selic[iV];
+    out.custodia += r2.custodia; out.iof += r2.iof; out.ir += r2.ir; out.liquido = r2.liquido;
+    return out;
+  }
+
+  /** `valor` (R$) no Tesouro Direto comprado no primeiro dia com preços em ou depois de `data` (até uma semana depois)
+   *  e vendido no último dia com preços: { compra, venda, selic: {…, media: Selic média ao ano}, prefixado, ipca }.
+   *  Dia sem título à venda (venda suspensa) compra no primeiro dia seguinte que tem, até uma semana. */
+  function noTesouro(ts, data, valor) {
+    if (!ts) return null;
+    var a = desde(ts.datas, data), fim = ts.datas.length - 1, semana = Date.parse(data) + 7 * 864e5;
+    if (a >= fim || Date.parse(ts.datas[a]) > semana) return null;
+    var selic = pernaSelic(ts, a, fim, valor);
+    selic.compra = ts.datas[a];
+    selic.media = anual(ts.selic[fim] / ts.selic[a] - 1, ts.datas[a], ts.datas[fim]);
+    var titulo = function (chave) {
+      for (var i = a; i < fim && Date.parse(ts.datas[i]) <= semana; i++) if (ts[chave].venc[i]) return pernaTitulo(ts, chave, i, fim, valor);
+      return null;
+    };
+    return { compra: ts.datas[a], venda: ts.datas[fim], selic: selic, prefixado: titulo("prefixado"), ipca: titulo("ipca") };
   }
 
   function anual(total, d0, d1) {
@@ -510,10 +621,11 @@
     }
     var minha = ++rodada;
     alvo.innerHTML = '<section class="cartao"><p class="mudo">' + esc(L("Carregando o histórico…", "Loading price history…")) + "</p></section>";
-    Promise.all([carregar("_indices")].concat(ui.tickers.map(function (t) { return carregar(t).catch(function () { return t; }); })))
+    var semTesouro = function () { return null; };   // sem o arquivo do Tesouro, a simulação sai sem a comparação
+    Promise.all([carregar("_indices"), carregar("_tesouro_simular").catch(semTesouro)].concat(ui.tickers.map(function (t) { return carregar(t).catch(function () { return t; }); })))
       .then(function (res) {
         if (minha !== rodada) return;
-        var faltam = res.slice(1).filter(function (x) { return typeof x === "string"; });
+        var faltam = res.slice(2).filter(function (x) { return typeof x === "string"; });
         if (faltam.length) {
           alvo.innerHTML = '<section class="cartao"><p>' + esc(L("Sem histórico de cotações para ", "No price history for ") + faltam.join(", ")) + ".</p></section>";
           return;
@@ -558,6 +670,62 @@
     var noPrazo = c.itens.filter(function (x) { return x.dCompra <= umaSemana; });
     var dataTxt = X.data(noPrazo.length ? noPrazo[0].dCompra : c.dCompra);
 
+    // ------------------------------------------------------------ Tesouro comprado no mesmo dia
+    var tes = noTesouro(tesouroSim(), c.dCompra, valorBrl), blocoTesouro = "";
+    if (tes) {
+      var va = vendaAcoes(c, R);
+      var linhaTes = function (nome, sub, taxa, r, d0, d1, custos) {
+        // em US$, o retorno é o da moeda da tela (como nos números de cima): valor convertido pela PTAX de cada data
+        var tot = conv(r.liquido, d1) / conv(valorBrl, d0) - 1, anosP = (Date.parse(d1) - Date.parse(d0)) / (365.25 * 864e5);
+        var infl = !usd && ix && ix.ipca ? ipcaFim(ix.ipca, d1) / ipcaInicio(ix.ipca, d0) - 1 : null;
+        var realAa = infl != null && anosP >= 1 / 12 ? Math.pow((1 + tot) / (1 + infl), 1 / anosP) - 1 : null;
+        var aa = anual(tot, d0, d1);
+        return "<tr><td><b>" + esc(nome) + "</b>" + (sub ? '<br><small class="mudo">' + esc(sub) + "</small>" : "") + "</td>" +
+          '<td class="num">' + taxa + "</td>" +
+          '<td class="num">' + moeda(conv(r.bruto, d1)) + "</td>" +
+          '<td class="num">' + custos + "</td>" +
+          '<td class="num"><b>' + moeda(conv(r.liquido, d1)) + "</b></td>" +
+          '<td class="num ' + (aa != null && aa < 0 ? "neg" : "") + '">' + (aa == null ? "–" : pctS(aa)) + "</td>" +
+          (usd ? "" : '<td class="num ' + (realAa != null && realAa < 0 ? "neg" : "") + '">' + (realAa == null ? "–" : pctS(realAa)) + "</td>") + "</tr>";
+      };
+      var aliqTxt = function (a) { return X.pct(a, Math.round(a * 1000) % 10 ? 1 : 0); };   // 15%, 17,5%
+      var inteiro = function (v) { return (usd ? "US$ " : "R$ ") + nf(0).format(v); };
+      var custosTes = function (r) {
+        var partes = [L("IR ", "tax ") + aliqTxt(r.aliquota)];
+        if (r.iof > 0) partes.push("IOF");
+        partes.push(r.custodia >= 0.5 ? L("custódia ", "custody ") + inteiro(conv(r.custodia, tes.venda)) : L("sem custódia", "no custody fee"));
+        return moeda(conv(r.ir + r.iof + r.custodia, tes.venda)) + '<br><small class="mudo">' + esc(partes.join(" · ")) + "</small>";
+      };
+      var titulo = function (r, nome, taxaTxt) {
+        if (!r) return "";
+        var sub = r.compra !== tes.compra ? L("comprado em ", "bought on ") + X.data(r.compra) : "";
+        var nota = r.venceu ? L("venceu em ", "matured on ") + X.data(r.venc) + L("; depois, Tesouro Selic", "; then Tesouro Selic") :
+          r.taxaHoje != null ? L("vendido hoje a ", "sold today at ") + taxaTxt(r.taxaHoje) : "";
+        return linhaTes(nome + " " + r.venc.slice(0, 4), sub, (r.taxa == null ? "–" : esc(taxaTxt(r.taxa))) + (nota ? '<br><small class="mudo">' + esc(nota) + "</small>" : ""),
+          r, r.compra, tes.venda, custosTes(r));
+      };
+      var custosAcoes = va.ganho <= 0 ? esc(L("sem IR", "no tax")) + '<br><small class="mudo">' + esc(L("sem ganho na venda", "no gain on the sale")) + "</small>" :
+        va.isento ? esc(L("isento", "exempt")) + '<br><small class="mudo">' + esc(L("venda de até R$ 20 mil no mês", "sales up to R$ 20k in the month")) + "</small>" :
+          moeda(conv(va.ir, c.hoje)) + '<br><small class="mudo">' + esc(L("IR ", "tax ") + aliqTxt(va.aliquota) + L(" sobre o ganho", " on the gain")) + "</small>";
+      blocoTesouro = "<h3>" + esc(L("No Tesouro Direto, comprado no mesmo dia", "In Brazilian Treasuries (Tesouro Direto), bought the same day")) + "</h3>" +
+        '<p class="mudo sim-sub">' + esc(L("Os mesmos ", "The same ")) + moeda(conv(valorBrl, tes.compra)) +
+        esc(L(" em títulos do Tesouro comprados em " + X.data(tes.compra) + " e vendidos ao Tesouro em " + X.data(tes.venda) +
+          ", pelo preço de recompra do dia. O líquido desconta o IR, o IOF e a custódia da B3 nos títulos e, nas ações, o IR sobre o ganho na venda.",
+          " in Treasury bonds bought on " + X.data(tes.compra) + " and sold back to the Treasury on " + X.data(tes.venda) +
+          " at that day's buyback price. Net values deduct income tax, IOF and the B3 custody fee on the bonds and, for the stocks, the tax on the gain from selling them.")) + "</p>" +
+        '<div class="tabela-wrap"><table class="tabela-dem sim-tabela sim-tesouro"><thead><tr><th></th><th>' + esc(L("Taxa", "Rate")) + "</th><th>" +
+        esc(L("Hoje, antes do IR", "Today, before tax")) + "</th><th>" + esc(L("IR e custos", "Tax and fees")) + "</th><th>" + esc(L("Líquido", "Net")) + "</th><th>" +
+        esc(L("Ao ano, líquido", "Net, a year")) + "</th>" + (usd ? "" : "<th>" + esc(L("Acima da inflação, ao ano", "Above inflation, a year")) + "</th>") + "</tr></thead><tbody>" +
+        linhaTes(L("Sua carteira", "Your portfolio"), ui.tickers.join(", "), "–", { bruto: va.bruto, liquido: va.liquido }, c.dCompra, c.hoje, custosAcoes) +
+        linhaTes("Tesouro Selic", "", esc(L("Selic: ", "Selic: ") + X.pct(tes.selic.media, 1) + L(" ao ano em média", " a year on average")), tes.selic, tes.compra, tes.venda, custosTes(tes.selic)) +
+        titulo(tes.prefixado, "Tesouro Prefixado", function (t) { return X.pct(t, 2) + L(" ao ano", " a year"); }) +
+        titulo(tes.ipca, "Tesouro IPCA+", function (t) { return "IPCA + " + X.pct(t, 2); }) +
+        "</tbody></table></div>" +
+        '<p class="aviso">' + esc(L(
+          "Títulos sem cupom: o Tesouro Prefixado à venda no dia com vencimento mais perto de 5 anos e o Tesouro IPCA+ mais perto de 10, as mesmas referências da aba Tesouro. Se ele venceu antes de hoje, o resgate, já sem o IR, segue no Tesouro Selic. O Tesouro Selic acompanha, dia a dia, o preço de venda do título de vencimento mais curto. IR da renda fixa pelo prazo (22,5% até 180 dias, 20% até 360, 17,5% até 720 e 15% depois), sobre o ganho depois da custódia; custódia da B3 de 0,30% ao ano até 2018, 0,25% de 2019 a 2021 e 0,20% desde 2022, com o Tesouro Selic isento até R$ 10 mil desde agosto de 2020. Ações: 15% sobre o ganho (valor das ações menos o investido e os proventos reinvestidos), com isenção quando a venda do mês soma até R$ 20 mil. Sem taxas de corretora. Preços e taxas do Tesouro Nacional (Tesouro Transparente, licença ODbL).",
+          "Zero-coupon bonds: the fixed-rate bond (Tesouro Prefixado) on sale that day with maturity closest to 5 years and the inflation-linked bond (Tesouro IPCA+) closest to 10, the same benchmarks as the Treasuries tab. If it matured before today, the redemption, net of tax, moves to Tesouro Selic. Tesouro Selic follows, day by day, the sale price of the shortest bond. Fixed-income tax by holding period (22.5% up to 180 days, 20% up to 360, 17.5% up to 720 and 15% after), on the gain after custody; B3 custody fee of 0.30% a year through 2018, 0.25% from 2019 to 2021 and 0.20% since 2022, with Tesouro Selic exempt up to R$ 10k since August 2020. Stocks: 15% on the gain (value of the shares minus the amount invested and reinvested payouts), exempt when the month's sales add up to R$ 20k or less. No brokerage fees. Bond prices and rates from Brazil's National Treasury (Tesouro Transparente, ODbL license).")) + "</p>";
+    }
+
     // ------------------------------------------------------------ passado
     var kpi = function (rot, val, sub, cls) {
       return '<div class="sim-kpi"><span class="sim-kpi-rot">' + esc(rot) + '</span><b class="' + (cls || "") + '">' + val + "</b>" + (sub ? '<small>' + sub + "</small>" : "") + "</div>";
@@ -591,8 +759,9 @@
           '<td class="num">' + (a == null ? "–" : pctS(a)) + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<p class="aviso">' + esc(L(
-        "Valorização: preço de hoje × ações compradas, já com desdobramentos, grupamentos e bonificações. Proventos: dividendos, JCP" + (ui.irJcp ? " (menos o IR retido na fonte pela data-com: " + window.RealTermsImpostos.textoJcp() + ")" : " (brutos)") + " e rendimentos com data-com depois da compra; os ainda não pagos contam como a receber. Com reinvestimento, cada provento compra ações no fechamento do dia do pagamento. Sem custos de corretagem nem impostos sobre o ganho de capital. Cotações e proventos da B3; CDI e IPCA do Banco Central.",
-        "Price change: today's price × shares bought, adjusted for splits, reverse splits and bonus shares. Payouts: dividends, interest on equity (JCP" + (ui.irJcp ? ", net of the tax withheld at source by record date: " + window.RealTermsImpostos.textoJcp(true) : ", gross") + ") and other cash distributions with a record date after the purchase; unpaid ones count as receivable. With reinvestment, each payout buys shares at the close of its payment date. No brokerage fees or capital gains tax. Prices and payouts from B3; CDI and inflation (IPCA) from Brazil's central bank.")) + "</p>" +
+        "Valorização: preço de hoje × ações compradas, já com desdobramentos, grupamentos e bonificações. Proventos: dividendos, JCP" + (ui.irJcp ? " (menos o IR retido na fonte pela data-com: " + window.RealTermsImpostos.textoJcp() + ")" : " (brutos)") + " e rendimentos com data-com depois da compra; os ainda não pagos contam como a receber. Com reinvestimento, cada provento compra ações no fechamento do dia do pagamento. Sem custos de corretagem; o IR sobre o ganho na venda das ações só entra na comparação com o Tesouro, abaixo. Cotações e proventos da B3; CDI e IPCA do Banco Central.",
+        "Price change: today's price × shares bought, adjusted for splits, reverse splits and bonus shares. Payouts: dividends, interest on equity (JCP" + (ui.irJcp ? ", net of the tax withheld at source by record date: " + window.RealTermsImpostos.textoJcp(true) : ", gross") + ") and other cash distributions with a record date after the purchase; unpaid ones count as receivable. With reinvestment, each payout buys shares at the close of its payment date. No brokerage fees; the tax on the gain from selling the shares only enters the comparison with Treasuries, below. Prices and payouts from B3; CDI and inflation (IPCA) from Brazil's central bank.")) + "</p>" +
+      blocoTesouro +
       "</section>";
 
     // ------------------------------------------------------------ futuro
@@ -692,6 +861,7 @@
     render: render, decodificar: decodificar, simularTicker: simularTicker, simularCarteira: simularCarteira,
     pressupostos: pressupostos, fundamentos: fundamentos, ancoraMercado: ancoraMercado, projetar: projetar, retornosSemanais: retornosSemanais, volatilidade: volatilidade,
     correlacao: correlacao, anual: anual, semana: semana, ipcaInicio: ipcaInicio, ipcaFim: ipcaFim, phi: phi,
+    vendaAcoes: vendaAcoes, tesouroSim: tesouroSim, noTesouro: noTesouro, custodiaPaga: custodiaPaga,
   };
   // app.js roteia antes deste arquivo carregar: se a página já é a do simulador, desenha agora
   if (typeof document !== "undefined" && document.body && document.body.getAttribute("data-pagina") === "simular") render(document.getElementById("app"));
