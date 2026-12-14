@@ -246,7 +246,10 @@ class Saida(unittest.TestCase):
                 return [(date(2025, 1, 2), 0.05), (date(2025, 1, 3), 0.05), (date(2025, 1, 6), 0.05)]
             return [(date(2025, m, 1), 0.5) for m in range(1, 13)]
 
-        with mock.patch.object(H, "serie_sgs", sgs), mock.patch.object(H.P, "baixar", side_effect=OSError), \
+        # pasta de fontes vazia: no Actions, scripts/sources volta do cache com a PTAX guardada, e
+        # indices() a usaria com o download falhando
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(H.P, "FONTES", Path(tmp)), \
+                mock.patch.object(H, "serie_sgs", sgs), mock.patch.object(H.P, "baixar", side_effect=OSError), \
                 mock.patch("builtins.print"):
             ind = H.indices(date(2025, 12, 31))
         self.assertEqual(ind["cdi"]["d0"], "2025-01-02")

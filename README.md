@@ -169,7 +169,7 @@ Abaixo do corte, a empresa fica fora de tudo: `processar.py` aplica o corte logo
 
 - DFP: https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/
 - FCA (tickers, setor, segmento, controle, negociação no exterior): https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FCA/DADOS/
-- Cotações: série histórica da B3 (COTAHIST), https://bvmf.bmfbovespa.com.br/InstDados/SerHist/. Arquivos diários a partir de 2018 (último pregão de cada ano e os 21 pregões mais recentes, para preço atual e liquidez); anuais de 2009 a 2017.
+- Cotações: série histórica da B3 (COTAHIST), https://bvmf.bmfbovespa.com.br/InstDados/SerHist/. Arquivos diários a partir de 2018 (último pregão de cada ano e os 21 pregões mais recentes, para preço atual e liquidez); anuais de 2009 a 2017. Empresa que trocou de código (ELET3 → AXIA3, CCRO3 → MOTV3) tem os fins de ano anteriores à troca pelo código antigo da mesma ação: os que `scripts/historico.py` costurou à série diária (campo `cod` de `data/historico/<TICKER>.js`, da execução anterior), só com negócio em dezembro daquele ano. A página da empresa avisa sob o gráfico de cotação.
 - Lista de emissores da B3 (CNPJ, código CVM, raiz do ticker) e ficha de cada emissor (ações ON/PN atuais, proventos com data-com): API pública `sistemaswebb3-listados.b3.com.br`
 - PTAX venda diária: API SGS do Banco Central, série 1
 - CDI diário (série 12) e IPCA mensal (série 433): API SGS do Banco Central, para a aba Simular
