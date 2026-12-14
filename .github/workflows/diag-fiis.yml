@@ -25,4 +25,4 @@ jobs:
           key: fontes-diagnostico-sem-chave
           restore-keys: fontes-
       - name: Perfil dos dados
-        run: python3 -u scripts/diag_fiis.py
+        run: python3 -u scripts/diag_fiis2.py
