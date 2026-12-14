@@ -786,6 +786,26 @@
   ];
   var SEM_HISTORICO = function () { return '<p class="mudo">' + L("Sem histórico diário de cotações para este ticker.", "No daily price history for this ticker.") + "</p>"; };
 
+  /** "Inclui as cotações de ELET3, código anterior da mesma ação": os códigos antigos que scripts/historico.py
+   *  costurou ao histórico diário do ticker (h.cod, conferidos pelo preço contínuo na troca). São os mesmos
+   *  que dão os fins de ano antes da troca em empresas.js (processar.py, precos_de_codigos_antigos). */
+  function textoCodigosAntigos(tk) {
+    var h = window.HIST && window.HIST[tk];
+    var c = h && h.cod ? h.cod.map(function (x) { return x[0]; }) : [];
+    if (!c.length) return "";
+    var lista = c.length === 1 ? c[0] : c.slice(0, -1).join(", ") + L(" e ", " and ") + c[c.length - 1];
+    return c.length === 1 ?
+      L("Inclui as cotações de " + lista + ", código anterior da mesma ação.", "Includes prices of " + lista + ", the same share's previous ticker.") :
+      L("Inclui as cotações de " + lista + ", códigos anteriores da mesma ação.", "Includes prices of " + lista + ", the same share's previous tickers.");
+  }
+  /** nota sob o gráfico de cotação de fim de ano: só quando o histórico do ticker do gráfico já chegou */
+  function notaCodigosGrafico() {
+    var el = document.getElementById("g-cotacao-cod"), tk = el && el.getAttribute("data-tk");
+    if (!el) return;
+    var txt = tk ? textoCodigosAntigos(tk) : "";
+    el.textContent = txt ? " " + txt : "";
+  }
+
   function secaoRisco(cap) {
     return '<section class="cartao secao" id="s-risco"><div class="cab-secao"><h2>' + cap("s-risco") + L("Retorno e risco", "Return and risk") + "</h2>" +
       '<span class="mudo sub" id="risco-sub"></span></div><div id="risco-corpo"><p class="mudo">' +
@@ -900,7 +920,9 @@
         "Total return: dividends, interest on equity (gross) and other payouts reinvested at the close of the trading day after the record date, before taxes and costs. " +
         (comIpca ? "IPCA: the latest 1, 3, 6, 12, 36, 60 and 120 months published (through " + mesAno(ipcaAte) + ") and, year to date, from January through then. " : "") +
         (usd ? "In US$, each close at that day's PTAX rate. " : "") +
-        "Volatility and drawdown use total return; low and high use the price. Past returns don't guarantee future returns.")) + "</p>";
+        "Volatility and drawdown use total return; low and high use the price. Past returns don't guarantee future returns.")) +
+      (textoCodigosAntigos(tk) ? " " + esc(textoCodigosAntigos(tk)) : "") + "</p>";
+    notaCodigosGrafico();
     linhaDividendos(e, tk, d);
   }
 
@@ -1081,7 +1103,7 @@
     var graficos =
       '<div class="duas bloco">' +
       '<section class="cartao"><h2>' + esc(tf("g_cotacao", ticker)) + '</h2><div class="grafico" id="g-cotacao"></div>' +
-      '<p class="aviso">' + t("g_cotacao_aviso") + "</p></section>" +
+      '<p class="aviso">' + t("g_cotacao_aviso") + '<span id="g-cotacao-cod"></span></p></section>' +
       '<section class="cartao"><h2>' + t("g_mult") + '</h2><div class="grafico" id="g-multiplos"></div>' +
       '<p class="aviso">' + t("g_mult_aviso") + "</p></section></div>" +
       '<div class="duas bloco">' +
@@ -1187,6 +1209,8 @@
 
     var tk = e.precos_ano[estado.ticker] ? estado.ticker : e.ticker;
     var px = precosAno(e, tk);
+    var nc = document.getElementById("g-cotacao-cod");
+    if (nc) { nc.setAttribute("data-tk", px ? tk : ""); notaCodigosGrafico(); }
     if (px) {
       // na base de ações de hoje: desdobramento ou grupamento não viram falsa queda ou alta
       var pxAj = px.map(function (v, k) { return v == null ? null : v / fatorPreco(e, k); });
