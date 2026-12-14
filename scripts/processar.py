@@ -49,6 +49,9 @@ SAIDA_AGENDA = RAIZ / "data" / "agenda.js"
 # balanço e do fluxo de caixa de cada DFP e qual série do site cada uma alimenta. BRUTOS[cnpj][demo][ano]
 BRUTOS = {}
 SAIDA_BRUTOS = RAIZ / "data" / "brutos"
+# histórico diário de cada ticker (scripts/historico.py, roda depois deste): daqui só se lê quais
+# códigos antigos da mesma ação ele costurou (ELET3 antes de AXIA3)
+HISTORICO = RAIZ / "data" / "historico"
 
 URL_ITR = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS/itr_cia_aberta_{ano}.zip"
 URL_DFP = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/dfp_cia_aberta_{ano}.zip"
@@ -1442,6 +1445,45 @@ def carregar_cotacoes(tickers):
     return anuais, recentes, vol_medio
 
 
+def codigos_antigos(ticker, pasta=HISTORICO):
+    """[(código, primeira data)] dos códigos antigos da mesma ação que scripts/historico.py costurou
+    à série diária do ticker na execução anterior (campo "cod" de data/historico/<TICKER>.js). Lá a
+    troca só vale com o preço contínuo entre o último pregão do código antigo e o primeiro do novo:
+    troca de código, não de papel. Sem arquivo ou sem código antigo, lista vazia."""
+    try:
+        txt = (pasta / f"{ticker}.js").read_text(encoding="utf-8")
+        corpo = json.loads(txt[txt.index("]=") + 2:txt.rindex(";")])
+    except (OSError, ValueError):
+        return []
+    return [(c, d) for c, d in corpo.get("cod") or []]
+
+
+def precos_de_codigos_antigos(anos, precos_ano, anuais, antigos):
+    """Fim de ano sem cotação, antes do primeiro fim de ano cotado do próprio ticker, recebe o
+    fechamento do código antigo da mesma ação (ELET3 até 2024, AXIA3 em 2025). Depois do primeiro,
+    ano sem preço é ano sem negócio, e fica vazio. Vale o código mais recente que já estava em uso
+    naquele fim de ano (primeira data até janeiro do ano seguinte) e negociou em dezembro: código
+    que parou no meio do ano não dá preço de fim de ano. Preço que já existe não muda.
+    antigos: {ticker: [(código, primeira data)]}. Muda precos_ano; devolve {ticker: {código: anos}}."""
+    usados = {}
+    for t, cods in antigos.items():
+        v = precos_ano.get(t)
+        if not v or not cods:
+            continue
+        proprio = next((i for i, p in enumerate(v) if p), len(v))
+        for i in range(proprio):
+            a = anos[i]
+            for cod, desde in sorted(cods, key=lambda x: x[1], reverse=True):
+                if desde > f"{a + 1}-01-31":
+                    continue  # o código ainda não era desta ação nesse fim de ano
+                data, preco = (anuais.get(a, {}).get(cod) or (None, None))[:2]
+                if preco and data[:7] == f"{a}-12":
+                    v[i] = preco
+                    usados.setdefault(t, {}).setdefault(cod, []).append(a)
+                    break
+    return usados
+
+
 def preco_por_classe(precos, tickers, units):
     """Preço de uma ação ON e de uma PN; units entram divididas pela composição quando a classe não negocia."""
     def classe(t):
@@ -1690,6 +1732,7 @@ def main():
 
     empresas = []
     agenda = {}
+    com_antigos = []
     for cnpj, info in cad.items():
         if cnpj not in base:
             continue
@@ -1703,8 +1746,11 @@ def main():
             any(p in info["setor"].lower() for p in SETORES_FINANCEIROS)
 
         tk, units = info["tickers"], info["units"]
-        # fechamento de cada ticker no fim de cada exercício e valor de mercado na mesma data
+        # fechamento de cada ticker no fim de cada exercício e valor de mercado na mesma data; antes da
+        # troca de código, o do código antigo da mesma ação
         precos_ano = {t: [anuais.get(a, {}).get(t, (None, None))[1] for a in anos] for t in tk}
+        for t, cods in precos_de_codigos_antigos(anos, precos_ano, anuais, {t: codigos_antigos(t) for t in tk}).items():
+            com_antigos.append(f"{t} ← " + ", ".join(f"{c} ({min(a)}–{max(a)})" for c, a in cods.items()))
         corrigir_escala_por_preco(anos, s, precos_ano)
         ancorar_estimativas(s)
         corrigir_ano_pelo_lpa(anos, s)
@@ -1769,6 +1815,8 @@ def main():
             },
         })
 
+    if com_antigos:
+        print(f"  fins de ano com o código antigo da mesma ação: {'; '.join(com_antigos)}")
     empresas.sort(key=lambda e: e["ticker"])
     dados = {
         "gerado_em": datetime.now().strftime("%Y-%m-%d %H:%M"),

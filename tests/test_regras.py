@@ -142,6 +142,69 @@ class ClassesEValorDeMercado(unittest.TestCase):
         self.assertEqual(P.ticker_principal(["PETR3", "PETR4"]), "PETR4")
 
 
+class FinsDeAnoDoCodigoAntigo(unittest.TestCase):
+    """Troca de código (ELET3 → AXIA3 em 2025): os fins de ano antes da troca vêm do código antigo
+    da mesma ação, que scripts/historico.py costurou à série diária conferindo o preço na troca."""
+
+    def test_le_o_codigo_costurado_no_arquivo_do_historico(self):
+        import historico as H
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(H, "SAIDA", Path(d)):
+            serie_ = {"2024-12-30": 36.0, "2025-12-11": 60.0}
+            H.escrever("AXIA3", serie_, [], [], [("ELET3", "2010-01-04")], date(2026, 12, 11))
+            H.escrever("PETR4", serie_, [], [], [], date(2026, 12, 11))
+            self.assertEqual(P.codigos_antigos("AXIA3", Path(d)), [("ELET3", "2010-01-04")])
+            self.assertEqual(P.codigos_antigos("PETR4", Path(d)), [])
+            self.assertEqual(P.codigos_antigos("XPTO3", Path(d)), [])   # sem arquivo
+
+    def test_eletrobras_fins_de_ano_do_elet3(self):
+        anos = [2023, 2024, 2025]
+        precos = {"AXIA3": [None, None, 60.0], "AXIA6": [None, None, 61.0]}
+        anuais = {2023: {"ELET3": ("2023-12-28", 42.0, 1), "ELET6": ("2023-12-28", 46.0, 1)},
+                  2024: {"ELET3": ("2024-12-30", 36.0, 1), "ELET6": ("2024-12-30", 39.0, 1)},
+                  2025: {"AXIA3": ("2025-12-30", 60.0, 1), "AXIA6": ("2025-12-30", 61.0, 1)}}
+        usados = P.precos_de_codigos_antigos(anos, precos, anuais, {"AXIA3": [("ELET3", "2010-01-04")],
+                                                                    "AXIA6": [("ELET6", "2010-01-04")]})
+        self.assertEqual(precos, {"AXIA3": [42.0, 36.0, 60.0], "AXIA6": [46.0, 39.0, 61.0]})
+        self.assertEqual(usados, {"AXIA3": {"ELET3": [2023, 2024]}, "AXIA6": {"ELET6": [2023, 2024]}})
+        # o valor de mercado desses anos passa a existir
+        vm = P.valor_mercado({"AXIA3": 42.0, "AXIA6": 46.0}, ["AXIA3", "AXIA6"], {}, 1_000, 500, 1_500)
+        self.assertEqual(vm, round((1_000 * 42.0 + 500 * 46.0) / 1000))
+
+    def test_preco_que_existe_nao_muda_e_ano_sem_negocio_depois_fica_vazio(self):
+        anos = [2020, 2021, 2022]
+        precos = {"NOVO3": [None, 10.0, None]}
+        anuais = {2020: {"VELH3": ("2020-12-30", 8.0, 1)},
+                  2021: {"VELH3": ("2021-12-30", 99.0, 1)},   # código antigo reaproveitado por outro papel
+                  2022: {"VELH3": ("2022-12-29", 99.0, 1)}}
+        P.precos_de_codigos_antigos(anos, precos, anuais, {"NOVO3": [("VELH3", "2015-01-02")]})
+        self.assertEqual(precos["NOVO3"], [8.0, 10.0, None])
+
+    def test_codigo_que_parou_no_meio_do_ano_nao_da_fim_de_ano(self):
+        # arquivo anual da B3: o último negócio do código antigo foi em junho
+        precos = {"NOVO3": [None, 12.0]}
+        P.precos_de_codigos_antigos([2016, 2017], precos, {2016: {"VELH3": ("2016-06-30", 9.0, 1)}},
+                                    {"NOVO3": [("VELH3", "2010-01-04")]})
+        self.assertEqual(precos["NOVO3"], [None, 12.0])
+
+    def test_dois_codigos_antigos_vale_o_que_estava_em_uso(self):
+        # Allos: SSBR3 (Sonae Sierra) até 2019, ALSO3 (Aliansce Sonae) até 2023, ALOS3 depois
+        anos = [2018, 2019, 2023]
+        precos = {"ALOS3": [None, None, 22.0]}
+        anuais = {2018: {"SSBR3": ("2018-12-28", 24.0, 1), "ALSO3": ("2018-12-28", 5.0, 1)},  # ALSO3 ainda não era dela
+                  2019: {"ALSO3": ("2019-12-30", 58.0, 1)}}
+        usados = P.precos_de_codigos_antigos(anos, precos, anuais,
+                                             {"ALOS3": [("SSBR3", "2011-02-03"), ("ALSO3", "2019-08-06")]})
+        self.assertEqual(precos["ALOS3"], [24.0, 58.0, 22.0])
+        self.assertEqual(usados, {"ALOS3": {"SSBR3": [2018], "ALSO3": [2019]}})
+
+    def test_codigo_em_uso_desde_o_comeco_do_historico_vale_para_o_ano_anterior(self):
+        # o histórico diário começa em 2010: ELET3 já negociava no fim de 2009
+        precos = {"AXIA3": [None]}
+        P.precos_de_codigos_antigos([2009], precos, {2009: {"ELET3": ("2009-12-30", 30.0, 1)}},
+                                    {"AXIA3": [("ELET3", "2010-01-04")]})
+        self.assertEqual(precos["AXIA3"], [30.0])
+
+
 class Cadastro(unittest.TestCase):
     def test_composicao_de_units(self):
         self.assertEqual(P.composicao_unit("1 ON + 2 PN"), [1, 2])
