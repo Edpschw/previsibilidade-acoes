@@ -69,7 +69,8 @@
   }
 
   var decodificados = {};
-  /** série diária do ticker: datas, fechamento ajustado (base de ações de hoje) e índice de retorno total */
+  /** série diária do ticker: datas, fechamento ajustado (base de ações de hoje), índice de retorno total e
+   *  provento por ação que entra em cada pregão (na mesma base; a página da empresa usa no dividend yield) */
   function diario(tk) {
     var h = window.HIST && window.HIST[tk];
     if (!h) return null;
@@ -94,7 +95,7 @@
     var tr = new Array(n);
     tr[0] = 1;
     for (i = 1; i < n; i++) tr[i] = tr[i - 1] * (aj[i] + prov[i]) / aj[i - 1];
-    decodificados[tk] = { h: h, datas: datas, aj: aj, tr: tr };
+    decodificados[tk] = { h: h, datas: datas, aj: aj, tr: tr, prov: prov };
     return decodificados[tk];
   }
 
@@ -728,7 +729,7 @@
     largura = caixa.clientWidth;
   }
 
-  window.RealTermsGraficos = { render: render, diario: diario, semanal: semanal, anual: anual, diaria: diaria, indicadores: indicadores,
+  window.RealTermsGraficos = { render: render, carregar: carregar, diario: diario, semanal: semanal, anual: anual, diaria: diaria, indicadores: indicadores,
     lwc: LWC, isoDe: isoDe, marcaData: marcaData, casas: casas };
   // app.js roteia antes deste arquivo carregar: se a página aberta já é a de gráficos, desenha agora
   if (typeof document !== "undefined" && document.body && document.body.getAttribute("data-pagina") === "graficos") render(document.getElementById("app"));
