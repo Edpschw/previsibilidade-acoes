@@ -59,6 +59,7 @@ PREGOES_LIQUIDEZ = 21        # volume médio por pregão do último mês, como n
 FNET_SEGUNDOS = float(os.environ.get("FIIS_FNET_SEGUNDOS", "240"))  # teto de tempo por execução para documentos novos
 FNET_FIOS = int(os.environ.get("FIIS_FNET_FIOS", "4"))
 UA = {"User-Agent": "Mozilla/5.0"}
+LEITOR_FNET = 2              # versão da leitura dos documentos do Fundos.NET: mudou, lê tudo de novo uma vez
 
 # Composição do ativo (informe mensal, R$): imóveis inclui terrenos, direitos reais e participação em
 # sociedades de propósito específico que só têm imóveis; recebíveis são CRI, LCI, LIG e outros títulos de crédito.
@@ -78,8 +79,8 @@ CNPJ_POR_CODIGO = {
     "PSEC11": "35507457000171",   # Pátria Securities
     "TVRI11": "14410722000129",   # Tivio Renda Imobiliária
 }
-TIPOS_CREDITO = ("CRI", "CRA", "CRI/CRA", "LCI", "LCA", "LCI/LCA", "LIG", "Debêntures", "Debentures", "Nota Promissória",
-                 "Notas Promissórias", "CCI", "CCB")
+TIPOS_CREDITO = ("CRI", "CRA", "LCI", "LCA", "LIG", "DEBENT", "NOTA PROMISS", "CCI", "CCB")   # começo do "Tipo", em maiúsculas
+TIPOS_FUNDO = ("FII", "FIDC", "FIP", "FIA")   # "Outras Cotas de FI" são quase sempre fundos de caixa: ficam de fora
 
 
 # ---------------------------------------------------------------- utilidades
@@ -218,9 +219,10 @@ def zip_cvm(tipo, ano, hoje):
 
 
 def arquivo(zf, parte):
-    """Nome do CSV do ZIP cujo nome termina em _<parte>_<ano>.csv."""
+    """Nome do CSV da parte pedida: inf_trimestral_fii_<parte>_<ano>.csv. O nome inteiro da parte, para "imovel"
+    não pegar "aquisicao_imovel" nem "alienacao_imovel"."""
     for n in zf.namelist():
-        if re.search(rf"_{parte}_\d{{4}}\.csv$", n):
+        if re.search(rf"(^|/)inf_[a-z]+_fii_{parte}_\d{{4}}\.csv$", n):
             return n
     return None
 
@@ -452,9 +454,12 @@ def ler_informe_rendimentos(xml_bytes):
         except Exception:  # noqa: BLE001
             return []
     out = []
-    for prov in raiz.iter("Provento"):
-        isin = (prov.findtext("CodISIN") or "").strip().upper()
-        cod = (prov.findtext("CodNegociacao") or "").strip().upper()
+    blocos = [(p, p.findtext("CodISIN"), p.findtext("CodNegociacao")) for p in raiz.iter("Provento")]
+    if not blocos:  # formato até 2022: o ISIN e o código da cota ficam nos dados gerais, um bloco só
+        isin, cod = raiz.findtext(".//CodISINCota") or raiz.findtext(".//CodISIN"), raiz.findtext(".//CodNegociacaoCota") or raiz.findtext(".//CodNegociacao")
+        blocos = [(b, isin, cod) for b in raiz.iter("InformeRendimentos")]
+    for prov, isin, cod in blocos:
+        isin, cod = (isin or "").strip().upper(), (cod or "").strip().upper()
         for tag, tipo in (("Rendimento", "r"), ("Amortizacao", "a")):
             for el in prov.findall(tag):
                 com, pag = (el.findtext("DataBase") or "").strip()[:10], (el.findtext("DataPagamento") or "").strip()[:10]
@@ -593,12 +598,32 @@ def segmento(meses_geral):
     return atual, antes
 
 
-def dy_12m(rends, preco, hoje):
-    """(soma dos rendimentos com data-com nos últimos 12 meses, quantos, DY sobre o preço)."""
-    corte = (hoje - timedelta(days=365)).isoformat()
-    vs = [x[1] for x in rends if x[2] == "r" and corte < x[0] <= hoje.isoformat()]
+def fator_depois(ev, data):
+    """Quantas cotas de hoje vale uma cota da data (aaaa-mm-dd): produto dos desdobramentos e grupamentos cujo último
+    dia "com" é a data ou depois (a quantidade muda no dia seguinte ao último dia "com")."""
+    f = 1.0
+    for e in ev or ():
+        if e["data"] >= data:
+            f *= e["fator"]
+    return f
+
+
+def janela_12m(rends, hoje):
+    """Os 12 meses do DY: do mês atual, se já teve data-com de rendimento nele, senão do mês passado, para trás.
+    Por mês de calendário, para um fundo que paga todo mês somar 12 rendimentos mesmo quando o dia da data-com
+    muda de um mês para o outro. ('aaaa-mm' inicial, final)."""
+    m = hoje.isoformat()[:7]
+    fim = m if any(x[2] == "r" and x[0][:7] == m and x[0] <= hoje.isoformat() for x in rends) else soma_meses(m, -1)
+    return soma_meses(fim, -11), fim
+
+
+def dy_12m(rends, preco, hoje, ev=None):
+    """(soma dos rendimentos com data-com nos 12 meses da janela, em R$ por cota de hoje; quantos; DY sobre o preço;
+    janela)."""
+    ini, fim = janela_12m(rends, hoje)
+    vs = [x[1] / fator_depois(ev, x[0]) for x in rends if x[2] == "r" and ini <= x[0][:7] <= fim and x[0] <= hoje.isoformat()]
     soma = round(sum(vs), 8)
-    return soma, len(vs), (soma / preco if preco and vs else None)
+    return soma, len(vs), (soma / preco if preco and vs else None), [ini, fim]
 
 
 def vacancia(imoveis):
@@ -635,53 +660,69 @@ def setores_inquilinos(inquilinos):
 
 def carteira_credito(ativos):
     """CRIs, CRAs, LCIs e outros títulos de crédito do informe trimestral: [(tipo, emissor, valor R$, vencimento)] do
-    maior para o menor, e cotas de outros fundos: [(nome, valor)]."""
+    maior para o menor, e cotas de outros fundos imobiliários (e FIDC, FIP, FIA): [(nome, valor)]."""
     credito, fundos = [], []
     for r in ativos:
-        tipo = (r.get("Tipo") or "").strip()
+        tipo = re.sub(r"\s+", " ", (r.get("Tipo") or "").strip())
         v = num(r.get("Valor"))
         if not v or v <= 0:
             continue
         emissor = re.sub(r"\s+", " ", (r.get("Emissor") or r.get("Nome_Ativo") or "").strip())
-        if tipo.upper() in ("FII", "FIDC", "FIP", "FIA", "FI") or tipo.lower().startswith("cotas de"):
+        if tipo.upper() in TIPOS_FUNDO:
             fundos.append((emissor, round(v)))
-        elif any(tipo.upper().startswith(t.upper()) for t in TIPOS_CREDITO):
+        elif tipo.upper().startswith(TIPOS_CREDITO):
             credito.append((tipo, emissor, round(v), (r.get("Data_Vencimento") or "")[:10] or None))
     credito.sort(key=lambda x: -x[2])
     fundos.sort(key=lambda x: -x[1])
     return credito, fundos
 
 
-def resultado_trimestres(resultados, cotas_por_mes):
-    """[(trimestre 'AAAA-MM', resultado financeiro líquido, rendimentos declarados, cotas)] por data de referência."""
-    out = []
+def fim_do_mes(m):
+    """'2026-09' → '2026-09-30'."""
+    return (date(int(soma_meses(m, 1)[:4]), int(soma_meses(m, 1)[5:7]), 1) - timedelta(days=1)).isoformat()
+
+
+def resultado_trimestres(resultados, cotas_por_mes, rends, ev):
+    """Um por trimestre do informe trimestral: [trimestre 'aaaa-mm', resultado financeiro líquido do trimestre (R$),
+    cotas no fim do trimestre, fatia do resultado que o fundo diz ter declarado como rendimento (como informou; no
+    2º trimestre de cada semestre costuma ser a do semestre), resultado por cota, rendimentos por cota com data-com
+    nos três meses]. Os dois por cota na base de cotas de hoje (desdobramentos e grupamentos depois descontados)."""
+    por_mes = {}
     for (_, data), ls in sorted(resultados.items(), key=lambda x: x[0][1]):
-        r = ls[-1]
-        m = mes(data)
+        por_mes[mes(data)] = (data, ls[-1])   # duas datas no mesmo mês (30 e 31/03): vale a mais nova
+    out = []
+    for m, (data, r) in sorted(por_mes.items()):
+        res = num(r.get("Resultado_Trimestral_Liquido_Financeiro"))
         cotas = cotas_por_mes.get(m) or cotas_por_mes.get(soma_meses(m, -1))
-        out.append((m, num(r.get("Resultado_Trimestral_Liquido_Financeiro")), num(r.get("Rendimentos_Declarados")), cotas))
+        f = fator_depois(ev, fim_do_mes(m))
+        res_cota = res / cotas / f if res is not None and cotas else None
+        meses = (soma_meses(m, -2), soma_meses(m, -1), m)
+        rend = sum(x[1] / fator_depois(ev, x[0]) for x in rends if x[2] == "r" and x[0][:7] in meses)
+        pct = num(r.get("Percentual_Resultado_Financeiro_Liquido_Declarado"))
+        r6 = lambda v: None if v is None else round(v, 6)  # noqa: E731
+        out.append([m, None if res is None else round(res), None if cotas is None else round(cotas), r6(pct), r6(res_cota), r6(rend)])
     return out
 
 
-def conferencia_cvm(rends, mensal):
-    """Rendimento de cada mês: B3/Fundos.NET (por mês da data-com) × "dividend yield do mês" que o fundo informa à
-    CVM vezes o valor patrimonial da cota. {meses, batem, exemplo do primeiro que não bate}. Só os últimos 12 meses
-    com informe."""
-    por_mes = {}
-    for x in rends:
-        com, v, tipo = x[0], x[1], x[2]
-        if tipo == "r":
-            por_mes[com[:7]] = por_mes.get(com[:7], 0) + v
-    meses = sorted(m for m in mensal if mensal[m].get("Percentual_Dividend_Yield_Mes") is not None and mensal[m].get("Valor_Patrimonial_Cotas"))[-12:]
-    batem, nao = 0, None
-    for m in meses:
-        cvm = mensal[m]["Percentual_Dividend_Yield_Mes"] * mensal[m]["Valor_Patrimonial_Cotas"]
-        b3 = por_mes.get(m, 0)
-        if abs(cvm - b3) <= max(0.01, 0.02 * abs(b3)):
-            batem += 1
-        elif nao is None:
-            nao = [m, round(b3, 4), round(cvm, 4)]
-    return {"meses": len(meses), "batem": batem, "exemplo": nao}
+def payout_semestre(trimestres, hoje):
+    """Rendimentos ÷ resultado, por cota, nos dois últimos trimestres do informe (os rendimentos de um mês às vezes
+    saem com data-com no mês seguinte; seis meses diluem a diferença). None sem os dois trimestres, com resultado
+    zero ou negativo, ou com o informe mais novo de mais de 9 meses atrás. (fração, trimestre mais novo)."""
+    qs = [q for q in trimestres if q[4] is not None]
+    if len(qs) < 2 or qs[-1][0] < soma_meses(hoje.isoformat()[:7], -9) or soma_meses(qs[-2][0], 3) != qs[-1][0]:
+        return None, None
+    res = qs[-1][4] + qs[-2][4]
+    return (round((qs[-1][5] + qs[-2][5]) / res, 4) if res > 0 else None), qs[-1][0]
+
+
+def conferencia_fontes(rends, hoje):
+    """Rendimentos da janela de 12 meses conferidos entre a B3 e o Fundos.NET: {n, iguais, so_b3, so_fnet,
+    diferentes: [[data-com, B3, Fundos.NET]]}."""
+    ini, fim = janela_12m(rends, hoje)
+    xs = [x for x in rends if ini <= x[0][:7] <= fim and x[0] <= hoje.isoformat()]
+    return {"n": len(xs), "iguais": sum(1 for x in xs if x[4] == "fb"), "so_b3": sum(1 for x in xs if x[4] == "b"),
+            "so_fnet": sum(1 for x in xs if x[4] == "f"),
+            "diferentes": [[x[0], x[1], x[5]] for x in xs if x[4] == "b!"]}
 
 
 def avisos(f, hoje):
@@ -702,16 +743,16 @@ def avisos(f, hoje):
     if f.get("cotistas") is not None and f["cotistas"] < 100:
         out.append({"cod": "menos_100_cotistas", "v": f["cotistas"]})
     c = f.get("conf") or {}
-    if c.get("meses", 0) >= 6 and c.get("batem", 0) < c["meses"] / 2:
-        out.append({"cod": "dy_cvm_diferente", "batem": c["batem"], "meses": c["meses"]})
+    if c.get("diferentes"):
+        out.append({"cod": "fontes_diferentes", "n": len(c["diferentes"])})
     return out
 
 
-def pico_rendimento(rends, hoje):
+def pico_rendimento(rends, hoje, ev=None):
     """Último rendimento acima de 1,5× a mediana dos 12 meses (pode ser ganho de venda de imóvel ou outro não
-    recorrente): (data-com, valor, mediana) ou None. Só com pelo menos 6 rendimentos na janela."""
-    corte = (hoje - timedelta(days=365)).isoformat()
-    vs = [(x[0], x[1]) for x in rends if x[2] == "r" and corte < x[0] <= hoje.isoformat()]
+    recorrente): (data-com, valor, mediana), em R$ por cota de hoje, ou None. Só com pelo menos 6 rendimentos."""
+    ini, fim = janela_12m(rends, hoje)
+    vs = [(x[0], round(x[1] / fator_depois(ev, x[0]), 8)) for x in rends if x[2] == "r" and ini <= x[0][:7] <= fim and x[0] <= hoje.isoformat()]
     if len(vs) < 6:
         return None
     med = statistics.median(v for _, v in vs)
@@ -733,23 +774,41 @@ def escrever_lista(dados):
     SAIDA_LISTA.write_text("// Gerado por scripts/fiis.py — não edite à mão.\nwindow.FIIS=" + js + ";\n", encoding="utf-8")
 
 
-def serie_mensal(mensal, m0, m1):
-    """Séries mensais alinhadas de m0 a m1 (inclusive): {m0, vp, pl, cotas, cotistas, dy, tx, comp}."""
+def fora_da_curva(vs, janela=3, limite=0.5):
+    """Índices dos valores que se afastam mais de 50% da mediana dos vizinhos (3 meses para cada lado): erro de
+    digitação no informe (valor patrimonial em milhares, cotas trocadas). Precisa de pelo menos 3 vizinhos."""
+    out = set()
+    for k, v in enumerate(vs):
+        viz = [vs[j] for j in range(max(0, k - janela), min(len(vs), k + janela + 1)) if j != k and vs[j]]
+        if v and len(viz) >= 3:
+            med = statistics.median(viz)
+            if med > 0 and abs(v / med - 1) > limite:
+                out.add(k)
+    return out
+
+
+def serie_mensal(mensal, m0, m1, ev=None):
+    """Séries mensais alinhadas de m0 a m1 (inclusive): {m0, vp, pl, cotas, cotistas, tx, comp, fora}. Valor
+    patrimonial e cotas na base de cotas de hoje (desdobramentos e grupamentos descontados); valor patrimonial fora
+    da curva vira null e o mês vai para "fora"."""
     meses, m = [], m0
     while m <= m1:
         meses.append(m)
         m = soma_meses(m, 1)
-    r = lambda v, n: None if v is None else round(v, n)  # noqa: E731
+    r = lambda v, n: None if v is None else (round(v) if n == 0 else round(v, n))  # noqa: E731
     pega = lambda m, k: (mensal.get(m) or {}).get(k)  # noqa: E731
+    fat = [fator_depois(ev, fim_do_mes(m)) for m in meses]
+    vp = [None if pega(m, "Valor_Patrimonial_Cotas") is None else pega(m, "Valor_Patrimonial_Cotas") / f for m, f in zip(meses, fat)]
+    fora = fora_da_curva(vp)
     return {
         "m0": m0,
-        "vp": [r(pega(m, "Valor_Patrimonial_Cotas"), 4) for m in meses],
+        "vp": [None if k in fora else r(v, 4) for k, v in enumerate(vp)],
         "pl": [r(pega(m, "Patrimonio_Liquido"), 0) for m in meses],
-        "cotas": [r(pega(m, "Cotas_Emitidas"), 0) for m in meses],
+        "cotas": [None if pega(m, "Cotas_Emitidas") is None else round(pega(m, "Cotas_Emitidas") * f) for m, f in zip(meses, fat)],
         "cotistas": [r(pega(m, "Total_Numero_Cotistas"), 0) for m in meses],
-        "dy": [r(pega(m, "Percentual_Dividend_Yield_Mes"), 6) for m in meses],
         "tx": [r(pega(m, "Percentual_Despesas_Taxa_Administracao"), 6) for m in meses],
         "comp": [list(composicao(mensal.get(m)) or []) or None for m in meses],
+        "fora": [meses[k] for k in sorted(fora)],
     }
 
 
@@ -804,7 +863,8 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"  Fundos.NET de {cod} indisponível ({e})")
             continue
-        lidos = set(anteriores[cod].get("fnet") or [])
+        # leitura nova dos documentos (LEITOR_FNET mudou): lê todos de novo, aos poucos, sem perder o histórico
+        lidos = set(anteriores[cod].get("fnet") or []) if anteriores[cod].get("leitor") == LEITOR_FNET else set()
         for d in listas[cod]:
             entregas[d["id"]] = d["entrega"]
             if d["ativo"] and d["id"] not in lidos:
@@ -814,7 +874,9 @@ def main():
     docs = baixar_fnet([i for _, i, _ in pendentes], prazo)
     dono = {i: cod for _, i, cod in pendentes}
     faltam = len(pendentes) - len(docs)
-    print(f"  Fundos.NET: {len(docs)} documentos novos lidos" + (f"; {faltam} ficam para as próximas execuções" if faltam else ""))
+    vazios = sum(1 for p in docs.values() if not p)
+    print(f"  Fundos.NET: {len(docs)} documentos novos lidos" + (f" ({vazios} sem rendimento ou amortização legível)" if vazios else "") +
+          (f"; {faltam} ficam para as próximas execuções" if faltam else ""))
 
     print("Fundos…")
     lista = []
@@ -843,45 +905,53 @@ def main():
         meus = {i: p for i, p in docs.items() if dono.get(i) == cod}
         prefixos = {isin[:9]} | {r["Codigo_ISIN"].strip().upper()[:9] for r in g.values()
                                  if len((r.get("Codigo_ISIN") or "").strip()) == 12}
+        ficha = fichas.get(cod) or {}
         fnet = fnet_por_chave(meus, entregas, prefixos, cod)
-        b3_12m = rendimentos_b3(fichas.get(cod) or {}, prefixos)
+        b3_12m = rendimentos_b3(ficha, prefixos)
         rends = juntar_rendimentos([tuple(x) for x in ant.get("rd") or []], fnet, b3_12m)
-        soma12, n12, dy12 = dy_12m(rends, q.get("preco"), hoje)
+        # desdobramentos e grupamentos da cota (a ficha da B3 traz todos os anos); sem ficha, os da execução passada
+        ev = P.eventos_acoes({"stockDividends": [x for x in ficha.get("stockDividends") or []
+                                                 if not x.get("isinCode") or da_cota(x.get("isinCode"), prefixos)]})
+        ev = ev or ant.get("ev") or []
+        soma12, n12, dy12, jan12 = dy_12m(rends, q.get("preco"), hoje, ev)
         vp = ult.get("Valor_Patrimonial_Cotas")
-        # informe trimestral: o mais recente de cada parte
+        if vp:   # desdobramento depois do último informe: valor patrimonial na cota de hoje, como o preço
+            vp = vp / fator_depois(ev, fim_do_mes(m_ult))
+        # informe trimestral: o mais recente de cada parte; imóveis, inquilinos e ativos só se forem do último ano
         res = {k: v for k, v in tri["resultado_contabil_financeiro"].items() if k[0] == c}
         cotas_mes = {m: (ms[m].get("Cotas_Emitidas")) for m in ms}
-        trimestres = resultado_trimestres(res, cotas_mes)
+        trimestres = resultado_trimestres(res, cotas_mes, rends, ev)
+        payout, payout_ref = payout_semestre(trimestres, hoje)
+        recente = soma_meses(hoje.isoformat()[:7], -12)
+        ultimo_de = lambda parte: (lambda d: max(d) if d and mes(max(d)) >= recente else None)(  # noqa: E731
+            {k[1]: v for k, v in tri[parte].items() if k[0] == c})
         imov = {k[1]: v for k, v in tri["imovel"].items() if k[0] == c}
         inq = {k[1]: v for k, v in tri["imovel_renda_acabado_inquilino"].items() if k[0] == c}
         atv = {k[1]: v for k, v in tri["ativo"].items() if k[0] == c}
-        ref_imov = max(imov) if imov else None
+        ref_imov, ref_inq, ref_atv = ultimo_de("imovel"), ultimo_de("imovel_renda_acabado_inquilino"), ultimo_de("ativo")
         vac = vacancia(imov[ref_imov]) if ref_imov else None
-        ref_inq = max(inq) if inq else None
         setores, maior, n_inq = setores_inquilinos(inq[ref_inq]) if ref_inq else ([], None, 0)
-        ref_atv = max(atv) if atv else None
         credito, outros_fundos = carteira_credito(atv[ref_atv]) if ref_atv else ([], [])
-        ult_tri = trimestres[-1] if trimestres else None
-        payout = (ult_tri[2] / ult_tri[1]) if ult_tri and ult_tri[1] and ult_tri[1] > 0 and ult_tri[2] is not None else None
+        conf = conferencia_fontes(rends, hoje)
         r_ult = [x for x in rends if x[2] == "r" and x[0] <= hoje.isoformat()]
         listagem = P.data_br((fichas.get(cod) or {}).get("quotedPer"))
         reg.update({
             "nome": nome_curto(cad.get("Nome_Fundo_Classe") or cad.get("Nome_Fundo") or info_ifix.get("nome")),
             "cnpj": c, "tipo": tipo_fundo(comp), "seg": seg or None, "seg_ant": seg_ant, "gestao": cad.get("Tipo_Gestao") or None,
             "vp": round(vp, 4) if vp else None, "ref": m_ult, "pvp": round(q["preco"] / vp, 4) if vp and q.get("preco") else None,
-            "r12": soma12 if n12 else None, "n12": n12, "dy12": round(dy12, 6) if dy12 is not None else None,
-            "ult": list(r_ult[-1][:4]) if r_ult else None,
+            "r12": soma12 if n12 else None, "n12": n12, "dy12": round(dy12, 6) if dy12 is not None else None, "jan12": jan12,
+            "ult": [r_ult[-1][0], round(r_ult[-1][1] / fator_depois(ev, r_ult[-1][0]), 8), r_ult[-1][2], r_ult[-1][3]] if r_ult else None,
             "cotistas": int(ult["Total_Numero_Cotistas"]) if ult.get("Total_Numero_Cotistas") else None,
             "pl": round(ult["Patrimonio_Liquido"]) if ult.get("Patrimonio_Liquido") else None,
             "tx_adm": round(ult["Percentual_Despesas_Taxa_Administracao"] * 12, 6) if ult.get("Percentual_Despesas_Taxa_Administracao") is not None else None,
             "comp": list(comp) if comp else None,
             "vac": vac["vac"] if vac else None, "vac_rec": vac["vac_rec"] if vac else None, "inad": vac["inad"] if vac else None,
             "n_imoveis": vac["n"] if vac else None, "vac_ref": ref_imov[:10] if vac else None,
-            "payout": round(payout, 4) if payout is not None else None, "payout_ref": ult_tri[0] if ult_tri else None,
-            "pico": pico_rendimento(rends, hoje),
-            "conf": conferencia_cvm(rends, ms),
+            "payout": payout, "payout_ref": payout_ref,
+            "pico": pico_rendimento(rends, hoje, ev),
+            "conf": {k: (len(v) if k == "diferentes" else v) for k, v in conf.items()},
         })
-        reg["avisos"] = avisos(reg, hoje)
+        reg["avisos"] = avisos(dict(reg, conf=conf), hoje)
         reg.pop("pico", None)
         lista.append(reg)
 
@@ -894,9 +964,9 @@ def main():
             "prazo": cad.get("Prazo_Duracao") or None, "exercicio": cad.get("Encerramento_Exercicio_Social") or None,
             "site": cad.get("Site") or None, "listagem": listagem.isoformat() if listagem else None,
             "fnet_url": PAGINA_FNET.format(cnpj=c),
-            "rd": [list(x) for x in rends], "fnet": lidos,
-            "m": serie_mensal(ms, m0, m_ult) if ms else None,
-            "q": [[m, None if a is None else round(a), None if b is None else round(b), None if n is None else round(n)] for m, a, b, n in trimestres],
+            "rd": [list(x) for x in rends], "ev": ev, "fnet": lidos, "leitor": LEITOR_FNET, "conf": conf,
+            "m": serie_mensal(ms, m0, m_ult, ev) if ms else None,
+            "q": trimestres,
             "imoveis": {"ref": ref_imov[:10], "lista": [[re.sub(r"\s+", " ", (r.get("Nome_Imovel") or "").strip()), (r.get("Classe") or "").strip(),
                                                           num(r.get("Area")), num(r.get("Percentual_Vacancia")), num(r.get("Percentual_Inadimplencia")),
                                                           num(r.get("Percentual_Receitas_FII"))] for r in imov[ref_imov]]} if ref_imov else None,

@@ -30,11 +30,11 @@ jobs:
           FIIS_FNET_FIOS: "6"
         run: python3 -u scripts/fiis.py
       - name: Resumo da saída
-        run: python3 -u scripts/diag_fiis3.py
+        run: python3 -u scripts/diag_fiis4.py
       - name: Guardar a saída nesta branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/fiis.js data/fiis
-          git commit -q -m "Diagnóstico: saída real de scripts/fiis.py"
+          git commit -q -m "Diagnóstico: saída real de scripts/fiis.py (leitor 2)"
           git push origin HEAD:tesouro-teste
