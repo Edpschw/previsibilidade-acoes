@@ -1179,8 +1179,10 @@ button.link:hover, label.link:hover { text-decoration: underline; }
 .cart-campo input[type="email"], .cart-campo input[type="password"] { width: 240px; }
 .cart-campo input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .cart-campo-ticker { position: relative; }
-.cart-campo-ticker input { width: 130px; font-family: var(--mono); text-transform: uppercase; }
-.cart-campo-ticker .sugestoes { width: 300px; right: auto; z-index: 5; }
+.cart-campo-ticker input { width: 250px; }
+.cart-campo-ticker .sugestoes { width: 410px; max-width: calc(100vw - 32px); right: auto; z-index: 5; }
+.sugestoes b.tt, .tk b.tt, .cart-tk.tt { font-family: var(--font); }
+.sugestoes b.tt { min-width: 0; white-space: nowrap; }
 .cart-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cart-dica { margin: 10px 0 0; font-size: 13.5px; min-height: 1em; }
 .cart-erro { margin: 8px 0 0; color: var(--neg); font-size: 13.5px; font-weight: 600; }
@@ -1206,9 +1208,12 @@ button.link:hover, label.link:hover { text-decoration: underline; }
 .cart-botoes button + button { margin-left: 10px; }
 .cart-grafico { height: 320px; margin: 4px 0 6px; }
 .cart-detalhe h3 { font-size: 14px; margin: 16px 0 6px; }
+.cart-hoje { margin: 0; font-size: 13.5px; }
 .cart-eventos { list-style: none; margin: 0; padding: 0; font-size: 13.5px; max-height: 260px; overflow: auto; }
 .cart-eventos li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto minmax(0, 170px); gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--border); align-items: baseline; }
 .cart-eventos li:last-child { border-bottom: 0; }
+.cart-eventos-tt li { grid-template-columns: 92px minmax(0, 1fr) auto minmax(0, 240px); }
+.cart-impostos { margin: 10px 0 0; }
 .cart-avisos { margin: 6px 0 0; padding: 10px 14px 10px 30px; border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); border-radius: 0 8px 8px 0; font-size: 13.5px; }
 .cart-avisos li + li { margin-top: 4px; }
 .cart-arquivo { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 12px 0 6px; }
