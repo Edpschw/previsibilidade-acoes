@@ -120,6 +120,21 @@ class Proventos(unittest.TestCase):
             ("2024-08-01", 1.1, "dividendo", None),
         ])
 
+    def test_parcelas_iguais_pagas_em_datas_diferentes_ficam_todas(self):
+        # PETR4, JCP com data-com em 22/04/2026 pago em duas parcelas iguais; o terceiro item repete a primeira
+        sup = {"cashDividends": [
+            {"label": "JRS CAP PROPRIO", "rate": "0,31311454", "lastDatePrior": "22/04/2026", "paymentDate": "20/05/2026",
+             "isinCode": "BRPETRACNPR6"},
+            {"label": "JRS CAP PROPRIO", "rate": "0,31311454", "lastDatePrior": "22/04/2026", "paymentDate": "22/06/2026",
+             "isinCode": "BRPETRACNPR6"},
+            {"label": "JRS CAP PROPRIO", "rate": "0,31311454", "lastDatePrior": "22/04/2026", "paymentDate": "20/05/2026",
+             "isinCode": "BRPETRACNPR6"},
+        ]}
+        self.assertEqual(H.proventos(sup, {"PETR"}, "ACNPR"), [
+            ("2026-04-22", 0.31311454, "jcp", "2026-05-20"),
+            ("2026-04-22", 0.31311454, "jcp", "2026-06-22"),
+        ])
+
     def test_unit_sem_provento_proprio_soma_as_acoes(self):
         # BPAC11 = 1 ON + 2 PNA
         sup = {"cashDividends": [
@@ -162,6 +177,32 @@ class ProventosDaPagina(unittest.TestCase):
             ("2012-03-15", 0.3, "jcp", "2012-04-14"),
             ("2026-03-10", 0.25, "jcp", "2026-04-30"),
         ])
+
+
+    def test_um_item_da_ficha_cobre_um_da_pagina(self):
+        ficha = [("2026-04-22", 0.31311454, "jcp", "2026-05-20")]
+        pagina = [("2026-04-22", 0.31311454, "jcp", "2026-05-22"), ("2026-04-22", 0.31311454, "jcp", "2026-06-22")]
+        self.assertEqual(H.juntar_proventos(ficha, pagina), [
+            ("2026-04-22", 0.31311454, "jcp", "2026-05-20"),
+            ("2026-04-22", 0.31311454, "jcp", "2026-06-22"),
+        ])
+        # com as duas parcelas na ficha, as duas da página saem
+        ficha2 = ficha + [("2026-04-22", 0.31311454, "jcp", "2026-06-22")]
+        self.assertEqual(H.juntar_proventos(ficha2, pagina), sorted(ficha2))
+
+    def test_linhas_iguais_da_pagina_sao_parcelas(self):
+        # a página não traz a data de pagamento; cada linha é uma parcela (Eletrobras, 29/01/2010: 4 parcelas)
+        itens = [{"typeStock": "ON", "corporateAction": "RENDIMENTO", "valueCash": "2,59706789", "lastDatePriorEx": "29/01/2010",
+                  "closingPricePriorExDate": "40,04"}] * 4
+        self.assertEqual(H.proventos_da_pagina(itens, "ON", date(2026, 11, 21)),
+                         [("2010-01-29", 2.59706789, "rendimento", "2010-02-28")] * 4)
+
+    def test_unit_sem_linha_propria_soma_parcela_com_parcela(self):
+        # unit = 1 ON + 2 PNA; duas parcelas iguais em cada ação → duas parcelas na unit
+        itens = ([{"typeStock": "ON", "corporateAction": "DIVIDENDO", "valueCash": "0,10", "lastDatePriorEx": "15/04/2025"}] * 2 +
+                 [{"typeStock": "PNA", "corporateAction": "DIVIDENDO", "valueCash": "0,10", "lastDatePriorEx": "15/04/2025"}] * 2)
+        r = H.somar_composicao(itens, {"ACNOR": 1, "ACNPA": 2}, {"ACNOR": "ON", "ACNPA": "PNA"}, date(2026, 11, 21))
+        self.assertEqual(r, [("2025-04-15", 0.3, "dividendo", "2025-05-15")] * 2)
 
 
 class Saida(unittest.TestCase):
