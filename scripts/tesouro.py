@@ -8,8 +8,8 @@ Fontes:
   - "Taxas dos Títulos Ofertados pelo Tesouro Direto", do Tesouro Nacional no portal Tesouro Transparente: um CSV
     atualizado todo dia, com todas as datas desde 2002 (título, vencimento, data-base, taxas e preços de compra e
     de venda da manhã). Licença ODbL, a mesma dos dados abertos da CVM: pode ser usado citando a fonte.
-  - meta da Selic definida pelo Copom: SGS 432 do Banco Central (para o Tesouro Selic, que paga a Selic mais a
-    taxa do título).
+  - Selic do Banco Central: a meta definida pelo Copom (SGS 432) e a efetiva (SGS 1178), que é a que o Tesouro
+    Selic paga, mais a taxa do título.
 
 Saída: data/historico/_tesouro.js (window.TESOURO), que a aba carrega só quando abre. Taxas em fração ao ano
 (0.0753 = 7,53%). Se a fonte falhar, o arquivo da execução anterior fica como está.
@@ -220,10 +220,23 @@ def selic_vigente(valores, hoje):
     return {"valor": round(v / 100, 6), "data": d.isoformat(), "desde": ate[k][0].isoformat() if k > 0 else None}
 
 
+def com_efetiva(meta, valores, hoje):
+    """Junta à meta a Selic efetiva mais recente até hoje, de [(data, % ao ano)] do SGS 1178: {efetiva: fração,
+    efetiva_em: data}. Sem a meta ou sem a efetiva, devolve a meta como veio."""
+    ate = sorted(x for x in valores if x[0] <= hoje)
+    if meta and ate:
+        meta = dict(meta, efetiva=round(ate[-1][1] / 100, 6), efetiva_em=ate[-1][0].isoformat())
+    return meta
+
+
 def meta_selic(hoje):
-    """Meta da Selic em vigor hoje (SGS 432 deste ano e do anterior); None se o BCB não responder."""
+    """Meta da Selic em vigor hoje (SGS 432) e a Selic efetiva mais recente (SGS 1178, anualizada na base de 252 dias
+    úteis: é a que o Tesouro Selic rende, em geral um pouco abaixo da meta), deste ano e do anterior; None se o BCB
+    não responder."""
     import historico as H  # importado aqui: historico.py chama este script no fim
-    return selic_vigente(H.serie_sgs(432, hoje.year - 1, hoje, False) + H.serie_sgs(432, hoje.year, hoje, False), hoje)
+    anos = (hoje.year - 1, hoje.year)
+    meta = selic_vigente([x for a in anos for x in H.serie_sgs(432, a, hoje, False)], hoje)
+    return com_efetiva(meta, [x for a in anos for x in H.serie_sgs(1178, a, hoje, False)], hoje)
 
 
 def escrever(dados, destino=SAIDA):

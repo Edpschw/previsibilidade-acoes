@@ -152,6 +152,14 @@ class Contas(unittest.TestCase):
         self.assertEqual(T.selic_vigente(valores, date(2026, 12, 5))["valor"], 0.1425)
         self.assertIsNone(T.selic_vigente(valores, date(2026, 11, 30)))
         self.assertIsNone(T.selic_vigente([], date(2026, 12, 14)))
+        # a efetiva (SGS 1178): a mais recente até hoje; sem meta ou sem efetiva, a meta como veio
+        meta = T.selic_vigente(valores, date(2026, 12, 14))
+        efetiva = [(date(2026, 12, 11), 13.65), (date(2026, 12, 12), 13.64), (date(2026, 12, 15), 9.99)]
+        self.assertEqual(T.com_efetiva(meta, efetiva, date(2026, 12, 14)),
+                         dict(meta, efetiva=0.1364, efetiva_em="2026-12-12"))
+        self.assertNotIn("efetiva", meta)                                    # não mexe no dicionário de entrada
+        self.assertEqual(T.com_efetiva(meta, [], date(2026, 12, 14)), meta)
+        self.assertIsNone(T.com_efetiva(None, efetiva, date(2026, 12, 14)))
 
     def test_escrever(self):
         with tempfile.TemporaryDirectory() as tmp:
