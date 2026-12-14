@@ -144,6 +144,15 @@ class Contas(unittest.TestCase):
         self.assertEqual(d["selic"]["valor"], 0.1375)
         self.assertIn("ODbL", d["fonte"])
 
+    def test_selic_vigente(self):
+        # o SGS 432 traz a meta até o fim do ano: vale a de hoje, com o dia em que entrou em vigor
+        valores = [(date(2026, 12, d), 14.25) for d in range(1, 10)] + [(date(2026, 12, d), 13.75) for d in range(10, 32)]
+        self.assertEqual(T.selic_vigente(valores, date(2026, 12, 14)), {"valor": 0.1375, "data": "2026-12-14", "desde": "2026-12-10"})
+        self.assertEqual(T.selic_vigente(valores, date(2026, 12, 5))["desde"], None)    # a lista não mostra o começo
+        self.assertEqual(T.selic_vigente(valores, date(2026, 12, 5))["valor"], 0.1425)
+        self.assertIsNone(T.selic_vigente(valores, date(2026, 11, 30)))
+        self.assertIsNone(T.selic_vigente([], date(2026, 12, 14)))
+
     def test_escrever(self):
         with tempfile.TemporaryDirectory() as tmp:
             destino = Path(tmp) / "_tesouro.js"
