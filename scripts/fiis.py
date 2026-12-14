@@ -1,0 +1,918 @@
+"""Fundos imobiliários (FIIs) da carteira do IFIX: aba FIIs (#/fiis) e página de cada fundo (#/fiis/HGLG11).
+
+    python3 scripts/fiis.py      # depois de scripts/processar.py (usa os pregões diários que ele baixou)
+
+Saída (carregada pelo navegador só quando a aba precisa):
+    data/fiis.js              window.FIIS: um registro por fundo, com os números da lista
+    data/fiis/<TICKER>.js     window.FII[<TICKER>]: séries e detalhes da página do fundo
+
+Fontes:
+  - carteira do IFIX: B3 (GetPortfolioDay, índice IFIX); guardada em scripts/sources/fiis/ifix.json, para o dia em
+    que a B3 não responder;
+  - informes mensal e trimestral dos FIIs: CVM (dados abertos, um ZIP por ano desde 2016): valor patrimonial da
+    cota, patrimônio, cotistas, composição do ativo, taxa de administração, imóveis com vacância e inadimplência,
+    setor dos inquilinos, CRIs e cotas de outros fundos, resultado do trimestre e rendimentos declarados;
+  - cotações: COTAHIST da B3 (os pregões diários que scripts/processar.py baixou);
+  - rendimentos e amortizações: ficha do fundo na B3 (últimos 12 meses) e os "Informes de Rendimentos"
+    estruturados que o administrador entrega no Fundos.NET (B3), um documento por anúncio. Cada documento é lido
+    uma vez: o que já foi lido fica no próprio arquivo do fundo (campo "fnet"), e o histórico de rendimentos sai
+    do arquivo anterior mais os documentos novos.
+
+O código do fundo na bolsa (HGLG11) chega ao CNPJ pelo ISIN da cota: o COTAHIST traz o ISIN de cada código e o
+informe mensal da CVM traz o ISIN de cada fundo. Números como o fundo informou; os avisos de cada fundo apontam o
+que não fecha (vacância acima de 50%, rendimento acima do resultado, valor patrimonial antigo), sem juízo sobre o
+fundo. Não é recomendação de investimento.
+"""
+
+import base64
+import csv
+import io
+import json
+import os
+import re
+import statistics
+import sys
+import time
+import urllib.parse
+import urllib.request
+import zipfile
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import processar as P  # noqa: E402
+
+RAIZ = P.RAIZ
+CACHE = P.FONTES / "fiis"
+SAIDA_LISTA = RAIZ / "data" / "fiis.js"
+SAIDA = RAIZ / "data" / "fiis"
+URL_IFIX = "https://sistemaswebb3-listados.b3.com.br/indexProxy/indexCall/GetPortfolioDay/"
+URL_FICHA = "https://sistemaswebb3-listados.b3.com.br/fundsProxy/fundsCall/GetListedSupplementFunds/"
+URL_CVM = "https://dados.cvm.gov.br/dados/FII/DOC/INF_{tipo}/DADOS/inf_{tipo_min}_fii_{ano}.zip"
+URL_FNET_LISTA = "https://fnet.bmfbovespa.com.br/fnet/publico/pesquisarGerenciadorDocumentosDados?"
+URL_FNET_DOC = "https://fnet.bmfbovespa.com.br/fnet/publico/downloadDocumento?id={id}"
+PAGINA_FNET = "https://fnet.bmfbovespa.com.br/fnet/publico/abrirGerenciadorDocumentosCVM?cnpjFundo={cnpj}"
+ANO_CVM = 2016               # primeiro ano dos informes estruturados de FII nos dados abertos da CVM
+PREGOES_LIQUIDEZ = 21        # volume médio por pregão do último mês, como nas ações
+FNET_SEGUNDOS = float(os.environ.get("FIIS_FNET_SEGUNDOS", "240"))  # teto de tempo por execução para documentos novos
+FNET_FIOS = int(os.environ.get("FIIS_FNET_FIOS", "4"))
+UA = {"User-Agent": "Mozilla/5.0"}
+
+# Composição do ativo (informe mensal, R$): imóveis inclui terrenos, direitos reais e participação em
+# sociedades de propósito específico que só têm imóveis; recebíveis são CRI, LCI, LIG e outros títulos de crédito.
+IMOVEIS = ("Direitos_Bens_Imoveis", "Acoes_Sociedades_Atividades_FII", "Cotas_Sociedades_Atividades_FII")
+RECEBIVEIS = ("CRI", "CRI_CRA", "LCI", "LCI_LCA", "LIG", "Letras_Hipotecarias", "Debentures", "Cedulas_Debentures",
+              "Notas_Promissorias", "Certificados_Deposito_Valores_Mobiliarios", "Outros_Valores_Mobliarios")
+FUNDOS = ("FII", "Outras_Cotas_FI", "FDIC", "FIP", "Fundo_Acoes", "Acoes", "Bonus_Subscricao", "CEPAC")
+PREDOMINIO = 2 / 3           # tipo do fundo: o que tiver pelo menos 2/3 do ativo; senão, híbrido
+SEGMENTOS_VAGOS = ("", "Outros", "Multicategoria", "Híbrido")
+SETOR_GENERICO = re.compile(r"^setor\s*(\d+|n)?$", re.I)   # "Setor2", "SetorN": modelo do formulário sem preencher
+# Fundos que trocaram de código na bolsa e cujo informe à CVM ainda traz o ISIN do código antigo (BBRC11 → TVRI11,
+# MALL11 → PMLL11): o ISIN de hoje não casa com nenhum fundo da CVM. Só vale quando o ISIN não casa. CNPJ conferido
+# no informe da CVM (nome do fundo) e no Fundos.NET.
+CNPJ_POR_CODIGO = {
+    "PCIP11": "28729197000113",   # Pátria Crédito Imobiliário Índice de Preços
+    "PMLL11": "26499833000132",   # Pátria Malls
+    "PSEC11": "35507457000171",   # Pátria Securities
+    "TVRI11": "14410722000129",   # Tivio Renda Imobiliária
+}
+TIPOS_CREDITO = ("CRI", "CRA", "CRI/CRA", "LCI", "LCA", "LCI/LCA", "LIG", "Debêntures", "Debentures", "Nota Promissória",
+                 "Notas Promissórias", "CCI", "CCB")
+
+
+# ---------------------------------------------------------------- utilidades
+
+def num(x):
+    """Número dos CSVs da CVM (ponto decimal, às vezes notação científica); None se vazio ou inválido."""
+    if x is None:
+        return None
+    s = str(x).strip()
+    if not s:
+        return None
+    try:
+        v = float(s.replace(",", "."))
+    except ValueError:
+        return None
+    return v if v == v and abs(v) != float("inf") else None
+
+
+def so_digitos(x):
+    return re.sub(r"\D", "", str(x or "")).zfill(14)
+
+
+def ler_csv(zf, nome):
+    """Linhas de um CSV do ZIP da CVM (separador ";"; UTF-8 ou Latin-1, conforme o arquivo)."""
+    with zf.open(nome) as f:
+        bruto = f.read()
+    try:
+        txt = bruto.decode("utf-8")
+    except UnicodeDecodeError:
+        txt = bruto.decode("latin-1")
+    return csv.DictReader(io.StringIO(txt), delimiter=";")
+
+
+def cnpj_da_linha(r):
+    return so_digitos(r.get("CNPJ_Fundo_Classe") or r.get("CNPJ_Fundo") or "")
+
+
+def versao(r):
+    try:
+        return int(r.get("Versao") or 0)
+    except ValueError:
+        return 0
+
+
+def mes(ref):
+    """'2026-10-01' ou '2026-10-31' → '2026-10'."""
+    return str(ref)[:7]
+
+
+def soma_meses(m, n):
+    a, b = int(m[:4]), int(m[5:7]) - 1 + n
+    return f"{a + b // 12:04d}-{b % 12 + 1:02d}"
+
+
+def nome_curto(nome):
+    """'PÁTRIA LOG - FUNDO DE INVESTIMENTO IMOBILIÁRIO - RESPONSABILIDADE LIMITADA' → 'Pátria Log'."""
+    s = re.sub(r"\s+", " ", str(nome or "")).strip()
+    s = re.sub(r"\b(FUNDO DE INVESTIMENTO IMOBILI[AÁ]RIO|FUNDO DE INVESTIMENTOS? IMOBILI[AÁ]RIOS?|FI IMOBILI[AÁ]RIO|"
+               r"RESPONSABILIDADE LIMITADA|RESP\.? LIMITADA|FII|RL)\b", " ", s, flags=re.I)
+    s = re.sub(r"\s*[-–]\s*(?=[-–]|$)", " ", s)
+    s = re.sub(r"^\s*[-–]\s*|\s*[-–]\s*$", "", s)
+    s = re.sub(r"\s+", " ", s).strip(" -–,")
+    pequenas = {"DE", "DA", "DO", "DAS", "DOS", "E", "EM"}
+    palavras = {"LOG", "SUL", "MIX", "SOL", "MAR", "RIO", "LAR", "BOX", "TOP", "ONE", "NET", "PAX", "VIA", "BEM", "OFF"}
+    out = []
+    for i, p in enumerate(s.split(" ")):
+        sem = re.sub(r"[^A-Za-zÀ-ÿ]", "", p)
+        if i and p.upper() in pequenas:
+            out.append(p.lower())
+        elif sem and p.isupper() and p.upper() not in palavras and (len(sem) <= 3 or not re.search(r"[AEIOUÁÉÍÓÚÂÊÔÃÕ]", sem)):
+            out.append(p)            # siglas: XP, BTG, RBR, VBI
+        else:
+            out.append(p[:1].upper() + p[1:].lower())
+    return " ".join(out) or str(nome or "")
+
+
+def baixar_json(url, timeout=60):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def b3(base, params):
+    return baixar_json(base + base64.b64encode(json.dumps(params).encode()).decode())
+
+
+def ler_js(caminho, prefixo):
+    """Objeto JSON de um arquivo data/*.js gerado por este script; None se não existe ou não lê."""
+    try:
+        txt = caminho.read_text(encoding="utf-8")
+        return json.loads(txt[txt.index(prefixo) + len(prefixo):txt.rindex(";")])
+    except (OSError, ValueError):
+        return None
+
+
+# ---------------------------------------------------------------- carteira do IFIX
+
+def carteira_ifix():
+    """[{t, nome, peso (%), tipo}] da carteira do dia do IFIX; se a B3 não responder, a última guardada."""
+    destino = CACHE / "ifix.json"
+    try:
+        d = b3(URL_IFIX, {"language": "pt-br", "pageNumber": 1, "pageSize": 300, "index": "IFIX", "segment": "1"})
+        fundos = [{"t": r["cod"].strip(), "nome": (r.get("asset") or "").strip(), "tipo": re.sub(r"\s+", " ", r.get("type") or "").strip(),
+                   "peso": P.num_br(r.get("part"))} for r in d.get("results") or [] if r.get("cod")]
+        if len(fundos) >= 50:
+            data = (d.get("header") or {}).get("date") or ""
+            dados = {"data": data, "fundos": fundos}
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            destino.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+            print(f"  carteira do IFIX ({data}): {len(fundos)} fundos")
+            return dados
+        print(f"  carteira do IFIX veio com {len(fundos)} fundos; usando a guardada")
+    except Exception as e:  # noqa: BLE001
+        print(f"  carteira do IFIX indisponível ({e}); usando a guardada")
+    return json.loads(destino.read_text(encoding="utf-8")) if destino.exists() else {"data": "", "fundos": []}
+
+
+# ---------------------------------------------------------------- CVM
+
+def zip_cvm(tipo, ano, hoje):
+    """ZIP do informe (tipo 'mensal' ou 'trimestral') de um ano. Os dois anos mais recentes são baixados de novo
+    a cada dia (os fundos entregam e reapresentam informes); os anteriores, uma vez por mês."""
+    nome = f"inf_{tipo}_fii_{ano}.zip"
+    destino = CACHE / "cvm" / nome
+    try:
+        P.baixar(URL_CVM.format(tipo=tipo.upper(), tipo_min=tipo, ano=ano), destino, max_dias=0.5 if ano >= hoje.year - 1 else 30)
+    except Exception as e:  # noqa: BLE001
+        print(f"  {nome} indisponível ({e})" + ("; usando o guardado" if destino.exists() else ""))
+    if not destino.exists():
+        return None
+    try:
+        return zipfile.ZipFile(destino)
+    except zipfile.BadZipFile:
+        print(f"  {nome} corrompido; fica de fora")
+        return None
+
+
+def arquivo(zf, parte):
+    """Nome do CSV do ZIP cujo nome termina em _<parte>_<ano>.csv."""
+    for n in zf.namelist():
+        if re.search(rf"_{parte}_\d{{4}}\.csv$", n):
+            return n
+    return None
+
+
+def ultima_versao(linhas_por_chave):
+    """{chave: [linhas]} só com as linhas da maior versão de cada chave (cnpj, data)."""
+    out = {}
+    for k, ls in linhas_por_chave.items():
+        v = max(versao(r) for r in ls)
+        out[k] = [r for r in ls if versao(r) == v]
+    return out
+
+
+def ler_geral(zips):
+    """Cadastro do informe mensal: {cnpj: {mês: linha}} (a maior versão de cada mês)."""
+    out = {}
+    for zf in zips:
+        nome = arquivo(zf, "geral")
+        if not nome:
+            continue
+        for r in ler_csv(zf, nome):
+            c, m = cnpj_da_linha(r), mes(r.get("Data_Referencia"))
+            atual = out.setdefault(c, {}).get(m)
+            if atual is None or versao(r) >= versao(atual):
+                out[c][m] = {k: (r.get(k) or "").strip() for k in (
+                    "Versao", "Data_Entrega", "Nome_Fundo_Classe", "Nome_Fundo", "Codigo_ISIN", "Segmento_Atuacao", "Mandato",
+                    "Tipo_Gestao", "Publico_Alvo", "Mercado_Negociacao_Bolsa", "Nome_Administrador", "CNPJ_Administrador",
+                    "Data_Funcionamento", "Prazo_Duracao", "Encerramento_Exercicio_Social", "Site", "Fundo_Exclusivo")}
+    return out
+
+
+def ler_mensal(zips, cnpjs):
+    """Complemento e ativo/passivo do informe mensal, só dos fundos pedidos: {cnpj: {mês: {campo: valor}}}."""
+    out = {}
+    for parte in ("complemento", "ativo_passivo"):
+        for zf in zips:
+            nome = arquivo(zf, parte)
+            if not nome:
+                continue
+            for r in ler_csv(zf, nome):
+                c = cnpj_da_linha(r)
+                if c not in cnpjs:
+                    continue
+                m = mes(r.get("Data_Referencia"))
+                reg = out.setdefault(c, {}).setdefault(m, {})
+                if versao(r) < reg.get("_v_" + parte, -1):
+                    continue
+                reg["_v_" + parte] = versao(r)
+                for k, v in r.items():
+                    if k not in ("CNPJ_Fundo_Classe", "CNPJ_Fundo", "Data_Referencia", "Versao"):
+                        reg[k] = num(v) if parte == "ativo_passivo" or k != "Data_Informacao_Numero_Cotistas" else v
+    return out
+
+
+def ler_trimestral(zips, cnpjs):
+    """Informe trimestral dos fundos pedidos: {parte: {(cnpj, data): [linhas da maior versão]}}."""
+    partes = ("resultado_contabil_financeiro", "imovel", "imovel_renda_acabado_inquilino", "ativo")
+    bruto = {p: {} for p in partes}
+    for zf in zips:
+        for p in partes:
+            nome = arquivo(zf, p)
+            if not nome:
+                continue
+            for r in ler_csv(zf, nome):
+                c = cnpj_da_linha(r)
+                if c in cnpjs:
+                    bruto[p].setdefault((c, r.get("Data_Referencia") or ""), []).append(dict(r))
+    return {p: ultima_versao(v) for p, v in bruto.items()}
+
+
+# ---------------------------------------------------------------- cotações (COTAHIST)
+
+def cotacoes_recentes(codigos, pasta=None, pregoes=PREGOES_LIQUIDEZ):
+    """{código: {data, preco, isin, nome, liq}} pelos arquivos diários do COTAHIST que processar.py baixou: último
+    fechamento e volume médio por pregão dos últimos `pregoes` pregões (sem negócio conta como zero)."""
+    pasta = pasta or P.FONTES / "cotahist"
+    arquivos = sorted(pasta.glob("COTAHIST_D*.ZIP"), key=lambda p: p.name[-8:-4] + p.name[-10:-8] + p.name[-12:-10])
+    out, volumes, lidos = {}, {}, 0
+    for caminho in reversed(arquivos):
+        if lidos >= pregoes:
+            break
+        try:
+            zf = zipfile.ZipFile(caminho)
+            linhas = zf.open(zf.namelist()[0])
+        except (zipfile.BadZipFile, IndexError, OSError):
+            continue
+        lidos += 1
+        with zf, linhas:
+            for linha in linhas:
+                if linha[:2] != b"01" or linha[24:27] != b"010":
+                    continue
+                cod = linha[12:24].strip().decode("latin-1")
+                if cod not in codigos:
+                    continue
+                fator = int(linha[210:217]) or 1
+                preco = int(linha[108:121]) / 100 / fator
+                d = linha[2:10].decode()
+                volumes[cod] = volumes.get(cod, 0.0) + int(linha[170:188]) / 100
+                if cod not in out and preco > 0:
+                    out[cod] = {"data": f"{d[:4]}-{d[4:6]}-{d[6:]}", "preco": preco, "isin": linha[230:242].decode("latin-1").strip(),
+                                "nome": linha[27:39].decode("latin-1").strip()}
+    for cod, v in out.items():
+        v["liq"] = round(volumes.get(cod, 0.0) / max(lidos, 1))
+    print(f"  cotações: {len(out)} de {len(codigos)} fundos em {lidos} pregões")
+    return out
+
+
+# ---------------------------------------------------------------- código → CNPJ
+
+def casar(cods, cot, geral):
+    """{código: cnpj} pelo ISIN da cota. O ISIN igual primeiro; se nenhum fundo da CVM tem o mesmo ISIN, o mesmo
+    começo (BR + raiz + CTF: muda só o número da distribuição). Mais de um CNPJ com o ISIN (fundo antigo e classe nova,
+    ou outro fundo que repetiu o ISIN no informe): o que tem informe nos últimos 6 meses e mais cotistas."""
+    por_isin, por_prefixo, ultimo = {}, {}, {}
+    for c, meses in geral.items():
+        ultimo[c] = max(meses)
+        for m, r in meses.items():
+            isin = (r.get("Codigo_ISIN") or "").strip().upper()
+            if len(isin) == 12 and isin.startswith("BR"):
+                por_isin.setdefault(isin, set()).add(c)
+                por_prefixo.setdefault(isin[:9], set()).add(c)
+    mais_recente = max(ultimo.values()) if ultimo else ""
+    out = {}
+    for cod in cods:
+        isin = (cot.get(cod) or {}).get("isin", "")
+        cands = por_isin.get(isin) or por_prefixo.get(isin[:9]) or set()
+        if not cands:
+            if CNPJ_POR_CODIGO.get(cod) in geral:
+                out[cod] = CNPJ_POR_CODIGO[cod]
+            continue
+        recentes = [c for c in cands if ultimo[c] >= soma_meses(mais_recente, -6)] or list(cands)
+        out[cod] = max(recentes, key=lambda c: (cotistas_no_ultimo(c, geral), ultimo[c]))
+    return out
+
+
+COTISTAS = {}   # {cnpj: cotistas no último informe}, preenchido depois de ler o complemento
+
+
+def cotistas_no_ultimo(c, geral):
+    return COTISTAS.get(c, 0)
+
+
+# ---------------------------------------------------------------- rendimentos (B3 e Fundos.NET)
+
+def ficha_b3(cnpj, raiz):
+    """Ficha do fundo na B3 (rendimentos dos últimos 12 meses, desdobramentos, quantidade de cotas). Cache de 1 dia."""
+    destino = CACHE / "b3" / f"{raiz}.json"
+    idade = (time.time() - destino.stat().st_mtime) / 86400 if destino.exists() else 999
+    if idade > 0.5:
+        try:
+            d = b3(URL_FICHA, {"cnpj": cnpj, "identifierFund": raiz, "typeFund": 7})
+            if isinstance(d, dict) and d:
+                destino.parent.mkdir(parents=True, exist_ok=True)
+                destino.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        except Exception as e:  # noqa: BLE001
+            print(f"  ficha da B3 de {raiz} indisponível ({e})" + ("; usando a guardada" if destino.exists() else ""))
+    try:
+        return json.loads(destino.read_text(encoding="utf-8")) if destino.exists() else {}
+    except ValueError:
+        return {}
+
+
+def da_cota(isin_item, isins, cod_item=None, codigo=None):
+    """O item é da cota negociada (não de recibo de subscrição nem de outra classe)? Mesmo começo de ISIN
+    (BR + raiz + CTF) que a cota de hoje ou que um ISIN que o fundo já informou à CVM (o código muda quando o fundo
+    troca de nome: MALL11 → PMLL11), e, quando o item traz o código de negociação, o código de hoje, só a raiz ou o
+    código principal (raiz + 11) do próprio ISIN do item."""
+    prefixos = {isins[:9]} if isinstance(isins, str) else set(isins or ())
+    isin_item = (isin_item or "").strip().upper()
+    if len(isin_item) != 12 or isin_item[:9] not in prefixos or isin_item[6:9] != "CTF":
+        return False
+    cod_item = (cod_item or "").strip().upper()
+    return (not cod_item or not codigo or cod_item == codigo or (len(cod_item) == 4 and codigo.startswith(cod_item))
+            or cod_item == isin_item[2:6] + "11")
+
+
+def rendimentos_b3(ficha, isins):
+    """[(data-com, R$ por cota, tipo 'r' ou 'a', pagamento)] da ficha da B3, só da cota negociada."""
+    out = []
+    for x in ficha.get("cashDividends") or []:
+        rot = (x.get("label") or "").strip().upper()
+        tipo = "r" if rot.startswith("REND") else "a" if rot.startswith("AMORT") else None
+        com, pag = P.data_br(x.get("lastDatePrior")), P.data_br(x.get("paymentDate"))
+        try:
+            v = P.num_br(x.get("rate"))
+        except ValueError:
+            continue
+        if not tipo or not com or v <= 0 or not da_cota(x.get("isinCode") or x.get("assetIssued"), isins):
+            continue
+        out.append((com.isoformat(), round(v, 8), tipo, pag.isoformat() if pag and pag.year < 9999 else None))
+    return sorted(out)
+
+
+def fnet_lista(cnpj):
+    """Documentos "Rendimentos e Amortizações" (Aviso aos Cotistas estruturado) do fundo no Fundos.NET:
+    [{id, entrega 'AAAA-MM-DD HH:MM', ativo}], do mais novo para o mais antigo."""
+    docs, inicio = [], 0
+    while True:
+        q = {"d": 1, "s": inicio, "l": 200, "o[0][dataEntrega]": "desc", "cnpjFundo": cnpj,
+             "idCategoriaDocumento": 14, "idTipoDocumento": 41, "idEspecieDocumento": 0}
+        req = urllib.request.Request(URL_FNET_LISTA + urllib.parse.urlencode(q),
+                                     headers={**UA, "Accept": "application/json", "X-Requested-With": "XMLHttpRequest"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            d = json.load(r)
+        for x in d.get("data") or []:
+            try:
+                entrega = datetime.strptime(x.get("dataEntrega") or "", "%d/%m/%Y %H:%M").strftime("%Y-%m-%d %H:%M")
+            except ValueError:
+                entrega = ""
+            docs.append({"id": int(x["id"]), "entrega": entrega,
+                         "ativo": "ativo" in (x.get("descricaoStatus") or "").lower() or (x.get("status") or "") == "AC"})
+        total = int(d.get("recordsFiltered") or 0)
+        inicio += 200
+        if inicio >= total or not d.get("data") or inicio >= 2000:
+            break
+    return docs
+
+
+def ler_informe_rendimentos(xml_bytes):
+    """Proventos de um Informe de Rendimentos estruturado (XML do Fundos.NET):
+    [{isin, codigo, tipo 'r'/'a', com, valor, pagamento}]. Documento com DOCTYPE/ENTITY é recusado."""
+    if b"<!DOCTYPE" in xml_bytes.upper() or b"<!ENTITY" in xml_bytes.upper():
+        return []
+    try:
+        raiz = ET.fromstring(xml_bytes)
+    except ET.ParseError:
+        try:  # alguns documentos vêm em base64
+            raiz = ET.fromstring(base64.b64decode(xml_bytes.strip(b'"')))
+        except Exception:  # noqa: BLE001
+            return []
+    out = []
+    for prov in raiz.iter("Provento"):
+        isin = (prov.findtext("CodISIN") or "").strip().upper()
+        cod = (prov.findtext("CodNegociacao") or "").strip().upper()
+        for tag, tipo in (("Rendimento", "r"), ("Amortizacao", "a")):
+            for el in prov.findall(tag):
+                com, pag = (el.findtext("DataBase") or "").strip()[:10], (el.findtext("DataPagamento") or "").strip()[:10]
+                v = num(el.findtext("ValorProvento") or el.findtext("ValorProventoCota"))
+                if re.fullmatch(r"\d{4}-\d{2}-\d{2}", com) and v and v > 0:
+                    out.append({"isin": isin, "codigo": cod, "tipo": tipo, "com": com, "valor": round(v, 8),
+                                "pagamento": pag if re.fullmatch(r"\d{4}-\d{2}-\d{2}", pag) else None})
+    return out
+
+
+def baixar_fnet(pendentes, prazo):
+    """{id: [proventos]} dos documentos pedidos, do mais novo ao mais antigo, até o prazo (time.time())."""
+    out = {}
+
+    def um(doc_id):
+        req = urllib.request.Request(URL_FNET_DOC.format(id=doc_id), headers=UA)
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return doc_id, ler_informe_rendimentos(r.read())
+
+    with ThreadPoolExecutor(max_workers=FNET_FIOS) as ex:
+        futuros, fila = set(), list(pendentes)
+        while fila or futuros:
+            while fila and len(futuros) < FNET_FIOS * 2 and time.time() < prazo:
+                futuros.add(ex.submit(um, fila.pop(0)))
+            if not futuros:
+                break
+            pronto = next(as_completed(futuros))
+            futuros.discard(pronto)
+            try:
+                doc_id, provs = pronto.result()
+                out[doc_id] = provs
+            except Exception:  # noqa: BLE001
+                pass  # fica para a próxima execução
+    return out
+
+
+def juntar_rendimentos(anteriores, fnet, b3_12m):
+    """Histórico de rendimentos e amortizações: [(data-com, R$ por cota, tipo, pagamento, fonte[, valor no Fundos.NET])].
+
+    - anteriores: o histórico do arquivo do fundo na execução passada (fonte e valor do Fundos.NET preservados);
+    - fnet: {(data-com, tipo): (valor, pagamento, entrega)} dos documentos do Fundos.NET lidos agora (o mais novo
+      vale quando o fundo reapresenta o informe);
+    - b3_12m: os da ficha da B3 (últimos 12 meses), que valem sobre os do Fundos.NET para a mesma data-com e tipo.
+    Mais de um item com a mesma data-com e tipo na ficha: somados (rendimento e complementar no mesmo dia).
+    fonte: "f" só Fundos.NET, "b" só B3, "fb" as duas com o mesmo valor, "b!" valores diferentes (fica o da B3 e o do
+    Fundos.NET vai junto, para a conferência)."""
+    por = {}
+    for x in anteriores:
+        com, v, tipo, pag = x[0], x[1], x[2], x[3]
+        fonte = x[4] if len(x) > 4 else "?"
+        v_fnet = x[5] if len(x) > 5 else (v if "f" in fonte else None)
+        por[(com, tipo)] = [v, pag, fonte, v_fnet]
+    for (com, tipo), (v, pag, _) in fnet.items():
+        atual = por.get((com, tipo))
+        if atual and "b" in atual[2]:
+            atual[2] = "fb" if abs(atual[0] - v) < 1e-6 else "b!"
+            atual[3] = v
+            atual[1] = atual[1] or pag
+        else:
+            por[(com, tipo)] = [v, pag, "f", v]
+    somados = {}
+    for com, v, tipo, pag in b3_12m:
+        s0 = somados.get((com, tipo))
+        somados[(com, tipo)] = (round((s0[0] if s0 else 0) + v, 8), pag or (s0[1] if s0 else None))
+    for k, (v, pag) in somados.items():
+        atual = por.get(k)
+        v_fnet = atual[3] if atual else None
+        fonte = "b" if v_fnet is None else ("fb" if abs(v_fnet - v) < 1e-6 else "b!")
+        por[k] = [v, pag or (atual[1] if atual else None), fonte, v_fnet]
+    out = []
+    for (com, tipo), (v, pag, fonte, v_fnet) in sorted(por.items()):
+        out.append((com, v, tipo, pag, fonte, v_fnet) if fonte == "b!" else (com, v, tipo, pag, fonte))
+    return out
+
+
+def fnet_por_chave(docs_lidos, entregas, isins, codigo):
+    """{(data-com, tipo): (valor, pagamento, entrega)} dos documentos do Fundos.NET, só da cota negociada; quando dois
+    documentos falam da mesma data-com e tipo, vale o entregue por último (reapresentação)."""
+    out = {}
+    for doc_id, provs in docs_lidos.items():
+        entrega = entregas.get(doc_id, "")
+        no_doc = {}
+        for p in provs:
+            if not da_cota(p["isin"], isins, p["codigo"], codigo):
+                continue
+            k = (p["com"], p["tipo"])
+            v0, pag0 = no_doc.get(k, (0, None))
+            no_doc[k] = (round(v0 + p["valor"], 8), pag0 or p["pagamento"])
+        for k, (v, pag) in no_doc.items():
+            if k not in out or entrega >= out[k][2]:
+                out[k] = (v, pag, entrega)
+    return out
+
+
+# ---------------------------------------------------------------- contas
+
+def composicao(reg):
+    """(imóveis, recebíveis, fundos, liquidez) como fração do ativo aplicado (investido + liquidez); None sem dados."""
+    if not reg:
+        return None
+    soma = lambda ks: sum(reg.get(k) or 0 for k in ks)  # noqa: E731
+    liq, inv = reg.get("Total_Necessidades_Liquidez") or 0, reg.get("Total_Investido") or 0
+    total = liq + inv
+    if total <= 0:
+        return None
+    i, r, f = soma(IMOVEIS), soma(RECEBIVEIS), soma(FUNDOS)
+    return tuple(round(max(x, 0) / total, 4) for x in (i, r, f, liq))
+
+
+def tipo_fundo(comp):
+    """'imoveis' (tijolo), 'recebiveis' (papel), 'fundos' (fundo de fundos) ou 'hibrido', pelo que tem pelo menos
+    2/3 do ativo aplicado."""
+    if not comp:
+        return None
+    i, r, f, liq = comp
+    aplicado = i + r + f
+    if aplicado <= 0:
+        return None
+    for nome, v in (("imoveis", i), ("recebiveis", r), ("fundos", f)):
+        if v / aplicado >= PREDOMINIO:
+            return nome
+    return "hibrido"
+
+
+def segmento(meses_geral):
+    """(segmento do último informe, último segmento específico antes, se o atual é vago e havia outro)."""
+    ms = sorted(meses_geral)
+    atual = (meses_geral[ms[-1]].get("Segmento_Atuacao") or "").strip()
+    antes = None
+    if atual in SEGMENTOS_VAGOS:
+        for m in reversed(ms):
+            s = (meses_geral[m].get("Segmento_Atuacao") or "").strip()
+            if s not in SEGMENTOS_VAGOS and s != atual:
+                antes = s
+                break
+    return atual, antes
+
+
+def dy_12m(rends, preco, hoje):
+    """(soma dos rendimentos com data-com nos últimos 12 meses, quantos, DY sobre o preço)."""
+    corte = (hoje - timedelta(days=365)).isoformat()
+    vs = [x[1] for x in rends if x[2] == "r" and corte < x[0] <= hoje.isoformat()]
+    soma = round(sum(vs), 8)
+    return soma, len(vs), (soma / preco if preco and vs else None)
+
+
+def vacancia(imoveis):
+    """Do informe trimestral, só imóveis para renda prontos: (vacância pela área, pela receita, inadimplência pela
+    receita, nº de imóveis, área total). A receita é a fatia de cada imóvel nas receitas do fundo."""
+    rs = [r for r in imoveis if "renda acabado" in (r.get("Classe") or "").lower()]
+    if not rs:
+        return None
+    area = sum(num(r.get("Area")) or 0 for r in rs)
+    vac_a = sum((num(r.get("Area")) or 0) * (num(r.get("Percentual_Vacancia")) or 0) for r in rs) / area if area > 0 else None
+    rec = sum(num(r.get("Percentual_Receitas_FII")) or 0 for r in rs)
+    vac_r = sum((num(r.get("Percentual_Receitas_FII")) or 0) * (num(r.get("Percentual_Vacancia")) or 0) for r in rs) / rec if rec > 0 else None
+    inad = sum((num(r.get("Percentual_Receitas_FII")) or 0) * (num(r.get("Percentual_Inadimplencia")) or 0) for r in rs) / rec if rec > 0 else None
+    r4 = lambda x: None if x is None else round(x, 4)  # noqa: E731
+    return {"vac": r4(vac_a), "vac_rec": r4(vac_r), "inad": r4(inad), "n": len(rs), "area": round(area)}
+
+
+def setores_inquilinos(inquilinos):
+    """[(setor, fatia das receitas do fundo)] somando os inquilinos de cada setor; setores sem nome ("Setor2",
+    "SetorN", modelo do formulário) ficam de fora. Também a maior fatia de um inquilino só."""
+    por, maior, n = {}, None, 0
+    for r in inquilinos:
+        s = re.sub(r"\s+", " ", (r.get("Setor_Atuacao") or "").strip())
+        v = num(r.get("Percentual_Receitas_FII"))
+        if v is None or v <= 0:
+            continue
+        n += 1
+        maior = v if maior is None else max(maior, v)
+        if s and not SETOR_GENERICO.match(s):
+            chave = s[:1].upper() + s[1:]
+            por[chave] = por.get(chave, 0) + v
+    return sorted(((s, round(v, 4)) for s, v in por.items()), key=lambda x: -x[1]), (round(maior, 4) if maior else None), n
+
+
+def carteira_credito(ativos):
+    """CRIs, CRAs, LCIs e outros títulos de crédito do informe trimestral: [(tipo, emissor, valor R$, vencimento)] do
+    maior para o menor, e cotas de outros fundos: [(nome, valor)]."""
+    credito, fundos = [], []
+    for r in ativos:
+        tipo = (r.get("Tipo") or "").strip()
+        v = num(r.get("Valor"))
+        if not v or v <= 0:
+            continue
+        emissor = re.sub(r"\s+", " ", (r.get("Emissor") or r.get("Nome_Ativo") or "").strip())
+        if tipo.upper() in ("FII", "FIDC", "FIP", "FIA", "FI") or tipo.lower().startswith("cotas de"):
+            fundos.append((emissor, round(v)))
+        elif any(tipo.upper().startswith(t.upper()) for t in TIPOS_CREDITO):
+            credito.append((tipo, emissor, round(v), (r.get("Data_Vencimento") or "")[:10] or None))
+    credito.sort(key=lambda x: -x[2])
+    fundos.sort(key=lambda x: -x[1])
+    return credito, fundos
+
+
+def resultado_trimestres(resultados, cotas_por_mes):
+    """[(trimestre 'AAAA-MM', resultado financeiro líquido, rendimentos declarados, cotas)] por data de referência."""
+    out = []
+    for (_, data), ls in sorted(resultados.items(), key=lambda x: x[0][1]):
+        r = ls[-1]
+        m = mes(data)
+        cotas = cotas_por_mes.get(m) or cotas_por_mes.get(soma_meses(m, -1))
+        out.append((m, num(r.get("Resultado_Trimestral_Liquido_Financeiro")), num(r.get("Rendimentos_Declarados")), cotas))
+    return out
+
+
+def conferencia_cvm(rends, mensal):
+    """Rendimento de cada mês: B3/Fundos.NET (por mês da data-com) × "dividend yield do mês" que o fundo informa à
+    CVM vezes o valor patrimonial da cota. {meses, batem, exemplo do primeiro que não bate}. Só os últimos 12 meses
+    com informe."""
+    por_mes = {}
+    for x in rends:
+        com, v, tipo = x[0], x[1], x[2]
+        if tipo == "r":
+            por_mes[com[:7]] = por_mes.get(com[:7], 0) + v
+    meses = sorted(m for m in mensal if mensal[m].get("Percentual_Dividend_Yield_Mes") is not None and mensal[m].get("Valor_Patrimonial_Cotas"))[-12:]
+    batem, nao = 0, None
+    for m in meses:
+        cvm = mensal[m]["Percentual_Dividend_Yield_Mes"] * mensal[m]["Valor_Patrimonial_Cotas"]
+        b3 = por_mes.get(m, 0)
+        if abs(cvm - b3) <= max(0.01, 0.02 * abs(b3)):
+            batem += 1
+        elif nao is None:
+            nao = [m, round(b3, 4), round(cvm, 4)]
+    return {"meses": len(meses), "batem": batem, "exemplo": nao}
+
+
+def avisos(f, hoje):
+    """Fatos que pedem atenção ao ler os números, sem juízo sobre o fundo: [{cod, ...}]."""
+    out = []
+    if f.get("ref") and f["ref"] < soma_meses(hoje.isoformat()[:7], -3):
+        out.append({"cod": "vp_antigo", "ref": f["ref"]})
+    if f.get("pvp") is not None and f["pvp"] < 0.5:
+        out.append({"cod": "preco_metade_vp"})
+    if f.get("vac") is not None and f["vac"] > 0.5:
+        out.append({"cod": "vacancia_alta", "v": f["vac"]})
+    if f.get("inad") is not None and f["inad"] > 1:
+        out.append({"cod": "inadimplencia_invalida", "v": f["inad"]})
+    if f.get("payout") is not None and f["payout"] > 1.2:
+        out.append({"cod": "rendimento_acima_resultado", "v": f["payout"], "ref": f.get("payout_ref")})
+    if f.get("pico") is not None:
+        out.append({"cod": "rendimento_fora_padrao", "com": f["pico"][0], "v": f["pico"][1], "mediana": f["pico"][2]})
+    if f.get("cotistas") is not None and f["cotistas"] < 100:
+        out.append({"cod": "menos_100_cotistas", "v": f["cotistas"]})
+    c = f.get("conf") or {}
+    if c.get("meses", 0) >= 6 and c.get("batem", 0) < c["meses"] / 2:
+        out.append({"cod": "dy_cvm_diferente", "batem": c["batem"], "meses": c["meses"]})
+    return out
+
+
+def pico_rendimento(rends, hoje):
+    """Último rendimento acima de 1,5× a mediana dos 12 meses (pode ser ganho de venda de imóvel ou outro não
+    recorrente): (data-com, valor, mediana) ou None. Só com pelo menos 6 rendimentos na janela."""
+    corte = (hoje - timedelta(days=365)).isoformat()
+    vs = [(x[0], x[1]) for x in rends if x[2] == "r" and corte < x[0] <= hoje.isoformat()]
+    if len(vs) < 6:
+        return None
+    med = statistics.median(v for _, v in vs)
+    com, v = vs[-1]
+    return (com, v, round(med, 8)) if med > 0 and v > 1.5 * med else None
+
+
+# ---------------------------------------------------------------- saída
+
+def escrever_fundo(t, corpo):
+    SAIDA.mkdir(parents=True, exist_ok=True)
+    js = json.dumps(corpo, ensure_ascii=False, separators=(",", ":"))
+    (SAIDA / f"{t}.js").write_text(f"// Gerado por scripts/fiis.py — não edite à mão.\n"
+                                   f"(window.FII=window.FII||{{}})[{json.dumps(t)}]={js};\n", encoding="utf-8")
+
+
+def escrever_lista(dados):
+    js = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
+    SAIDA_LISTA.write_text("// Gerado por scripts/fiis.py — não edite à mão.\nwindow.FIIS=" + js + ";\n", encoding="utf-8")
+
+
+def serie_mensal(mensal, m0, m1):
+    """Séries mensais alinhadas de m0 a m1 (inclusive): {m0, vp, pl, cotas, cotistas, dy, tx, comp}."""
+    meses, m = [], m0
+    while m <= m1:
+        meses.append(m)
+        m = soma_meses(m, 1)
+    r = lambda v, n: None if v is None else round(v, n)  # noqa: E731
+    pega = lambda m, k: (mensal.get(m) or {}).get(k)  # noqa: E731
+    return {
+        "m0": m0,
+        "vp": [r(pega(m, "Valor_Patrimonial_Cotas"), 4) for m in meses],
+        "pl": [r(pega(m, "Patrimonio_Liquido"), 0) for m in meses],
+        "cotas": [r(pega(m, "Cotas_Emitidas"), 0) for m in meses],
+        "cotistas": [r(pega(m, "Total_Numero_Cotistas"), 0) for m in meses],
+        "dy": [r(pega(m, "Percentual_Dividend_Yield_Mes"), 6) for m in meses],
+        "tx": [r(pega(m, "Percentual_Despesas_Taxa_Administracao"), 6) for m in meses],
+        "comp": [list(composicao(mensal.get(m)) or []) or None for m in meses],
+    }
+
+
+# ---------------------------------------------------------------- principal
+
+def main():
+    hoje = date.today()
+    inicio_execucao = time.time()
+    print("Carteira do IFIX (B3)…")
+    ifix = carteira_ifix()
+    cods = [f["t"] for f in ifix["fundos"]]
+    if not cods:
+        print("  sem carteira do IFIX: nada a fazer (fica a base anterior)")
+        return
+    print("Cotações (COTAHIST)…")
+    cot = cotacoes_recentes(set(cods))
+
+    print("Informes da CVM…")
+    anos = range(ANO_CVM, hoje.year + 1)
+    zm = [z for z in (zip_cvm("mensal", a, hoje) for a in anos) if z]
+    zt = [z for z in (zip_cvm("trimestral", a, hoje) for a in anos) if z]
+    geral = ler_geral(zm)
+    # cotistas do último informe de cada candidato, para desempatar fundos com o mesmo ISIN
+    candidatos = set()
+    isins = {(cot.get(c) or {}).get("isin", "")[:9] for c in cods}
+    for c, meses in geral.items():
+        if any((r.get("Codigo_ISIN") or "")[:9] in isins for r in meses.values()):
+            candidatos.add(c)
+    mensal_cand = ler_mensal(zm[-2:], candidatos)
+    for c, ms in mensal_cand.items():
+        COTISTAS[c] = (ms[max(ms)].get("Total_Numero_Cotistas") or 0) if ms else 0
+    cnpj = casar(cods, cot, geral)
+    sem = [c for c in cods if c not in cnpj]
+    print(f"  {len(cnpj)} de {len(cods)} fundos casados com o informe da CVM" + (f"; sem informe: {', '.join(sem)}" if sem else ""))
+    alvo = set(cnpj.values())
+    mensal = ler_mensal(zm, alvo)
+    tri = ler_trimestral(zt, alvo)
+
+    print("Rendimentos (B3 e Fundos.NET)…")
+    fichas = {}
+    for cod in cods:
+        if cod in cnpj:
+            fichas[cod] = ficha_b3(cnpj[cod], cod[:4])
+            time.sleep(0.05)
+    anteriores = {cod: ler_js(SAIDA / f"{cod}.js", f'["{cod}"]=') or {} for cod in cods}
+    listas, pendentes, entregas = {}, [], {}
+    for cod in cods:
+        if cod not in cnpj:
+            continue
+        try:
+            listas[cod] = fnet_lista(cnpj[cod])
+        except Exception as e:  # noqa: BLE001
+            print(f"  Fundos.NET de {cod} indisponível ({e})")
+            continue
+        lidos = set(anteriores[cod].get("fnet") or [])
+        for d in listas[cod]:
+            entregas[d["id"]] = d["entrega"]
+            if d["ativo"] and d["id"] not in lidos:
+                pendentes.append((d["entrega"], d["id"], cod))
+    pendentes.sort(reverse=True)  # os mais novos primeiro, de todos os fundos
+    prazo = time.time() + FNET_SEGUNDOS
+    docs = baixar_fnet([i for _, i, _ in pendentes], prazo)
+    dono = {i: cod for _, i, cod in pendentes}
+    faltam = len(pendentes) - len(docs)
+    print(f"  Fundos.NET: {len(docs)} documentos novos lidos" + (f"; {faltam} ficam para as próximas execuções" if faltam else ""))
+
+    print("Fundos…")
+    lista = []
+    for cod in cods:
+        info_ifix = next(f for f in ifix["fundos"] if f["t"] == cod)
+        c = cnpj.get(cod)
+        q = cot.get(cod) or {}
+        isin = q.get("isin", "")
+        ant = anteriores.get(cod) or {}
+        reg = {"t": cod, "peso": info_ifix.get("peso"), "preco": q.get("preco"), "data": q.get("data"), "liq": q.get("liq")}
+        if not c:
+            reg["nome"] = nome_curto(info_ifix.get("nome") or q.get("nome") or cod)
+            reg["sem_cvm"] = True
+            reg["avisos"] = [{"cod": "sem_informe"}]
+            lista.append(reg)
+            continue
+        g = geral[c]
+        mg = max(g)
+        cad = g[mg]
+        ms = mensal.get(c) or {}
+        m_ult = max(ms) if ms else None
+        ult = ms.get(m_ult) or {}
+        seg, seg_ant = segmento(g)
+        comp = composicao(ult)
+        # rendimentos: arquivo anterior + Fundos.NET (documentos novos) + ficha da B3 (12 meses)
+        meus = {i: p for i, p in docs.items() if dono.get(i) == cod}
+        prefixos = {isin[:9]} | {r["Codigo_ISIN"].strip().upper()[:9] for r in g.values()
+                                 if len((r.get("Codigo_ISIN") or "").strip()) == 12}
+        fnet = fnet_por_chave(meus, entregas, prefixos, cod)
+        b3_12m = rendimentos_b3(fichas.get(cod) or {}, prefixos)
+        rends = juntar_rendimentos([tuple(x) for x in ant.get("rd") or []], fnet, b3_12m)
+        soma12, n12, dy12 = dy_12m(rends, q.get("preco"), hoje)
+        vp = ult.get("Valor_Patrimonial_Cotas")
+        # informe trimestral: o mais recente de cada parte
+        res = {k: v for k, v in tri["resultado_contabil_financeiro"].items() if k[0] == c}
+        cotas_mes = {m: (ms[m].get("Cotas_Emitidas")) for m in ms}
+        trimestres = resultado_trimestres(res, cotas_mes)
+        imov = {k[1]: v for k, v in tri["imovel"].items() if k[0] == c}
+        inq = {k[1]: v for k, v in tri["imovel_renda_acabado_inquilino"].items() if k[0] == c}
+        atv = {k[1]: v for k, v in tri["ativo"].items() if k[0] == c}
+        ref_imov = max(imov) if imov else None
+        vac = vacancia(imov[ref_imov]) if ref_imov else None
+        ref_inq = max(inq) if inq else None
+        setores, maior, n_inq = setores_inquilinos(inq[ref_inq]) if ref_inq else ([], None, 0)
+        ref_atv = max(atv) if atv else None
+        credito, outros_fundos = carteira_credito(atv[ref_atv]) if ref_atv else ([], [])
+        ult_tri = trimestres[-1] if trimestres else None
+        payout = (ult_tri[2] / ult_tri[1]) if ult_tri and ult_tri[1] and ult_tri[1] > 0 and ult_tri[2] is not None else None
+        r_ult = [x for x in rends if x[2] == "r" and x[0] <= hoje.isoformat()]
+        listagem = P.data_br((fichas.get(cod) or {}).get("quotedPer"))
+        reg.update({
+            "nome": nome_curto(cad.get("Nome_Fundo_Classe") or cad.get("Nome_Fundo") or info_ifix.get("nome")),
+            "cnpj": c, "tipo": tipo_fundo(comp), "seg": seg or None, "seg_ant": seg_ant, "gestao": cad.get("Tipo_Gestao") or None,
+            "vp": round(vp, 4) if vp else None, "ref": m_ult, "pvp": round(q["preco"] / vp, 4) if vp and q.get("preco") else None,
+            "r12": soma12 if n12 else None, "n12": n12, "dy12": round(dy12, 6) if dy12 is not None else None,
+            "ult": list(r_ult[-1][:4]) if r_ult else None,
+            "cotistas": int(ult["Total_Numero_Cotistas"]) if ult.get("Total_Numero_Cotistas") else None,
+            "pl": round(ult["Patrimonio_Liquido"]) if ult.get("Patrimonio_Liquido") else None,
+            "tx_adm": round(ult["Percentual_Despesas_Taxa_Administracao"] * 12, 6) if ult.get("Percentual_Despesas_Taxa_Administracao") is not None else None,
+            "comp": list(comp) if comp else None,
+            "vac": vac["vac"] if vac else None, "vac_rec": vac["vac_rec"] if vac else None, "inad": vac["inad"] if vac else None,
+            "n_imoveis": vac["n"] if vac else None, "vac_ref": ref_imov[:10] if vac else None,
+            "payout": round(payout, 4) if payout is not None else None, "payout_ref": ult_tri[0] if ult_tri else None,
+            "pico": pico_rendimento(rends, hoje),
+            "conf": conferencia_cvm(rends, ms),
+        })
+        reg["avisos"] = avisos(reg, hoje)
+        reg.pop("pico", None)
+        lista.append(reg)
+
+        lidos = sorted(set(ant.get("fnet") or []) | set(meus))
+        m0 = min(ms) if ms else mg
+        corpo = {
+            "t": cod, "nome": reg["nome"], "nome_cvm": cad.get("Nome_Fundo_Classe") or cad.get("Nome_Fundo"), "cnpj": c, "isin": isin,
+            "adm": cad.get("Nome_Administrador") or None, "cnpj_adm": cad.get("CNPJ_Administrador") or None,
+            "inicio": cad.get("Data_Funcionamento") or None, "publico": cad.get("Publico_Alvo") or None,
+            "prazo": cad.get("Prazo_Duracao") or None, "exercicio": cad.get("Encerramento_Exercicio_Social") or None,
+            "site": cad.get("Site") or None, "listagem": listagem.isoformat() if listagem else None,
+            "fnet_url": PAGINA_FNET.format(cnpj=c),
+            "rd": [list(x) for x in rends], "fnet": lidos,
+            "m": serie_mensal(ms, m0, m_ult) if ms else None,
+            "q": [[m, None if a is None else round(a), None if b is None else round(b), None if n is None else round(n)] for m, a, b, n in trimestres],
+            "imoveis": {"ref": ref_imov[:10], "lista": [[re.sub(r"\s+", " ", (r.get("Nome_Imovel") or "").strip()), (r.get("Classe") or "").strip(),
+                                                          num(r.get("Area")), num(r.get("Percentual_Vacancia")), num(r.get("Percentual_Inadimplencia")),
+                                                          num(r.get("Percentual_Receitas_FII"))] for r in imov[ref_imov]]} if ref_imov else None,
+            "inquilinos": {"ref": ref_inq[:10], "setores": setores, "maior": maior, "n": n_inq} if ref_inq else None,
+            "credito": {"ref": ref_atv[:10], "lista": credito[:15], "n": len(credito), "total": sum(x[2] for x in credito)} if ref_atv else None,
+            "outros_fundos": {"ref": ref_atv[:10], "lista": outros_fundos[:10], "n": len(outros_fundos), "total": sum(x[1] for x in outros_fundos)} if ref_atv else None,
+        }
+        escrever_fundo(cod, corpo)
+
+    escrever_lista({
+        "gerado_em": hoje.isoformat(), "cotacoes_em": max((q["data"] for q in cot.values()), default=None),
+        "ifix_em": ifix.get("data"), "n_ifix": len(cods),
+        "fundos": lista,
+    })
+    print(f"  {len(lista)} fundos em data/fiis.js ({time.time() - inicio_execucao:.0f}s)")
+
+
+if __name__ == "__main__":
+    main()

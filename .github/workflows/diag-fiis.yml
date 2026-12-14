@@ -1,5 +1,5 @@
-# Temporário: perfil dos dados de fundos imobiliários (CVM, B3, COTAHIST), com as fontes do cache da
-# atualização diária, só leitura. Roda só em push nesta branch de teste e não vai para a main.
+# Temporário: roda scripts/fiis.py com os dados reais (cache das fontes da atualização diária, só leitura) e guarda
+# a saída nesta branch de teste. Roda só em push nesta branch e não vai para a main. Sem Postgres, sem e-mail.
 name: Diagnóstico dos dados de FIIs (temporário)
 
 on:
@@ -7,12 +7,12 @@ on:
     branches: [tesouro-teste]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   diagnostico:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -24,5 +24,17 @@ jobs:
           path: scripts/sources
           key: fontes-diagnostico-sem-chave
           restore-keys: fontes-
-      - name: Perfil dos dados
-        run: python3 -u scripts/diag_fiis2.py
+      - name: FIIs (scripts/fiis.py)
+        env:
+          FIIS_FNET_SEGUNDOS: "2700"
+          FIIS_FNET_FIOS: "6"
+        run: python3 -u scripts/fiis.py
+      - name: Resumo da saída
+        run: python3 -u scripts/diag_fiis3.py
+      - name: Guardar a saída nesta branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fiis.js data/fiis
+          git commit -q -m "Diagnóstico: saída real de scripts/fiis.py"
+          git push origin HEAD:tesouro-teste
