@@ -736,12 +736,18 @@ def assunto(r):
 
 
 def http_buttondown(metodo, caminho, chave, corpo=None):
-    """chamada à API do Buttondown → (status HTTP, JSON da resposta ou None)"""
+    """chamada à API do Buttondown → (status HTTP, JSON da resposta ou None).
+
+    Criar o e-mail já para os inscritos (status about_to_send) leva o cabeçalho
+    X-Buttondown-Live-Dangerously: sem ele a API recusa com 400 sending_requires_confirmation. Ela exige
+    o cabeçalho só no primeiro envio de cada chave; mandar sempre não muda nada. Rascunho não leva."""
+    cabecalhos = {"Authorization": f"Token {chave}", "Content-Type": "application/json",
+                  "Accept": "application/json", "X-API-Version": VERSAO_API, "User-Agent": "real-terms-daily"}
+    if metodo == "POST" and (corpo or {}).get("status") == "about_to_send":
+        cabecalhos["X-Buttondown-Live-Dangerously"] = "true"
     req = urllib.request.Request(API_BUTTONDOWN + caminho, method=metodo,
                                  data=json.dumps(corpo).encode() if corpo is not None else None,
-                                 headers={"Authorization": f"Token {chave}", "Content-Type": "application/json",
-                                          "Accept": "application/json", "X-API-Version": VERSAO_API,
-                                          "User-Agent": "real-terms-daily"})
+                                 headers=cabecalhos)
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             texto = resp.read()
