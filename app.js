@@ -16,7 +16,7 @@
     moeda: ler("moeda") || "brl",
     lingua: ler("lingua") || (/^pt/i.test(navigator.language || "") ? "pt" : "en"),
     ord: { col: "score", dir: -1 },
-    filtros: { controle: "", segmento: "", exterior: false, semFin: false },
+    filtros: { controle: "", segmento: "", exterior: false, semFin: false, faixas: {} },  // faixas: filtro por indicadores
     setor: "",  // filtro global de setor (chave = nome em português), vale para todas as abas
     periodo: 10,
   };
@@ -357,10 +357,60 @@
       { id: "pvp", rot: t("col_pvp"), val: function (e, i) { return i.pvp; }, fmt: vezes },
       { id: "dy", rot: t("col_dy"), val: function (e, i) { return i.dy; }, fmt: function (v) { return pct(v); } },
       { id: "roe", rot: t("col_roe"), val: function (e, i) { return i.d12 ? i.roe12 : i.roe; }, fmt: function (v) { return pct(v); } },
+      { id: "roic", rot: t("col_roic"), val: function (e, i) { return i.d12 ? i.roic12 : i.roic; }, fmt: function (v) { return pct(v); } },
       { id: "mLiq", rot: t("col_mliq"), val: function (e, i) { return i.d12 ? i.mLiq12 : i.mLiq; }, fmt: function (v) { return pct(v); } },
       { id: "dlEbitda", rot: t("col_dlebitda"), val: function (e, i) { return i.d12 ? i.dlEbitda12 : i.dlEbitda; }, fmt: vezes },
       { id: "liquidez", rot: t("col_liq"), val: function (e, i) { return i.liquidez; }, fmt: function (v) { return v ? dinheiro(v / 1000) : "–"; } },
     ];
+  }
+
+  // ---------------------------------------------------------------- filtro por indicadores (lista #/acoes)
+  // A pessoa digita "de" e "até" em cada indicador; o valor de cada empresa é o da coluna da tabela, na unidade
+  // em que ela aparece: % como %, múltiplos em x, valor de mercado em bilhões e liquidez em milhões por dia,
+  // na moeda da tela. Ferramenta de busca, sem recomendação (CVM 20): não há filtro pronto do tipo "baratas".
+  var FAIXAS = [
+    { col: "score", un: function () { return "0–100"; }, escala: 1 },
+    { col: "pl", un: function () { return "x"; }, escala: 1 },
+    { col: "pvp", un: function () { return "x"; }, escala: 1 },
+    { col: "dy", un: function () { return "%"; }, escala: 100 },
+    { col: "roe", un: function () { return "%"; }, escala: 100 },
+    { col: "roic", un: function () { return "%"; }, escala: 100 },
+    { col: "mLiq", un: function () { return "%"; }, escala: 100 },
+    { col: "dlEbitda", un: function () { return "x"; }, escala: 1 },
+    { col: "vm", un: function () { return simbolo() + " " + L("bi", "bn"); }, escala: 1e-6 },        // R$ mil → bi
+    { col: "liquidez", un: function () { return simbolo() + " " + L("mi", "m"); }, escala: 1e-6 },  // R$ → mi
+  ];
+
+  /** faixas com alguma ponta digitada: [{val(e, i) na unidade digitada, faixa {min, max}}] */
+  function faixasAtivas() {
+    var cols = {}, fx = estado.filtros.faixas;
+    colunas().forEach(function (c) { cols[c.id] = c; });
+    return FAIXAS.filter(function (f) { var v = fx[f.col]; return v && (v.min != null || v.max != null); }).map(function (f) {
+      return { faixa: fx[f.col], val: function (e, i) { var v = cols[f.col].val(e, i); return v == null ? null : v * f.escala; } };
+    });
+  }
+
+  function painelFaixas(cols) {
+    var por = {}, fx = estado.filtros.faixas;
+    cols.forEach(function (c) { por[c.id] = c; });
+    var aberto = Object.keys(fx).some(function (k) { return fx[k].tmin || fx[k].tmax; });
+    return '<details class="faixas cartao" id="f-faixas"' + (aberto ? " open" : "") + "><summary>" +
+      L("Filtrar por indicadores", "Filter by metrics") + ' <span class="n-faixas" id="n-faixas"></span></summary>' +
+      '<div class="faixas-grade">' + FAIXAS.map(function (f) {
+        var c = por[f.col], v = fx[f.col] || {};
+        var campo = function (ponta, ph, rot) {
+          var txt = v["t" + ponta] || "";
+          return '<input type="text" inputmode="decimal" autocomplete="off" data-ponta="' + ponta + '" placeholder="' + ph + '" value="' + esc(txt) + '"' +
+            (txt && v[ponta] == null ? ' class="invalido"' : "") + ' aria-label="' + esc(c.rot + ", " + rot + " (" + f.un() + ")") + '">';
+        };
+        return '<div class="faixa" data-faixa="' + f.col + '"><span class="faixa-rot">' + c.rot + "</span>" +
+          campo("min", L("de", "from"), L("mínimo", "minimum")) + campo("max", L("até", "to"), L("máximo", "maximum")) +
+          '<span class="faixa-un">' + esc(f.un()) + "</span></div>";
+      }).join("") + "</div>" +
+      '<p class="mudo faixas-nota">' + L(
+        "As pontas entram no filtro. Com um limite num indicador, saem as empresas sem esse número: bancos e seguradoras não têm ROIC nem Dív.líq./EBITDA. P/L negativo é prejuízo; para deixá-lo de fora, use 0 como mínimo. Os números são os da tabela (12 meses quando há). É uma ferramenta de busca, não uma recomendação.",
+        "Bounds are inclusive. With a limit on a metric, companies without that number drop out: banks and insurers have no ROIC or net debt/EBITDA. A negative P/E means a loss; to leave it out, use 0 as the minimum. Numbers are the table's (trailing 12 months when available). This is a search tool, not a recommendation.") +
+      ' <button type="button" class="filtro-setor-limpar" id="f-limpar">' + L("Limpar indicadores", "Clear metrics") + "</button></p></details>";
   }
 
   function opcoes(campo, rotulo) {
@@ -384,6 +434,7 @@
       '<label class="check"><input type="checkbox" id="f-exterior"> ' + t("f_exterior") + "</label>" +
       '<label class="check"><input type="checkbox" id="f-semfin"> ' + t("f_semfin") + "</label>" +
       '<span class="contagem" id="contagem"></span></div>' +
+      painelFaixas(cols) +
       '<div class="tabela-wrap"><table id="ranking"><thead><tr>' +
       cols.map(function (c) { return '<th data-ord="' + c.id + '"' + (c.esq ? ' class="esq"' : "") + ">" + c.rot + "</th>"; }).join("") +
       "</tr></thead><tbody></tbody></table></div>";
@@ -399,6 +450,21 @@
     });
     $("#f-exterior").addEventListener("change", function (ev) { f.exterior = ev.target.checked; corpoRanking(); });
     $("#f-semfin").addEventListener("change", function (ev) { f.semFin = ev.target.checked; corpoRanking(); });
+    $("#f-faixas").addEventListener("input", function (ev) {
+      var inp = ev.target, linha = inp.closest && inp.closest("[data-faixa]");
+      if (!linha || !inp.hasAttribute("data-ponta")) return;
+      var col = linha.getAttribute("data-faixa"), ponta = inp.getAttribute("data-ponta");
+      var v = f.faixas[col] || (f.faixas[col] = {});
+      v["t" + ponta] = inp.value;
+      v[ponta] = MET.numeroDigitado(inp.value);
+      inp.classList.toggle("invalido", inp.value.trim() !== "" && v[ponta] == null);
+      corpoRanking();
+    });
+    $("#f-limpar").addEventListener("click", function () {
+      f.faixas = {};
+      $$("#f-faixas input[data-ponta]").forEach(function (inp) { inp.value = ""; inp.classList.toggle("invalido", false); });
+      corpoRanking();
+    });
     $$("#ranking th[data-ord]").forEach(function (th) {
       th.addEventListener("click", function () {
         var col = th.getAttribute("data-ord");
@@ -415,10 +481,15 @@
 
   function corpoRanking() {
     var f = estado.filtros, cols = colunas();
+    var ativas = faixasAtivas();
     var linhas = visiveis().filter(function (e) {
       return (!f.segmento || e.segmento === f.segmento) &&
         (!f.controle || e.controle === f.controle) && (!f.exterior || e.exterior.length) && (!f.semFin || !e.financeiro);
-    }).map(function (e) { return { e: e, i: indicadores(e) }; });
+    }).map(function (e) { return { e: e, i: indicadores(e) }; }).filter(function (l) {
+      return ativas.every(function (a) { return MET.dentro(a.val(l.e, l.i), a.faixa); });
+    });
+    var nf = $("#n-faixas");
+    if (nf) nf.textContent = ativas.length ? "· " + (ativas.length === 1 ? L("1 indicador", "1 metric") : ativas.length + " " + L("indicadores", "metrics")) : "";
 
     var col = cols.filter(function (c) { return c.id === estado.ord.col; })[0];
     linhas.sort(function (a, b) {
@@ -647,6 +718,29 @@
         "Ranking sector groups, with the companies covered by the site. Multiples on today's price; ROE, ROIC, margin and debt over the last 12 months (latest fiscal year for companies without a newer quarterly filing). Medians leave this company out, as in a comparables table. In the cards above, \"Sector\" is the median of the group's other companies when 3 or more of them have a value; otherwise, \"All companies\" is the median of the other companies on the site. Banks and insurers have no EV/EBITDA, ROIC or net debt/EBITDA.")) + "</p></section>";
   }
 
+  /** uma linha de "Múltiplos na história": rótulo, valor de hoje, trilho com os fins de ano e o texto; "" sem faixa */
+  function linhaFaixa(it, pts) {
+    var f = MET.faixa(pts, it.hoje);
+    if (!f) return "";
+    var ponto = function (v, cls, tit) {
+      return '<i class="' + cls + (f.fora(v) ? " fora" : "") + '" style="left:' + (f.pos(v) * 100).toFixed(2) + '%" title="' + esc(tit) + '"></i>';
+    };
+    var trilho = '<div class="fx-trilho"><span class="fx-linha"></span>' +
+      pts.filter(function (p) { return p.v != null && isFinite(p.v); }).map(function (p) { return ponto(p.v, "fx-ano", p.ano + ": " + it.fmt(p.v)); }).join("") +
+      ponto(f.mediana, "fx-med", L("Mediana: ", "Median: ") + it.fmt(f.mediana)) +
+      (f.hoje != null ? ponto(f.hoje, "fx-hoje", L("Hoje: ", "Today: ") + it.fmt(f.hoje)) : "") + "</div>";
+    var anosTxt = function (k) { return k + (k === 1 ? L(" ano", " year") : L(" anos", " years")); };
+    var iguais = f.hoje == null ? 0 : f.n - f.maiores - f.menores;
+    var hojeTxt = f.hoje == null ? L("sem valor hoje", "no value today")
+      : f.menores === f.n ? L("hoje maior que em todos os ", "today higher than in all ") + anosTxt(f.n)
+      : f.maiores === f.n ? L("hoje menor que em todos os ", "today lower than in all ") + anosTxt(f.n)
+      : L("hoje maior que em ", "today higher than in ") + f.menores + L(" de ", " of ") + anosTxt(f.n) + (iguais ? L(", igual em ", ", equal in ") + iguais : "");
+    var txt = L("De ", "From ") + it.fmt(f.min.v) + " (" + f.min.ano + ")" + L(" a ", " to ") + it.fmt(f.max.v) + " (" + f.max.ano + ")" +
+      L(" · mediana ", " · median ") + it.fmt(f.mediana) + " · " + hojeTxt;
+    return '<div class="fx"><div class="fx-rot">' + it.rot + '</div><div class="fx-hoje-v num" title="' + esc(L("Hoje", "Today")) + '">' + it.fmt(it.hoje) + "</div>" +
+      trilho + '<div class="fx-txt">' + esc(txt) + "</div></div>";
+  }
+
   /** Onde cada múltiplo de hoje fica entre os fins de ano dos últimos 10 exercícios (dentro do valuation). */
   function historiaMultiplos(e, i) {
     var n = e.anos.length, ini = Math.max(0, n - 10), anos = e.anos.slice(ini);
@@ -660,30 +754,13 @@
     var primeiro = null, ultimoAno = null;
     var corpo = itens.map(function (it) {
       var pts = anos.map(function (a, j) { return { ano: a, v: mult[j][it.campo] }; });
-      var f = MET.faixa(pts, it.hoje);
-      if (!f) return "";
-      pts.forEach(function (p) {
+      var html = linhaFaixa(it, pts);
+      if (html) pts.forEach(function (p) {
         if (p.v == null || !isFinite(p.v)) return;
         if (primeiro == null || p.ano < primeiro) primeiro = p.ano;
         if (ultimoAno == null || p.ano > ultimoAno) ultimoAno = p.ano;
       });
-      var ponto = function (v, cls, tit) {
-        return '<i class="' + cls + (f.fora(v) ? " fora" : "") + '" style="left:' + (f.pos(v) * 100).toFixed(2) + '%" title="' + esc(tit) + '"></i>';
-      };
-      var trilho = '<div class="fx-trilho"><span class="fx-linha"></span>' +
-        pts.filter(function (p) { return p.v != null && isFinite(p.v); }).map(function (p) { return ponto(p.v, "fx-ano", p.ano + ": " + it.fmt(p.v)); }).join("") +
-        ponto(f.mediana, "fx-med", L("Mediana: ", "Median: ") + it.fmt(f.mediana)) +
-        (f.hoje != null ? ponto(f.hoje, "fx-hoje", L("Hoje: ", "Today: ") + it.fmt(f.hoje)) : "") + "</div>";
-      var anosTxt = function (k) { return k + (k === 1 ? L(" ano", " year") : L(" anos", " years")); };
-      var iguais = f.hoje == null ? 0 : f.n - f.maiores - f.menores;
-      var hojeTxt = f.hoje == null ? L("sem valor hoje", "no value today")
-        : f.menores === f.n ? L("hoje maior que em todos os ", "today higher than in all ") + anosTxt(f.n)
-        : f.maiores === f.n ? L("hoje menor que em todos os ", "today lower than in all ") + anosTxt(f.n)
-        : L("hoje maior que em ", "today higher than in ") + f.menores + L(" de ", " of ") + anosTxt(f.n) + (iguais ? L(", igual em ", ", equal in ") + iguais : "");
-      var txt = L("De ", "From ") + it.fmt(f.min.v) + " (" + f.min.ano + ")" + L(" a ", " to ") + it.fmt(f.max.v) + " (" + f.max.ano + ")" +
-        L(" · mediana ", " · median ") + it.fmt(f.mediana) + " · " + hojeTxt;
-      return '<div class="fx"><div class="fx-rot">' + it.rot + '</div><div class="fx-hoje-v num" title="' + esc(L("Hoje", "Today")) + '">' + it.fmt(it.hoje) + "</div>" +
-        trilho + '<div class="fx-txt">' + esc(txt) + "</div></div>";
+      return html;
     }).join("");
     if (!corpo) return "";
     return '<h3 class="sub-bloco">' + L("Múltiplos na história", "Multiples over time") + ' <span class="mudo sub" style="font-weight:400">· ' +
@@ -693,7 +770,153 @@
       '<div class="fx-lista">' + corpo + "</div>" +
       '<p class="aviso">' + esc(L(
         "Cada ponto é um fim de ano: valor de mercado no último pregão do ano sobre o resultado do exercício (DFP). Hoje: os múltiplos dos cards acima, sobre a cotação de hoje e os últimos 12 meses. Anos com prejuízo, patrimônio ou EBITDA negativo ficam sem P/L, P/VP ou EV/EBITDA; valores acima de 3 vezes a mediana vão para a ponta da escala. Ficar acima ou abaixo do próprio histórico não diz se o preço está certo: juros, lucros e perspectivas mudam de um ano para outro.",
-        "Each dot is a year-end: market cap on the year's last trading day over that fiscal year's results (annual filing). Today: the multiples in the cards above, on today's price and the last 12 months. Years with a loss, negative equity or negative EBITDA have no P/E, P/B or EV/EBITDA; values above 3 times the median sit at the edge of the scale. Being above or below its own history doesn't say whether the price is right: rates, earnings and prospects change from year to year.")) + "</p>";
+        "Each dot is a year-end: market cap on the year's last trading day over that fiscal year's results (annual filing). Today: the multiples in the cards above, on today's price and the last 12 months. Years with a loss, negative equity or negative EBITDA have no P/E, P/B or EV/EBITDA; values above 3 times the median sit at the edge of the scale. Being above or below its own history doesn't say whether the price is right: rates, earnings and prospects change from year to year.")) +
+      '<span id="fx-nota-dy"></span></p>';
+  }
+
+  // ---------------------------------------------------------------- empresa: retorno e risco (histórico diário)
+  // O histórico diário do ticker (data/historico/<TICKER>.js) e os índices do BCB (_indices.js) vêm sob demanda,
+  // pelos mesmos arquivos e contas da aba Gráficos (graficos.js: carregar e diario). Retorno com os proventos
+  // reinvestidos; volatilidade e maior queda sobre ele; mínima e máxima sobre a cotação na base de ações de hoje.
+
+  var PERIODOS = [
+    { meses: 1, rot: ["1 mês", "1 month"] }, { meses: 3, rot: ["3 meses", "3 months"] }, { meses: 6, rot: ["6 meses", "6 months"] },
+    { ano: 1, rot: ["No ano", "Year to date"] }, { meses: 12, rot: ["12 meses", "12 months"] },
+    { meses: 36, rot: ["3 anos", "3 years"] }, { meses: 60, rot: ["5 anos", "5 years"] }, { meses: 120, rot: ["10 anos", "10 years"] },
+  ];
+  var SEM_HISTORICO = function () { return '<p class="mudo">' + L("Sem histórico diário de cotações para este ticker.", "No daily price history for this ticker.") + "</p>"; };
+
+  function secaoRisco(cap) {
+    return '<section class="cartao secao" id="s-risco"><div class="cab-secao"><h2>' + cap("s-risco") + L("Retorno e risco", "Return and risk") + "</h2>" +
+      '<span class="mudo sub" id="risco-sub"></span></div><div id="risco-corpo"><p class="mudo">' +
+      L("Carregando o histórico diário…", "Loading daily history…") + "</p></div></section>";
+  }
+
+  /** app.js desenha a página antes de os outros scripts carregarem: espera o graficos.js */
+  function quandoPronto(fn) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn, { once: true });
+    else fn();
+  }
+
+  /** carrega o histórico do ticker da página (ou o do principal) e os índices, e desenha a seção; com tudo já
+   *  carregado, desenha na hora (a troca de moeda ou de idioma não faz a página pular) */
+  function preencherRisco(e, tk) {
+    var corpo = document.getElementById("risco-corpo"), G = window.RealTermsGraficos;
+    if (!corpo) return;
+    if (!G || !G.carregar) { corpo.innerHTML = SEM_HISTORICO(); return; }
+    var opcoes = [tk].concat(tk !== e.ticker ? [e.ticker] : []);
+    var pronto = opcoes.filter(function (x) { return window.HIST && window.HIST[x]; })[0];
+    if (pronto && window.INDICES) { desenharRisco(e, pronto, corpo); return; }
+    var tentar = function (lista) {
+      if (!lista.length) return Promise.reject(new Error("sem histórico"));
+      return G.carregar(lista[0]).then(function () { return lista[0]; }, function () { return tentar(lista.slice(1)); });
+    };
+    Promise.all([tentar(opcoes), G.carregar("_indices").catch(function () { return null; })]).then(function (r) {
+      if (document.getElementById("risco-corpo") === corpo) desenharRisco(e, r[0], corpo);
+    }, function () {
+      if (document.getElementById("risco-corpo") === corpo) corpo.innerHTML = SEM_HISTORICO();
+    });
+  }
+
+  function desenharRisco(e, tk, corpo) {
+    var d = window.RealTermsGraficos.diario(tk);
+    if (!d || d.datas.length < 2) { corpo.innerHTML = SEM_HISTORICO(); return; }
+    var I = window.INDICES, usd = estado.moeda === "usd";
+    var datas = d.datas, fim = datas[datas.length - 1], anoFim = +fim.slice(0, 4);
+    // em US$, cada dia pela PTAX do dia (a última publicada até ali)
+    var ptax = I && I.ptax ? { datas: MET.datasDe(I.ptax.d0, I.ptax.dd), v: I.ptax.v } : null;
+    var conv = function (dts, v) {
+      if (!usd) return v;
+      return v.map(function (x, i) { var k = ptax ? MET.ate(ptax.datas, dts[i]) : -1; return k >= 0 && x != null ? x / ptax.v[k] : null; });
+    };
+    var tr = conv(datas, d.tr), aj = conv(datas, d.aj);
+    var cdi = null;
+    if (I && I.cdi) { var dc = MET.datasDe(I.cdi.d0, I.cdi.dd); cdi = { datas: dc, v: conv(dc, I.cdi.i) }; }
+    var comIpca = !usd && I && I.ipca;
+    var aa = function (r, anos) { return r == null || !anos || r <= -1 ? null : Math.pow(1 + r, 1 / anos) - 1; };
+    var sinal = function (v) { return v == null || !isFinite(v) ? "–" : (v > 0 ? "+" : "") + pct(v); };
+    var cel = function (v, anos) {
+      var x = aa(v, anos);
+      return '<td class="num' + (v != null && v < 0 ? " neg" : "") + '">' + sinal(v) +
+        (x != null ? '<span class="aa">' + pct(x) + L(" ao ano", " a year") + "</span>" : "") + "</td>";
+    };
+    var corpoTab = PERIODOS.map(function (p) {
+      var desde = p.ano ? (anoFim - 1) + "-12-31" : MET.mesesAntes(fim, p.meses), anos = p.meses >= 36 ? p.meses / 12 : 0;
+      var ipca = comIpca ? (p.ano ? MET.ipcaAno(I.ipca, anoFim) : MET.ipcaMeses(I.ipca, p.meses)) : null;
+      return '<tr><td class="esq">' + L(p.rot[0], p.rot[1]) + "</td>" + cel(MET.variacao(datas, tr, desde), anos) + cel(MET.variacao(datas, aj, desde), anos) +
+        (cdi ? cel(MET.variacao(cdi.datas, cdi.v, desde, fim), anos) : "") + (comIpca ? cel(ipca, anos) : "") + "</tr>";
+    }).join("");
+    var ipcaAte = comIpca ? MET.ipcaUltimo(I.ipca) : null;
+    var mesAno = function (m) { return m ? (estado.lingua === "en" ? m.slice(5, 7) + "/" + m.slice(0, 4) : m.slice(5, 7) + "/" + m.slice(0, 4)) : ""; };
+    var th = function (rot, dica) { return '<th><abbr title="' + esc(dica) + '">' + rot + "</abbr></th>"; };
+    var tabela = '<div class="tabela-wrap"><table class="tab-retorno"><thead><tr><th class="esq">' + L("Período", "Period") + "</th>" +
+      th(L("Com proventos", "Total return"), L("Cotação mais os proventos reinvestidos no pregão seguinte à data-com, sem impostos nem custos", "Price plus payouts reinvested on the trading day after the record date, before taxes and costs")) +
+      th(L("Só cotação", "Price only"), L("Variação da cotação, na base de ações de hoje (desdobramentos e grupamentos ajustados)", "Price change, in today's share basis (splits and reverse splits adjusted)")) +
+      (cdi ? th("CDI", usd ? L("CDI acumulado no período, convertido pela PTAX do começo e do fim", "CDI accumulated over the period, converted at the start and end PTAX rates") : L("CDI acumulado no período (Banco Central)", "CDI accumulated over the period (Central Bank)")) : "") +
+      (comIpca ? th("IPCA", L("Inflação dos últimos meses publicados pelo IBGE, até ", "Inflation over the latest months published by IBGE, through ") + mesAno(ipcaAte)) : "") +
+      "</tr></thead><tbody>" + corpoTab + "</tbody></table></div>";
+
+    // risco
+    var umAno = MET.mesesAntes(fim, 12), cinco = MET.mesesAntes(fim, 60), dez = MET.mesesAntes(fim, 120);
+    var quedaSub = function (q) {
+      if (!q || !(q.queda < 0)) return [];
+      return [L("De ", "From ") + data(q.pico) + L(" a ", " to ") + data(q.fundo),
+        q.volta ? L("Voltou ao pico em ", "Back to the peak on ") + data(q.volta) : L("Ainda abaixo do pico", "Still below the peak")];
+    };
+    // sub: texto ou lista de linhas sob o valor
+    var cartao = function (rot, val, dica, sub) {
+      var linhas = [].concat(sub || []).filter(Boolean);
+      return '<div class="ind"><div class="r"><abbr title="' + esc(dica) + '">' + rot + '</abbr></div><div class="v' + (/^-/.test(val) ? " neg" : "") + '">' + val + "</div>" +
+        linhas.map(function (x) { return '<div class="sub">' + esc(x) + "</div>"; }).join("") + "</div>";
+    };
+    var vol = function (desde, rot, txt) {
+      var v = MET.volatilidade(datas, tr, desde);
+      return cartao(rot, pct(v), L("Desvio-padrão dos retornos diários com proventos " + txt + ", anualizado (× √252): mede o tamanho das oscilações, não a direção.",
+        "Standard deviation of daily total returns " + txt + ", annualized (× √252): measures how large the swings are, not their direction."), v != null ? L("ao ano", "a year") : "");
+    };
+    var queda = function (desde, rot, txt) {
+      var q = MET.quedaMaxima(datas, tr, desde);
+      return cartao(rot, q ? pct(q.queda) : "–", L("Maior perda do pico ao fundo " + txt + ", com os proventos reinvestidos.", "Largest peak-to-trough loss " + txt + ", with payouts reinvested."), quedaSub(q));
+    };
+    var ex = MET.extremos(datas, aj, umAno), ult = aj[aj.length - 1];
+    var cards = '<div class="grade-ind">' +
+      vol(umAno, L("Volatilidade 12m", "Volatility 12m"), L("dos últimos 12 meses", "over the last 12 months")) +
+      vol(cinco, L("Volatilidade 5 anos", "Volatility 5y"), L("dos últimos 5 anos", "over the last 5 years")) +
+      queda(cinco, L("Maior queda em 5 anos", "Max drawdown 5y"), L("nos últimos 5 anos", "over the last 5 years")) +
+      queda(dez, L("Maior queda em 10 anos", "Max drawdown 10y"), L("nos últimos 10 anos", "over the last 10 years")) +
+      (ex ? cartao(L("Mínima de 12 meses", "12-month low"), porAcao(ex.min.v), L("Menor fechamento dos últimos 12 meses, na base de ações de hoje", "Lowest close over the last 12 months, in today's share basis"), data(ex.min.d)) +
+        cartao(L("Máxima de 12 meses", "12-month high"), porAcao(ex.max.v), L("Maior fechamento dos últimos 12 meses, na base de ações de hoje", "Highest close over the last 12 months, in today's share basis"), data(ex.max.d)) +
+        cartao(L("Hoje vs. máxima 12m", "Today vs 12m high"), pct(ult / ex.max.v - 1), L("Último fechamento em relação ao maior fechamento dos últimos 12 meses", "Latest close relative to the highest close over the last 12 months"), porAcao(ult)) : "") +
+      "</div>";
+
+    var sub = document.getElementById("risco-sub");
+    if (sub) sub.textContent = tk + L(" · até ", " · through ") + data(fim) + (usd ? L(" · em US$", " · in US$") : "");
+    corpo.innerHTML = tabela + '<h3 class="sub-bloco">' + L("Risco", "Risk") + "</h3>" + cards +
+      '<p class="aviso">' + esc(L(
+        "Retorno com proventos: dividendos, JCP (bruto) e rendimentos reinvestidos no fechamento do pregão seguinte à data-com, sem impostos nem custos. " +
+        (comIpca ? "IPCA: os últimos 1, 3, 6, 12, 36, 60 e 120 meses publicados (até " + mesAno(ipcaAte) + ") e, no ano, de janeiro até lá. " : "") +
+        (usd ? "Em US$, cada fechamento pela PTAX do dia. " : "") +
+        "Volatilidade e maior queda sobre o retorno com proventos; mínima e máxima sobre a cotação. Retorno passado não garante retorno futuro.",
+        "Total return: dividends, interest on equity (gross) and other payouts reinvested at the close of the trading day after the record date, before taxes and costs. " +
+        (comIpca ? "IPCA: the latest 1, 3, 6, 12, 36, 60 and 120 months published (through " + mesAno(ipcaAte) + ") and, year to date, from January through then. " : "") +
+        (usd ? "In US$, each close at that day's PTAX rate. " : "") +
+        "Volatility and drawdown use total return; low and high use the price. Past returns don't guarantee future returns.")) + "</p>";
+    linhaDividendos(e, tk, d);
+  }
+
+  /** linha de dividend yield nos múltiplos na história, com os proventos do ticker (B3) e a cotação do fim de cada ano */
+  function linhaDividendos(e, tk, d) {
+    var lista = document.querySelector(".fx-lista");
+    if (!lista || lista.getAttribute("data-dy")) return;
+    var fim = d.datas[d.datas.length - 1];
+    var pts = MET.dyAnual(d.datas, d.aj, d.prov, e.anos.slice(-10));
+    var html = linhaFaixa({ rot: L("DY ", "Yield ") + tk, fmt: pct, hoje: MET.dyDesde(d.datas, d.aj, d.prov, MET.mesesAntes(fim, 12)) }, pts);
+    if (!html) return;
+    lista.setAttribute("data-dy", "1");
+    lista.insertAdjacentHTML("beforeend", html);
+    var nota = document.getElementById("fx-nota-dy");
+    if (nota) nota.textContent = L(" No DY, os proventos em dinheiro de " + tk + " com data-com no ano sobre a cotação do último pregão do ano; hoje, os dos últimos 12 meses sobre a cotação de hoje.",
+      " For the yield, " + tk + "'s cash payouts with record date in the year over the year's last close; today, those of the last 12 months over today's price.");
   }
 
   // ---------------------------------------------------------------- empresa
@@ -710,7 +933,7 @@
 
   /** seções da página: [id, chave do rótulo] na ordem em que aparecem */
   function secoesDe(i, e) {
-    var s = [["s-valuation", "sec_valuation"]];
+    var s = [["s-valuation", "sec_valuation"], ["s-risco", "sec_risco"]];
     if (i.d12) s.push(["s-12m", "sec_12m"]);
     s.push(["s-fund", "sec_fund"], ["s-setor", "sec_setor"]);
     // dados conferidos da base-dfp (dfp.js), só nas empresas do piloto
@@ -832,6 +1055,7 @@
       '<section class="cartao secao" id="s-valuation">' + titulo("s-valuation", "sec_valuation") +
       '<span class="mudo sub">' + esc(tf("valuation_sub", data(cot && cot.data), i.d12 ? tf("sobre_12m", data(i.d12.ate)) : tf("sobre_balanco", i.ano))) + "</span></div>" +
       cartoes(valuation) + historiaMultiplos(e, i) + acoesEmpresa(e) + pagamentosEmpresa(e) + "</section>" +
+      secaoRisco(function (id) { return capitulo(secs, id); }) +
       (doze12 ? '<section class="cartao secao" id="s-12m">' + titulo("s-12m", "sec_12m") +
         '<span class="mudo sub">' + L("Até ", "To ") + data(i.d12.ate) + " · DFP + ITR</span></div>" + cartoes(doze12) + "</section>" : "") +
       '<section class="cartao secao" id="s-fund">' + titulo("s-fund", "", tf("fund_titulo", i.ano)) +
@@ -905,6 +1129,7 @@
     desenharEmpresa(e);
     observarSecoes();
     if (window.RealTermsDFP) window.RealTermsDFP.preencher(e);
+    quandoPronto(function () { preencherRisco(e, ticker); });
   }
 
   // ---------------------------------------------------------------- navegação por seções

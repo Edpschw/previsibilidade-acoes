@@ -21,7 +21,7 @@ window.I18N = {
     ultimo_exercicio: "Último exercício disponível",
     tambem_em: "Também negociada em: {0}",
     col_acao: "Ação", col_setor: "Setor", col_score: "Previsibilidade", col_preco: "Cotação", col_vm: "Valor de mercado",
-    col_pl: "P/L", col_pvp: "P/VP", col_dy: "DY", col_roe: "ROE 12m", col_mliq: "Marg. líq. 12m",
+    col_pl: "P/L", col_pvp: "P/VP", col_dy: "DY", col_roe: "ROE 12m", col_roic: "ROIC 12m", col_mliq: "Marg. líq. 12m",
     col_dlebitda: "Dív.líq./EBITDA", col_liq: "Liquidez/dia",
     // níveis
     nivel_alta: "Alta", nivel_media: "Média", nivel_baixa: "Baixa", nivel_sem: "Sem histórico",
@@ -57,7 +57,7 @@ window.I18N = {
     r_12m_abaixo: "lucro dos últimos 12 meses {0} abaixo de {1}",
     r_12m_prej: "prejuízo nos últimos 12 meses",
     // seções
-    sec_valuation: "Valuation", sec_12m: "Últimos 12 meses", sec_fund: "Fundamentos", sec_setor: "Setor", sec_indice: "Índice",
+    sec_valuation: "Valuation", sec_12m: "Últimos 12 meses", sec_fund: "Fundamentos", sec_setor: "Setor", sec_risco: "Retorno e risco", sec_indice: "Índice",
     sec_hist: "Histórico", sec_dem: "Demonstrações", sec_metodo: "Metodologia", secoes: "Seções da página",
     // dados conferidos (base-dfp): lucro ajustado e política de dividendos
     sec_dfp: "Lucro ajustado", sec_div: "Política de dividendos",
@@ -130,7 +130,7 @@ window.I18N = {
     ultimo_exercicio: "Latest fiscal year available",
     tambem_em: "Also traded in: {0}",
     col_acao: "Stock", col_setor: "Sector", col_score: "Predictability", col_preco: "Price", col_vm: "Market cap",
-    col_pl: "P/E", col_pvp: "P/B", col_dy: "Yield", col_roe: "ROE TTM", col_mliq: "Net margin TTM",
+    col_pl: "P/E", col_pvp: "P/B", col_dy: "Yield", col_roe: "ROE TTM", col_roic: "ROIC TTM", col_mliq: "Net margin TTM",
     col_dlebitda: "Net debt/EBITDA", col_liq: "Daily volume",
     nivel_alta: "High", nivel_media: "Medium", nivel_baixa: "Low", nivel_sem: "Not enough history",
     voltar: "← All companies",
@@ -162,7 +162,7 @@ window.I18N = {
     r_12m_acima: "trailing 12-month earnings {0} above {1}",
     r_12m_abaixo: "trailing 12-month earnings {0} below {1}",
     r_12m_prej: "loss over the trailing 12 months",
-    sec_valuation: "Valuation", sec_12m: "Trailing 12 months", sec_fund: "Fundamentals", sec_setor: "Sector", sec_indice: "Score",
+    sec_valuation: "Valuation", sec_12m: "Trailing 12 months", sec_fund: "Fundamentals", sec_setor: "Sector", sec_risco: "Return and risk", sec_indice: "Score",
     sec_hist: "History", sec_dem: "Statements", sec_metodo: "Methodology", secoes: "Page sections",
     sec_dfp: "Adjusted earnings", sec_div: "Dividend policy",
     dfp_titulo: "Adjusted earnings and non-recurring items", div_titulo: "Dividend policy",
@@ -243,6 +243,7 @@ window.I18N_METODO = {
     "Últimos 12 meses = último exercício (DFP) + acumulado do ano corrente − acumulado do mesmo período do ano anterior, os dois do ITR mais recente. P/L, P/VP, EV/EBITDA, ROE e margem do ranking usam os 12 meses quando a empresa tem ITR posterior ao último balanço anual.",
     "DY 12 meses = proventos em dinheiro com data-com nos últimos 12 meses (B3) / valor de mercado. DY do exercício = dividendos e JCP pagos no último exercício (fluxo de caixa da DFP) / valor de mercado.",
     "ROIC = EBIT × (1 − 34% de IR e CSLL) / (patrimônio da controladora + dívida líquida), a mesma conta do ranking, em reais; não se calcula para bancos e seguradoras. Setor = mediana das outras empresas do mesmo grupo setorial do ranking acompanhadas pelo site, quando 3 ou mais delas têm valor; com menos, a referência é a mediana das outras empresas do site. Múltiplos na história: valor de mercado no último pregão de cada ano sobre o resultado daquele exercício.",
+    "Retorno e risco: histórico diário de cotações e proventos da B3 do ticker da página, na base de ações de hoje. Retorno com proventos reinvestidos no pregão seguinte à data-com, sem impostos nem custos; CDI do Banco Central e IPCA do IBGE no mesmo período. Volatilidade = desvio-padrão dos retornos diários, anualizado (× √252); maior queda = maior perda do pico ao fundo.",
     "Ticker principal = o de maior volume negociado no último mês. O resumo no topo da página é gerado automaticamente a partir destes números.",
   ],
   en: [
@@ -256,6 +257,7 @@ window.I18N_METODO = {
     "Trailing 12 months = latest fiscal year (DFP) + current year-to-date − same period of the prior year, both from the latest quarterly filing (ITR). The ranking's P/E, P/B, EV/EBITDA, ROE and margin use trailing figures when a quarterly filing after the latest annual one exists.",
     "12-month yield = cash distributions with ex-date in the last 12 months (B3) / market cap. Fiscal-year yield = dividends and interest on equity paid in the latest fiscal year (cash flow statement) / market cap.",
     "ROIC = EBIT × (1 − 34% income tax) / (shareholders' equity + net debt), the same calculation as the ranking, in reais; not computed for banks and insurers. Sector = median of the other companies in the same ranking sector group covered by the site, when 3 or more of them have a value; otherwise the reference is the median of the other companies on the site. Multiples over time: market cap on each year's last trading day over that fiscal year's results.",
+    "Return and risk: daily B3 prices and payouts for the page's ticker, in today's share basis. Total return with payouts reinvested on the trading day after the record date, before taxes and costs; CDI from the Central Bank and IPCA from IBGE over the same period. Volatility = standard deviation of daily returns, annualized (× √252); max drawdown = largest peak-to-trough loss.",
     "Main ticker = the most traded one in the last month. The summary at the top of each page is generated automatically from these figures.",
   ],
 };
