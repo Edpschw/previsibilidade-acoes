@@ -1,13 +1,13 @@
 # Auditoria da base
 
-Gerada em 11/12/2026 sobre `data/empresas.js` de 2026-12-11 12:08 (balanços até 2025, cotações até 2026-12-10). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 15/12/2026 sobre `data/empresas.js` de 2026-12-15 16:53 (balanços até 2025, cotações até 2026-12-14). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
 | Etapa | Quantidade |
 |---|---|
 | Emissores com ação ON/PN/unit negociada na B3 nos últimos 21 pregões (raiz do ticker) | 302 |
-| Tickers de ação negociados nesse período | 385 |
+| Tickers de ação negociados nesse período | 384 |
 | Emissores de ações na lista oficial da B3 (tipo 1) | 567 |
 | Companhias ativas na CVM com ação na B3 (FCA + lista da B3) | 344 |
 | Empresas na base | 74 |
@@ -50,10 +50,10 @@ nenhuma
 | baixa | dividendos > 3× lucro | 1 |
 | baixa | preço mudou de escala | 1 |
 | baixa | fluxo de caixa não fecha | 1 |
-| info | DY 12m × DY do exercício | 20 |
+| info | DY 12m × DY do exercício | 19 |
 | info | evento pelo LPA reapresentado | 16 |
-| info | quebra de base | 15 |
-| info | ajuste de base inferido | 6 |
+| info | quebra de base | 14 |
+| info | ajuste de base inferido | 7 |
 | info | só demonstração individual | 3 |
 | info | caixa operacional > 2× EBITDA | 2 |
 
@@ -62,7 +62,7 @@ nenhuma
 | Ticker | Empresa | Sev. | Regra | Detalhe |
 |---|---|---|---|---|
 | ENEV3 | ENEVA | alta | LPA divergente | 2025: calculado R$ 0.60 × declarado R$ 1.00 (razão 0.60) |
-| DIRR3 | DIRECIONAL ENGENHARIA | média | DY acima de 30% | 32% (dividendo extraordinário ou valor de mercado subestimado) |
+| DIRR3 | DIRECIONAL ENGENHARIA | média | DY acima de 30% | 33% (dividendo extraordinário ou valor de mercado subestimado) |
 | POMO4 | MARCOPOLO | média | DY acima de 30% | 38% (dividendo extraordinário ou valor de mercado subestimado) |
 | NATU3 | NATURA COSMÉTICOS | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.78× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | SBSP3 | CIA SANEAMENTO BASICO EST SAO PAULO | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 5.04× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
@@ -75,9 +75,9 @@ As de severidade baixa e informativas ficam em `auditoria.json`.
 
 | Ticker | Cotação base | Cotação brapi | Valor de mercado base | brapi | Diferença |
 |---|---|---|---|---|---|
-| PETR4 | 41.42 | 41.42 | 574.8 bi | 565.2 bi | +1.7% |
-| VALE3 | 57.33 | 57.33 | 239.0 bi | 232.1 bi | +3.0% |
-| ITUB4 | 38.58 | 38.58 | 448.5 bi | 452.1 bi | -0.8% |
-| MGLU3 | 8.5 | 8.5 | 6.6 bi | 6.8 bi | -2.7% |
+| PETR4 | 39.55 | 39.22 | 547.3 bi | 541.9 bi | +1.0% |
+| VALE3 | 55.48 | 55.48 | 231.3 bi | 221.1 bi | +4.6% |
+| ITUB4 | 38.34 | 37.98 | 444.8 bi | 443.9 bi | +0.2% |
+| MGLU3 | 8.48 | 8.97 | 6.6 bi | 6.6 bi | -0.1% |
 
 A base usa a quantidade de ações atual informada pela B3, menos as ações em tesouraria do último balanço (mesmo critério do LPA). Fontes de mercado variam: algumas usam o total emitido, outras uma contagem defasada. A cotação é o teste mais direto, e deve bater exatamente.
