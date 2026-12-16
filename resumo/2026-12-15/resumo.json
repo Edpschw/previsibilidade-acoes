@@ -1,0 +1,190 @@
+{
+ "data": "2026-12-15",
+ "numero": 16,
+ "tipo": "dia",
+ "titulo": "Tuesday, December 15, 2026",
+ "gerado_em": "2026-12-16 10:14",
+ "publicado_em": "2026-12-16T07:17-03:00",
+ "pregao": "2026-12-15",
+ "cambio": {
+  "de": 5.7686,
+  "para": 5.7868,
+  "data": "2026-12-15",
+  "real": -0.003145
+ },
+ "ptax_hoje": {
+  "data": "2026-12-15",
+  "valor": 5.7868
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 31,
+  "desce": 38,
+  "mediana_brl": -0.000543,
+  "mediana_usd": -0.003686
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "YDUQ3",
+    "pagina": "YDUQ3",
+    "nome": "Yduqs Participacoes",
+    "preco": 10.9,
+    "data": "2026-12-15",
+    "brl": 0.058252,
+    "usd": 0.054924
+   },
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 8.81,
+    "data": "2026-12-15",
+    "brl": 0.038915,
+    "usd": 0.035648
+   },
+   {
+    "t": "ASAI3",
+    "pagina": "ASAI3",
+    "nome": "Sendas Distribuidora",
+    "preco": 10.28,
+    "data": "2026-12-15",
+    "brl": 0.03629,
+    "usd": 0.033031
+   },
+   {
+    "t": "CEAB3",
+    "pagina": "CEAB3",
+    "nome": "C&a Modas",
+    "preco": 7.71,
+    "data": "2026-12-15",
+    "brl": 0.030749,
+    "usd": 0.027507
+   },
+   {
+    "t": "AZZA3",
+    "pagina": "AZZA3",
+    "nome": "Azzas 2154",
+    "preco": 14.27,
+    "data": "2026-12-15",
+    "brl": 0.024408,
+    "usd": 0.021186
+   }
+  ],
+  "fim": [
+   {
+    "t": "NATU3",
+    "pagina": "NATU3",
+    "nome": "Natura Cosméticos",
+    "preco": 3.98,
+    "data": "2026-12-15",
+    "brl": -0.022113,
+    "usd": -0.025189
+   },
+   {
+    "t": "PRIO3",
+    "pagina": "PRIO3",
+    "nome": "Prio",
+    "preco": 54.33,
+    "data": "2026-12-15",
+    "brl": -0.024596,
+    "usd": -0.027664
+   },
+   {
+    "t": "SUZB3",
+    "pagina": "SUZB3",
+    "nome": "Suzano",
+    "preco": 48.47,
+    "data": "2026-12-15",
+    "brl": -0.025729,
+    "usd": -0.028793
+   },
+   {
+    "t": "FLRY3",
+    "pagina": "FLRY3",
+    "nome": "Fleury",
+    "preco": 21.03,
+    "data": "2026-12-15",
+    "brl": -0.027739,
+    "usd": -0.030797
+   },
+   {
+    "t": "CSNA3",
+    "pagina": "CSNA3",
+    "nome": "Cia Siderurgica Nacional",
+    "preco": 2.54,
+    "data": "2026-12-15",
+    "brl": -0.059259,
+    "usd": -0.062218
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-16",
+   "2026-12-16"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "GOAU4",
+     "pagina": "GOAU4",
+     "nome": "Metalurgica Gerdau",
+     "tipo": "dividendo",
+     "valor": 0.16,
+     "usd": 0.027649,
+     "yield": 0.015109,
+     "com": "2026-11-10",
+     "pag": "2026-12-16",
+     "outros": [
+      "GOAU3"
+     ]
+    },
+    {
+     "t": "SUZB3",
+     "pagina": "SUZB3",
+     "nome": "Suzano",
+     "tipo": "dividendo",
+     "valor": 0.00455231,
+     "usd": 0.000787,
+     "yield": 9.4e-05,
+     "com": "2026-04-29",
+     "pag": "2026-12-16",
+     "outros": []
+    }
+   ],
+   "total": 2
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-14",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 16,
+  "total": 18,
+  "palavra": "GOVERNANCE",
+  "pergunta": "Who's in charge, and who protects you?"
+ },
+ "frase": "The real fell 0.3% against the dollar; 31 of 74 stocks gained in reais; 2 dividend payments are due in the next session."
+}
