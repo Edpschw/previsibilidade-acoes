@@ -263,7 +263,7 @@
         ["classes", L("Compare o retorno", "Compare returns"), L("Use o mesmo período para diferentes investimentos.","Measure different investments over the same period.")],
         ["curso", L("Aprenda com dados reais","Learn with real data"), L("18 aulas com a empresa que você escolher.","18 lessons featuring the company you choose.")],
       ].map(([r,n,p]) => `<a href="#/${r}"><b>${n} <span>↗</span></b>${p}</a>`).join("")}</div>
-      <p class="rt-base">${L("Fechamento das ações em ", "Stocks as of ")}${X.data(X.D.cotacoes_em)} · <a href="#/qualidade">${L("Conferir a qualidade dos dados", "Review data quality")}</a></p>
+      <p class="rt-base"><a href="#/resumo">${L("Resumo diário e valuation", "Daily recap and valuation")}</a> · ${X.data(X.D.cotacoes_em)} · <a href="#/qualidade">${L("Conferir a qualidade dos dados", "Review data quality")}</a></p>
     </section>`;
     busca($("#rt-pesquisa"), $(".rt-pesquisa .sugestoes"));
     const lugar = $("#rt-caso");

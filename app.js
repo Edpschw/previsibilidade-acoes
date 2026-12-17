@@ -1550,12 +1550,13 @@
     var pagina = alvo === "" ? "inicio" : alvo === "acoes" ? "acoes" : alvo === "comparar" || alvo === "teia" || alvo === "mapa" ? "teia" :
       alvo === "agenda" ? "agenda" : alvo === "ranking" ? "ranking" : alvo === "simular" ? "simular" : alvo === "tesouro" ? "tesouro" :
       alvo === "qualidade" ? "qualidade" : alvo === "graficos" ? "graficos" : alvo === "revisar" ? "revisar" : alvo === "carteira" ? "carteira" :
-      ["curso", "fiis", "favoritos", "classes", "uso"].includes(alvo) ? alvo : "empresa";
+      ["curso", "resumo", "fiis", "favoritos", "classes", "uso"].includes(alvo) ? alvo : "empresa";
     $$("[data-nav]").forEach(function (a) { a.setAttribute("aria-current", a.getAttribute("data-nav") === pagina ? "page" : "false"); });
     document.body.setAttribute("data-pagina", pagina);
     produto.menu(pagina);
     medirTopo();
     if (pagina === "inicio") produto.capa($("#app"), busca);
+    else if (pagina === "resumo") window.RealTermsDiario.render($("#app"));
     else if (pagina === "favoritos") produto.lista($("#app"));
     else if (pagina === "uso") produto.uso($("#app"));
     else if (pagina === "fiis") window.RealTermsFiis.render($("#app"));

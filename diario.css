@@ -1,0 +1,141 @@
+/* Resumo diário. O verde do quadro de abertura acompanha o exemplo da capa. */
+.rd { font-variant-numeric:tabular-nums }
+.rd :is(a,button,select,input,summary):focus-visible { outline:3px solid var(--c1); outline-offset:3px }
+.rd-topo,.rd-sub,.rd-med,.rd-qtd,.rd-ext a,.rd-filtros,.rd-controles,.rd-sinais,.rd-detalhe div {
+  display:flex; align-items:center; gap:10px; justify-content:space-between;
+}
+.rd-topo { justify-content:flex-start; flex-wrap:wrap; column-gap:18px; margin-bottom:18px }
+.rd-topo h1 { font-size:clamp(25px,3vw,32px); letter-spacing:-.035em }
+.rd-topo span,.rd-sub label,.rd-legenda,.rd-fontes,.rd-tabela small,.rd-tabela caption { color:var(--muted) }
+.rd-topo a { margin-left:auto; font-size:14px; font-weight:600 }
+.rd-painel {
+  --alta:#7ceac4; --baixa:#ffaf99;
+  display:grid; grid-template-columns:1.65fr 1fr 1fr; gap:clamp(24px,4vw,56px);
+  background:#092f30; color:#f3fffa; border-radius:16px; padding:22px clamp(22px,3vw,38px);
+}
+.rd-painel :is(a,button):focus-visible { outline-color:white }
+.rd-mercado { align-self:center }
+.rd-med,.rd-qtd,.rd-ext h2 { color:#c1d8d6; font-size:14px; line-height:1.45; margin:0 }
+.rd-med { flex-wrap:wrap; gap:3px 10px }
+.rd-mercado strong { display:block; font-size:clamp(32px,4vw,43px); line-height:1.13; letter-spacing:-.04em; margin:5px 0 12px }
+.rd-barra { display:flex; height:9px; border-radius:3px; overflow:hidden; margin-bottom:9px }
+.rd-barra i { background:#d1dddd }
+.rd-barra i:first-child { background:var(--alta) }
+.rd-barra i:last-child { background:var(--baixa) }
+.rd-qtd b { margin-left:3px; color:white }
+.rd-qtd span:first-child b,.rd-altas span { color:var(--alta) }
+.rd-qtd span:last-child b,.rd-baixas span { color:var(--baixa) }
+.rd-ext h2 { margin-bottom:6px }
+.rd-ext a { color:white; padding:5px 0; font-weight:600 }
+.rd-ext a + a { border-top:1px solid #ffffff25 }
+.rd-ext b { font-weight:550 }
+.rd-sub { flex-wrap:wrap; margin:26px 0 5px }
+.rd-sub h2 { font-size:22px; margin:0; letter-spacing:-.03em }
+.rd select,.rd input {
+  font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--border);
+  border-radius:8px; padding:7px 10px; min-height:38px; min-width:0;
+}
+.rd select { cursor:pointer }
+.rd-sub select { font-weight:650; margin-left:6px }
+.rd-sub label,.rd-legenda,.rd-regra,.rd-filtros,.rd-fontes { font-size:14px }
+.rd-legenda { margin:0 0 4px; text-wrap:pretty }
+.rd-regra summary { width:fit-content; cursor:pointer; color:var(--accent); font-weight:600; padding:4px 0 }
+.rd-regra:not([open]) { display:inline-block; margin-right:14px }
+.rd-criterio { display:inline-block; color:var(--muted); font-size:13px }
+.rd-regra div { padding:4px 18px; border-left:3px solid var(--accent); margin-top:8px; max-width:86ch }
+.rd-regra p { margin:8px 0 }
+.rd-filtros { flex-wrap:wrap; padding:16px 0 8px }
+.rd-sinais { flex-wrap:wrap; gap:4px; justify-content:flex-start }
+.rd-sinais button,.rd-abrir {
+  font-weight:600; cursor:pointer; border:none; padding:8px 10px; border-radius:7px; background:transparent;
+}
+.rd-sinais button { color:var(--muted) }
+.rd-sinais b { font-size:12px; margin-left:2px }
+.rd-sinais button:is([aria-pressed="true"],:hover) { background:var(--accent-soft); color:var(--accent) }
+.rd-sinais button[aria-pressed="true"] { box-shadow:inset 0 -2px var(--accent) }
+.rd-controles input { width:175px }
+.rd-leitor { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.rd-tabela { background:var(--surface); border-collapse:separate; border-spacing:0; border:1px solid var(--border); border-radius:12px }
+.rd-tabela caption { text-align:left; padding:3px 0 12px; font-size:13px }
+.rd-tabela tr { cursor:auto }
+.rd-tabela :is(th,td) { padding:10px 14px; border-bottom:0 }
+.rd-tabela thead th { top:var(--topo-h,0); text-transform:none; font-size:13px; letter-spacing:normal; z-index:1; border-bottom:1px solid var(--border) }
+.rd-tabela thead th:first-child { border-top-left-radius:12px }
+.rd-tabela thead th:last-child { border-top-right-radius:12px }
+.rd-tabela tbody + tbody > tr:first-child > * { border-top:1px solid var(--border) }
+.rd-tabela small { display:block; font-size:12.5px; font-weight:400; line-height:1.4 }
+.rd-tabela th small { max-width:200px; text-overflow:ellipsis; overflow:hidden }
+.rd-tabela a { font-weight:650 }
+.rd-abrir { font-size:13px; background:var(--surface-2); color:var(--muted); padding:8px 11px }
+.rd-abrir::after { content:""; display:inline-block; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg); margin-left:10px }
+.rd-abrir[aria-expanded=true]::after { transform:translateY(1px) rotate(225deg) }
+.rd-abrir:is(:hover,[aria-expanded=true]) { box-shadow:inset 0 0 0 1px currentColor }
+.rd-compra { background:var(--accent-soft); color:var(--accent) }
+.rd-venda { color:var(--neg); background:color-mix(in srgb,var(--neg) 9%,var(--surface)) }
+.rd-neutro { color:var(--text) }
+.rd-detalhe td { background:var(--surface-2); white-space:normal; text-align:left; padding:13px 18px 16px; box-shadow:inset 3px 0 0 var(--accent) }
+.rd-detalhe div { flex-wrap:wrap; justify-content:flex-start; gap:4px 24px; padding-top:6px; font-size:13px }
+.rd-detalhe p { margin:0 }
+.rd-vazio { padding:30px; text-align:center; background:var(--surface) }
+.rd-aviso { color:var(--muted); margin:12px 0 }
+@media (max-width:1080px) {
+  .rd-tabela :is(th,td) { padding:9px 7px }
+  .rd-tabela th small { max-width:140px }
+  .rd-painel { gap:24px }
+}
+@media (max-width:900px) {
+  .rd-painel { grid-template-columns:1.5fr 1fr 1fr; padding:20px; gap:16px }
+  .rd-painel :is(.rd-med,.rd-qtd,.rd-ext h2) { font-size:13px }
+  .rd-tabela :is(th,td):is(:nth-child(6),:nth-child(8)) { display:none }
+  .rd-tabela th small { max-width:120px }
+  .rd-sub h2 { font-size:20px }
+}
+@media (max-width:740px) {
+  .rd-topo { gap:4px 12px }
+  .rd-topo h1 { width:100% }
+  .rd-topo span,.rd-topo a { font-size:13px }
+  .rd-painel { grid-template-columns:1fr 1fr; padding:16px; gap:16px 26px }
+  .rd-mercado { grid-column:1/-1 }
+  .rd-ext { font-size:13px }
+  .rd-ext a { gap:3px; padding:7px 0 }
+  .rd-ext h2 { margin:0 }
+  .rd-sinais { gap:4px 1px }
+  .rd-sinais button { padding:8px; font-size:13px }
+  .rd-controles { width:100%; gap:6px }
+  .rd-controles input { flex:1 }
+  .rd-controles select { max-width:48% }
+  .rd-tabela,.rd-tabela tbody,.rd-tabela caption { display:block }
+  .rd-tabela { background:transparent; border:none }
+  .rd-tabela thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .rd-tabela tbody { border:1px solid var(--border); border-radius:10px; background:var(--surface); margin-bottom:10px }
+  .rd-tabela tbody + tbody > tr:first-child > * { border:0 }
+  .rd-tabela tr:first-child {
+    display:grid; padding:12px; gap:10px 6px; align-items:center;
+    grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-areas:"nome sinal sinal" "preco dia dy" "pl pvp roe";
+  }
+  .rd-tabela tbody tr:first-child > * { padding:0; text-align:left; font-size:14px }
+  .rd-tabela th { grid-area:nome; position:relative }
+  .rd-tabela th a { font-size:16px }
+  .rd-tabela th small { max-width:calc(145% - 14px) }
+  .rd-tabela td:nth-child(2) { grid-area:preco }
+  .rd-tabela td:nth-child(3) { grid-area:dia }
+  .rd-tabela td:nth-child(4) { grid-area:pl }
+  .rd-tabela td:nth-child(5) { grid-area:pvp }
+  .rd-tabela td:nth-child(7) { grid-area:dy; align-self:start }
+  .rd-tabela tbody tr:first-child td:nth-child(8) { display:block; grid-area:roe; align-self:start }
+  .rd-tabela tbody tr:first-child td:last-child { grid-area:sinal; justify-self:end }
+  .rd-tabela td[data-rot]::before { content:attr(data-rot); display:block; color:var(--muted); font-size:12px }
+  .rd-detalhe:not([hidden]),.rd-detalhe td { display:block }
+  .rd-detalhe td { padding:12px; border-radius:0 0 10px 10px }
+  .rd-detalhe div { display:grid; gap:6px }
+  .rd-detalhe a { padding:5px 0 }
+  .rd-abrir { min-height:40px }
+}
+@media(max-width:440px) {
+  .rd-sub label { display:flex; width:100%; justify-content:space-between; align-items:center }
+  .rd-sub { margin-top:20px }
+  .rd-painel { gap:14px }
+  .rd-ext a { font-size:12px }
+  .rd-tabela th small { max-width:114px }
+  .rd-abrir { font-size:12.5px }
+}
