@@ -61,6 +61,32 @@
     return { antes: antes, depois: depois, usd: usd };
   }
 
+  /** Como em scripts/destaques.py, tolerar uma unidade da série em milhares de reais. */
+  function situacao(e, a) {
+    var k = e.anos.indexOf(a.exercicio), referencia = k < 0 ? null : e.series.lucro_controladora[k];
+    var lucro = a.lucro && a.lucro.valor;
+    return {
+      revisao: lucro == null || referencia == null || Math.abs(lucro - referencia * 1000) > 1000,
+      parcial: !!(a.pendentes || a.itens_usd),
+    };
+  }
+
+  /** Mesmo recorte para gráfico, resumo, payout e placar. A citação e a base original ficam intactas. */
+  function conferir(e, d) {
+    var anos = d.anos.map(function (a) {
+      var estado = situacao(e, a);
+      if (!estado.revisao && !estado.parcial) return a;
+      var ano = Object.assign({}, a, estado, { lucro_ajustado: null, ajustado_estimado: false });
+      if (estado.revisao) {
+        ano.lucro = a.lucro && Object.assign({}, a.lucro, { valor: null });
+        ano.payout = null;
+        ano.aderencia = null;
+      }
+      return ano;
+    });
+    return Object.assign({}, d, { anos: anos });
+  }
+
   /** séries do gráfico: lucro e ajustado por exercício (ajustado vazio no ano sem item conferido) */
   function series(d, moeda, ptax) {
     var anos = d.anos.map(function (a) { return a.exercicio; });
@@ -135,8 +161,13 @@
     var anos = d.anos.slice().reverse().map(function (a) {
       var soma = somaItens(a), ex = a.exercicio;
       var din = function (v) { return R.dinheiro(emMil(v, ex, moeda, ptax)); };
+      var aviso = a.revisao ? L("Em revisão. Não foi possível conciliar o lucro dos controladores entre a DFP e a série anual.",
+                                "Under review. Earnings attributable to shareholders could not be reconciled with the annual series.") :
+        a.parcial ? L("Ajuste incompleto. Há itens pendentes ou sem valor em reais.",
+                      "Incomplete adjustment. Some items are pending or have no value in reais.") : "";
       var resumo = '<span class="num">' + ex + "</span> · " + t("dfp_lucro") + " " + din(a.lucro && a.lucro.valor) +
-        (a.lucro_ajustado != null ? " · " + t("dfp_ajustado") + " <b>" + din(a.lucro_ajustado) + "</b>" + (a.ajustado_estimado ? ' <span class="selo">' + t("dfp_estimado") + "</span>" : "")
+        (aviso ? ' · <span class="selo-h aviso">' + (a.revisao ? L("Em revisão", "Under review") : L("Ajuste incompleto", "Incomplete adjustment")) + "</span>" :
+          a.lucro_ajustado != null ? " · " + t("dfp_ajustado") + " <b>" + din(a.lucro_ajustado) + "</b>" + (a.ajustado_estimado ? ' <span class="selo">' + t("dfp_estimado") + "</span>" : "")
           : ' · <span class="mudo">' + t("dfp_sem_itens") + "</span>") +
         ' <span class="mudo">· ' + R.tf(a.nao_recorrentes.length === 1 ? "dfp_item1" : "dfp_itens", a.nao_recorrentes.length) +
         (naoAuditados(a) ? " · " + R.tf("dfp_na_n", naoAuditados(a)) : "") + (a.pendentes ? " · " + R.tf(a.pendentes === 1 ? "dfp_pendente1" : "dfp_pendentes", a.pendentes) : "") + "</span>";
@@ -156,7 +187,8 @@
         a.cambio.map(function (x) {
           return "<li>" + esc(x.descricao) + ': <span class="num ' + (x.valor < 0 ? "neg" : "") + '">' + din(x.valor) + "</span> " + prova(x.fonte) + "</li>";
         }).join("") + "</ul></div>" : "";
-      return '<details class="dfp-ano"><summary>' + resumo + "</summary>" +
+      return '<details class="dfp-ano" data-exercicio="' + ex + '"><summary>' + resumo + "</summary>" +
+        (aviso ? '<p class="aviso">' + aviso + "</p>" : "") +
         (a.lucro ? citacao(a.lucro.fonte) : "") +
         (linhas ? '<div class="tabela-wrap"><table class="tabela-dem dfp-tab"><thead><tr><th>' + t("dfp_col_item") + "</th><th>" + t("dfp_col_cat") +
           "</th><th>" + t("dfp_col_antes") + "</th><th>" + t("dfp_col_depois") + "</th><th>" + t("dfp_col_prova") + "</th></tr></thead><tbody>" +
@@ -187,7 +219,7 @@
         " " + (a.politica ? prova(a.politica.fonte) : "") + "</td>" +
         '<td class="num">' + (a.proventos_total != null ? R.dinheiro(emMil(a.proventos_total, a.exercicio, moeda, ptax)) : "–") + " " + prova(fonteProv) + "</td>" +
         '<td class="num">' + (a.payout != null ? R.nf(1).format(a.payout) + "%" : "–") + "</td>" +
-        '<td><span class="selo-h ' + cls + '">' + t("div_" + ader) + "</span>" +
+        '<td><span class="selo-h ' + cls + '">' + (a.revisao ? L("Em revisão", "Under review") : t("div_" + ader)) + "</span>" +
         (a.proventos_pendentes ? ' <span class="mudo">' + R.tf(a.proventos_pendentes === 1 ? "dfp_pendente1" : "dfp_pendentes", a.proventos_pendentes) + "</span>" : "") + "</td></tr>";
     }).join("");
     el.innerHTML = '<p class="dfp-placar">' + esc(R.tf("div_placar", p.cumpre, p.comDado)) + "</p>" + pol +
@@ -202,17 +234,18 @@
     var corpo = function (id) { var s = document.getElementById(id); return s && s.querySelector(".dfp-corpo"); };
     carregar(tk).then(function (d) {
       if (RT().estado.ticker && e.tickers.indexOf(RT().estado.ticker) < 0) return;  // o usuário já mudou de página
-      var a = corpo("s-dfp"), b = corpo("s-div");
-      if (a) desenharLucro(a, d);
-      if (b) desenharDividendos(b, d);
+      var a = corpo("s-dfp"), b = corpo("s-div"), conferido = conferir(e, d);
+      if (a) desenharLucro(a, conferido);
+      if (b) desenharDividendos(b, conferido);
     }, function () {
       ["s-dfp", "s-div"].forEach(function (id) { var c = corpo(id); if (c) c.innerHTML = '<p class="mudo">' + RT().t("dfp_falha") + "</p>"; });
     });
   }
 
   window.RealTermsDFP = {
-    PILOTO: PILOTO, tickerDe: tickerDe, secoes: secoes, html: html, preencher: preencher,
+    carregar: carregar, PILOTO: PILOTO, tickerDe: tickerDe, secoes: secoes, html: html, preencher: preencher,
     // contas (tests/dfp_contas.js)
-    emMil: emMil, somaItens: somaItens, series: series, placar: placar, naoAuditados: naoAuditados,
+    emMil: emMil, somaItens: somaItens, situacao: situacao, conferir: conferir,
+    series: series, placar: placar, naoAuditados: naoAuditados,
   };
 })();

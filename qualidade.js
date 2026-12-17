@@ -159,6 +159,7 @@
     "valor de mercado ausente": "missing market cap", "P/L extremo": "extreme P/E", "P/VP extremo": "extreme P/B", "DY acima de 30%": "yield above 30%",
     "fluxo de caixa não fecha": "cash flow does not add up", "caixa operacional > 2× EBITDA": "operating cash flow > 2× EBITDA",
     "caixa operacional > 2× EBITDA sem explicação": "operating cash flow > 2× EBITDA, unexplained", "ações B3 × DFP": "shares B3 × annual filing",
+    "DY consolidado indisponível": "company-wide yield unavailable",
     "sem ficha na B3": "no B3 issuer record", "DY 12m × DY do exercício": "12-month yield × fiscal-year yield", "preço mudou de escala": "price changed scale",
     "sem últimos 12 meses": "no trailing 12 months", "ITR atrasado": "late quarterly filing", "unit sem composição": "unit without composition",
     "só demonstração individual": "parent-only statements"
@@ -480,6 +481,40 @@
       "</ul></details></section>";
   }
 
+  // Cobertura complementar. As pendências não alteram a nota dos cruzamentos da auditoria.
+  function pendencias(lista, incluirFundos) {
+    var P = window.RealTermsProduto, linhas = [];
+    var empresas = lista.map(x => X.POR_TICKER[x.t]).filter(Boolean);
+    var ano = X.D.ano_final;
+    function grupo(nome, codigos, destino) {
+      if (!codigos.length) return;
+      var links = codigos.sort().map(t => '<a href="' + esc(destino(t)) + '">' + esc(t) + '</a>');
+      linhas.push("<p><b>" + nome + " (" + links.length + ")</b><br>" + links.join(" · ") + "</p>");
+    }
+    var dfp = t => "#/" + t + "?dfp=" + ano;
+    grupo(L("Lucro em revisão", "Earnings under review") + " · " + ano,
+          empresas.filter(e => P.indice(e)?.revisao).map(e => e.ticker), dfp);
+    grupo(L("Ajustes incompletos", "Incomplete adjustments") + " · " + ano,
+          empresas.filter(e => { var d = P.indice(e); return d?.parcial && !d.revisao; }).map(e => e.ticker), dfp);
+    grupo(L("DY de 12 meses sem histórico conciliado", "12-month yield without matched history"),
+          empresas.flatMap(e => Object.keys(e.cotacao).filter(t => e.dy12m?.[t] == null)), P.link);
+    if (incluirFundos) {
+      var fundos = P.fundos();
+      grupo(L("FIIs sem informe conciliado", "Funds without a matched report"),
+            fundos.filter(f => !f.competencia).map(f => f.ticker), P.link);
+      grupo(L("FIIs com informe sem DY mensal confirmado", "Funds with a report but no verified monthly yield"),
+            fundos.filter(f => f.competencia && f.dy_mes == null).map(f => f.ticker), P.link);
+      grupo(L("FIIs com série interrompida por salto de preço", "Funds with history limited by a price jump"),
+            fundos.filter(f => f.quebra).map(f => f.ticker), P.link);
+    }
+    if (!linhas.length) return "";
+    return '<section class="cartao bloco metodo"><details><summary>' +
+      L("Indicadores com dados incompletos ou em revisão", "Incomplete indicators and data under review") +
+      '</summary><p class="mudo">' + L("Abra o papel para conferir o período e a fonte. Estas pendências de cobertura ficam fora da nota.",
+      "Open a security for dates and sources. These coverage gaps are separate from the score.") + '</p>' +
+      linhas.join("") + '</details></section>';
+  }
+
   function desenhar(app, q) {
     selecionar();
     var p = preparar(q), lista = emAnalise(q);
@@ -489,7 +524,7 @@
       setor ? '<p class="q-filtro">' + L("Setor ", "Sector ") + "<b>" + esc(setor.curto) + "</b>: " + setor.n + " " + L("empresas", "companies") + ". " +
         L("O que vale para toda a base continua no fim da página. ", "What applies to the whole database stays at the bottom of the page. ") +
         '<button type="button" class="q-limpar" data-limpar-setor>' + L("Ver todas as empresas", "See all companies") + "</button></p>" : "";
-    app.innerHTML = resumo(p, lista) + aviso +
+    app.innerHTML = resumo(p, lista) + aviso + pendencias(lista, !filtro && !setor) +
       '<section class="cartao bloco q-empresas"><h2>' + L("Empresa a empresa", "Company by company") + "</h2>" +
       '<p class="mudo">' + L("Da melhor para a pior nota. Clique numa empresa para ver cada cruzamento com todos os casos: o ano ou a data, os dois valores, a comparação e se bate.",
         "From the best to the worst score. Click a company to see each cross-check with every case: the year or date, both values, the comparison and whether it matches.") + "</p>" +
@@ -550,7 +585,9 @@
     filtro = m ? m[1].toUpperCase() : null;
     document.title = L("Qualidade dos dados", "Data quality") + " · Real Terms";
     app.innerHTML = '<p class="mudo" style="padding:40px 0">' + L("Carregando a conferência…", "Loading the checks…") + "</p>";
+    var espera = app.firstElementChild;
     carregar(function (q) {
+      if (!espera.isConnected) return;
       if (!q || !q.casos) {
         app.innerHTML = '<p class="neg" style="padding:40px 0">' + L("Não foi possível carregar data/qualidade.js.", "Could not load data/qualidade.js.") + "</p>";
         return;

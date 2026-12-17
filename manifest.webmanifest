@@ -1,7 +1,7 @@
 {
   "name": "Real Terms · Brazilian stocks, in real terms",
   "short_name": "Real Terms",
-  "description": "Fundamentals, valuation and a predictability score for every company listed on B3, from official CVM filings, in reais or US dollars.",
+  "description": "Fundamentals, valuation and a predictability score for companies in the Ibovespa index, from official CVM filings, in reais or US dollars.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0b1117",

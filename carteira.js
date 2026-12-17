@@ -1696,6 +1696,7 @@
   }
 
   window.RealTermsCarteira = {
+    carregarSerie: carregarSerie, carregarListaTitulos: carregarListaTitulos,
     render: render, transacoes: transacoes, marcadores: marcadores, ordenar: ordenar,
     // para os testes (tests/carteira_contas.js)
     decodificar: decodificar, posicao: posicao, quantidadeEm: quantidadeEm, calcular: calcular, diaria: diaria, anual: anual,

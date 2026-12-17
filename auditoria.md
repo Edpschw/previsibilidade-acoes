@@ -8,7 +8,7 @@ Gerada em 17/12/2026 sobre `data/empresas.js` de 2026-12-17 03:20 (balanços at�
 |---|---|
 | Emissores com ação ON/PN/unit negociada na B3 nos últimos 21 pregões (raiz do ticker) | 301 |
 | Tickers de ação negociados nesse período | 383 |
-| Emissores de ações na lista oficial da B3 (tipo 1) | 567 |
+| Emissores de ações na lista oficial da B3 (tipo 1) | 565 |
 | Companhias ativas na CVM com ação na B3 (FCA + lista da B3) | 344 |
 | Empresas na base | 74 |
 | … das quais negociaram no período | 74 |
@@ -50,10 +50,11 @@ nenhuma
 | baixa | dividendos > 3× lucro | 1 |
 | baixa | preço mudou de escala | 1 |
 | baixa | fluxo de caixa não fecha | 1 |
-| info | DY 12m × DY do exercício | 22 |
+| info | DY 12m × DY do exercício | 17 |
 | info | evento pelo LPA reapresentado | 16 |
 | info | quebra de base | 14 |
 | info | ajuste de base inferido | 7 |
+| info | DY consolidado indisponível | 5 |
 | info | só demonstração individual | 3 |
 | info | caixa operacional > 2× EBITDA | 2 |
 

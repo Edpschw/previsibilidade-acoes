@@ -774,7 +774,7 @@ abbr[data-termo] { text-decoration: underline dotted; }
 /* ===================================================================== curso (página inicial)
    Palco sempre escuro, em telas: grade fina, partículas, título que se decodifica, contador,
    setas circulares e menu de aulas (inicio.js). */
-body[data-pagina="inicio"] #app { max-width: none; padding: 0; min-height: 0; }
+body[data-pagina="curso"] #app { max-width: none; padding: 0; min-height: 0; }
 .curso {
   --c-bg: #060b10; --c-linha: rgba(150, 180, 200, .09); --c-texto: #e6eef4; --c-mudo: #8d9dac; --c-fraco: #4e5f6e;
   --c-ac: #35c9ad; --c-c1: #6aa8ff; --c-neg: #f0695c; --c-amb: #e8b04a; --c-cartao: rgba(14, 24, 33, .78);

@@ -1,4 +1,4 @@
-/* Real Terms — página de entrada (#/ e #/curso/N): um curso do básico ao avançado, em telas.
+/* Real Terms — curso (#/curso e #/curso/N): um curso do básico ao avançado, em telas.
  *
  * Linguagem visual de "experiência em slides": palco escuro com grade fina, partículas de traços,
  * título que se decodifica letra a letra, contador, setas circulares e menu com todas as aulas.
@@ -329,14 +329,14 @@
       atencao: ["Yield acima de 15% quase sempre é pagamento pontual ou preço em queda. Olhe a regularidade, não um ano.", "A yield above 15% is almost always a one-off or a falling price. Look at consistency, not a single year."],
       _proximo: function (c) {
         var hoje = new Date().toISOString().slice(0, 10);
-        return ((window.AGENDA && window.AGENDA.empresas[c.e.cnpj]) || []).filter(function (x) { return x.pag && x.pag >= hoje; })[0] || null;
+        return ((window.AGENDA && window.AGENDA.empresas[c.e.cnpj]) || []).filter(function (x) { return x.t === c.tk && x.pag && x.pag >= hoje; })[0] || null;
       },
       pratica: function (c) {
         var p = this._proximo(c), tipo = p ? (p.tipo === "jcp" ? "JCP" : L("dividendo", "dividend")) : "";
         var v = p ? (X.estado.moeda === "usd" ? "US$ " + X.nf(4).format(p.valor / X.D.ptax_atual.valor) : "R$ " + X.nf(4).format(p.valor)) : "";
-        return L("Nos últimos 12 meses, " + b(c.nm) + " pagou o equivalente a " + b(pct(c.i.dy)) + " do seu valor de mercado (mediana do site: " + pct(c.m.dy) + "). " +
+        return L("O DY de 12 meses de " + b(c.tk) + " é " + b(pct(c.i.dy)) + " (mediana do site: " + pct(c.m.dy) + "). " +
           (p ? "Próximo pagamento: " + b(v + " por ação") + " de " + tipo + " em " + b(X.data(p.pag)) + ", para quem tinha a ação em " + X.data(p.com) + "." : "Não há pagamento aprovado ainda por vir."),
-          "Over the last 12 months, " + b(c.nm) + " paid out the equivalent of " + b(pct(c.i.dy)) + " of its market cap (site median: " + pct(c.m.dy) + "). " +
+          "The 12-month yield of " + b(c.tk) + " is " + b(pct(c.i.dy)) + " (site median: " + pct(c.m.dy) + "). " +
           (p ? "Next payment: " + b(v + " per share") + " (" + tipo + ") on " + b(X.data(p.pag)) + ", for holders on " + X.data(p.com) + "." : "No approved payment is pending."));
       },
       visual: function (c) {
@@ -667,7 +667,7 @@
         return linhasSvg(anos, [{ v: anos.map(function (a) { return X.D.ptax[String(a)].media; }), cls: "amb", rot: L("R$ por US$ (PTAX média do ano)", "R$ per US$ (yearly average PTAX)") }],
           L("Reais por dólar", "Reais per dollar"), { min: 0, fmt: function (v) { return X.nf(1).format(v); } });
       },
-      link: function (c) { return ["#/" + c.tk, L("Ver " + c.tk + " em dólares", "See " + c.tk + " in dollars")]; },
+      link: function (c) { return ["#/" + c.tk + "?moeda=usd", L("Ver " + c.tk + " em dólares", "See " + c.tk + " in dollars")]; },
     },
     {
       nivel: 3, palavra: ["GOVERNANÇA", "GOVERNANCE"],
@@ -850,7 +850,7 @@
     if (k === atual && dir !== 0) return;
     var d = dir == null ? (k > atual ? 1 : -1) : dir;
     atual = k;
-    var alvo = k === 0 ? "#/" : "#/curso/" + k;
+    var alvo = k === 0 ? "#/curso" : "#/curso/" + k;
     if (location.hash !== alvo && !(k === 0 && (location.hash === "" || location.hash === "#"))) history.replaceState(null, "", alvo);
     fecharMenu();
     desenharAula(d);
@@ -1000,5 +1000,5 @@
 
   window.RealTermsInicio = { render: render, aulas: function () { return AULAS; } };
   // app.js roda primeiro; se a página aberta é o início, desenha agora
-  if (document.body.getAttribute("data-pagina") === "inicio") render(document.getElementById("app"));
+  if (document.body.getAttribute("data-pagina") === "curso") render(document.getElementById("app"));
 })();

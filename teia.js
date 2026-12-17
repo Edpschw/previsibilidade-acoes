@@ -1,4 +1,4 @@
-/* Real Terms — comparar (#/comparar): até quatro empresas lado a lado. O antigo radar ("teia") saiu:
+/* Real Terms — comparar (#/comparar): até cinco empresas lado a lado. O antigo radar ("teia") saiu:
  * ângulo e área são lidos com pouca precisão. Tudo aqui usa posição ou comprimento numa escala comum.
  *  - Placar: indicadores × empresas, com o valor real e a cor da posição entre as ações líquidas.
  *  - Régua do mercado, previsibilidade por componente, qualidade × preço, crescimento, margem e tamanho.
@@ -8,8 +8,8 @@
 (function () {
   "use strict";
 
-  var MAX = 4;
-  var CORES = ["var(--c1)", "var(--c3)", "var(--c4)", "var(--c5)"];
+  var MAX = 5;
+  var CORES = ["var(--c1)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c2)"];
   var atual = null;  // tela em execução; parar() a desmonta ao trocar de rota
 
   function parar() {
@@ -69,7 +69,11 @@
     var negociadas = X.EMPRESAS.filter(function (e) { return Object.keys(e.cotacao).length; });
     var liquidas = negociadas;  // a base já é só de ações líquidas (corte de liquidez em processar.py)
     var info = new Map();
-    function ind(e) { if (!info.has(e)) info.set(e, X.indicadores(e)); return info.get(e); }
+    function ind(e, tk) {
+      tk = tk || e.ticker;
+      if (!info.has(tk)) info.set(tk, X.indicadores(e, tk));
+      return info.get(tk);
+    }
 
     var ativo = X.setorAtivo();  // filtro de setor: entram todas as empresas do setor, da maior para a menor
     var escolhidas = ativo
@@ -92,10 +96,10 @@
             "With the sector filter on, every company in the sector is included. The scorecard has one row per company; percentiles and bands are still measured against all liquid stocks, and the sector median sits next to the market median.")) + "</p></section>" +
           '<div class="teia-controles"><button type="button" class="filtro-setor-limpar" id="t-limpar">' +
           esc(L("Limpar o filtro para escolher empresas uma a uma", "Clear the filter to pick companies one by one")) + "</button></div>"
-        : "<h1>" + esc(L("Até quatro empresas, lado a lado", "Up to four companies, side by side")) + "</h1>" +
+        : "<h1>" + esc(L("Até cinco empresas, lado a lado", "Up to five companies, side by side")) + "</h1>" +
           '<p class="mudo">' + esc(L(
-            "Escolha até quatro empresas, ou um setor inteiro no filtro do topo. O placar resume tudo numa tabela; os gráficos abaixo mostram cada empresa contra o mercado, sempre na mesma escala.",
-            "Pick up to four companies, or a whole sector with the filter at the top. The scorecard sums it all up in one table; the charts below place each company against the market, always on a common scale.")) + "</p>" +
+            "Escolha até cinco empresas, ou um setor inteiro no filtro do topo. O placar resume tudo numa tabela; os gráficos abaixo mostram cada empresa contra o mercado, sempre na mesma escala.",
+            "Pick up to five companies, or a whole sector with the filter at the top. The scorecard sums it all up in one table; the charts below place each company against the market, always on a common scale.")) + "</p>" +
           "</section>" +
           '<div class="teia-controles">' +
           '<div class="teia-escolhidas" id="t-escolhidas"></div>' +
@@ -144,7 +148,7 @@
       medianas = universos.map(mediana);
       dados = escolhidas.map(function (tk, j) {
         var e = X.POR_TICKER[tk];
-        var brutos = eixos.map(function (m) { var v = m.val(e, ind(e)); return finito(v) ? v : null; });
+        var brutos = eixos.map(function (m) { var v = m.val(e, ind(e, tk)); return finito(v) ? v : null; });
         var notas = brutos.map(function (v, k) { return v == null ? null : percentil(v, universos[k], eixos[k].sentido); });
         var validas = notas.filter(finito);
         var media = validas.length ? validas.reduce(function (s, v) { return s + v; }, 0) / validas.length : -1;
@@ -326,9 +330,9 @@
         svg += '<rect class="regua-faixa" x="' + x(q1) + '" y="' + (y - 7) + '" width="' + Math.max(1, x(q3) - x(q1)) + '" height="14" rx="3"/>';
         svg += '<line class="regua-mediana" x1="' + x(md) + '" x2="' + x(md) + '" y1="' + (y - 10) + '" y2="' + (y + 10) + '"/>';
         svg += '<text class="eixo" x="' + x0 + '" y="' + (y + 21) + '">' + m.fmt(lo) + '</text><text class="eixo" x="' + x1 + '" y="' + (y + 21) + '" text-anchor="end">' + m.fmt(hi) + "</text>";
-        var mdSetor = ativo ? mediana(dados.map(function (d) { return m.val(d.e, ind(d.e)); })) : null;
+        var mdSetor = ativo ? mediana(dados.map(function (d) { return m.val(d.e, ind(d.e, d.tk)); })) : null;
         dados.forEach(function (d, j) {
-          var v = m.val(d.e, ind(d.e));
+          var v = m.val(d.e, ind(d.e, d.tk));
           if (!finito(v)) return;
           var px = x(v), fora = v < lo || v > hi;
           // empresas com o mesmo valor não se escondem; com o setor inteiro, um deslocamento pequeno que se repete

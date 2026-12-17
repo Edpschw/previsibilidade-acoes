@@ -666,7 +666,15 @@ class Proventos(unittest.TestCase):
             {"isinCode": "BRSAPRCDAM13", "rate": "0,55", "lastDatePrior": "30/12/2025"},
             {"isinCode": "BRSAPRACNOR9", "rate": "9,99", "lastDatePrior": "01/01/2025"},  # fora da janela
         ]}
-        r = P.proventos_12m(sup, ["SAPR3", "SAPR4", "SAPR11"], hoje=date(2026, 11, 17))
+        import dividendos as D
+        import historico as H
+        for item in sup["cashDividends"]:
+            item["label"] = "DIVIDENDO"
+        r = {}
+        for t in ("SAPR3", "SAPR4", "SAPR11"):
+            pv = H.proventos(sup, {"SAPR"}, P.ISIN_ESPECIE[t[4:]])
+            h = dict(t=t, d0="2025-11-17", dd=[365], esc=100, p0=1000, dp=[0], pv=pv, ev=[])
+            r[t] = D.por_papel(t, {"data": "2026-11-17", "preco": 10}, h)
         self.assertAlmostEqual(r["SAPR3"], 0.10)
         self.assertAlmostEqual(r["SAPR4"], 0.11)
         self.assertAlmostEqual(r["SAPR11"], 0.55)

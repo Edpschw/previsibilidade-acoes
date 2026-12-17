@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Real Terms · Brazilian stocks, in real terms</title>
-<meta name="description" content="Real Terms: fundamentals, valuation and a predictability score for every stock listed on B3, Brazil's exchange, from official CVM filings, in reais or US dollars. Fundamentos e índice de previsibilidade das ações da B3.">
+<meta name="description" content="Real Terms: fundamentals, valuation and a predictability score for companies in the Ibovespa index, from official CVM filings, in reais or US dollars. Fundamentos e índice de previsibilidade das empresas do Ibovespa.">
 <meta property="og:site_name" content="Real Terms">
 <meta property="og:title" content="Real Terms · Brazilian stocks, in real terms">
-<meta property="og:description" content="Fundamentals, valuation and a predictability score for every Brazilian listed company, from official filings, in reais or US dollars.">
+<meta property="og:description" content="Fundamentals, valuation and a predictability score for companies in the Ibovespa index, from official filings, in reais or US dollars.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://edpschw.github.io/previsibilidade-acoes/">
 <meta property="og:image" content="https://edpschw.github.io/previsibilidade-acoes/og.png">
@@ -21,7 +21,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="Real Terms Daily" href="resumo/feed.xml">
 <meta name="theme-color" content="#0b1117">
-<link rel="stylesheet" href="style.css?v=0c733b9fa3">
+<link rel="stylesheet" href="style.css?v=300eeb5ff1">
+<link rel="stylesheet" href="produto.css?v=1e8e20f97f">
+<link rel="stylesheet" href="fiis.css?v=fc90b80979">
 </head>
 <body>
 <header class="topo">
@@ -33,15 +35,22 @@
     <nav class="nav-principal" aria-label="Navegação principal" data-i18n-aria="nav_principal">
       <a href="#/" data-nav="inicio" data-i18n="nav_inicio">Início</a>
       <a href="#/acoes" data-nav="acoes" data-i18n="nav_acoes">Ações</a>
-      <a href="#/ranking" data-nav="ranking" data-i18n="nav_ranking">Ranking</a>
-      <a href="#/agenda" data-nav="agenda" data-i18n="nav_agenda">Agenda</a>
+      <a href="#/fiis" data-nav="fiis" data-i18n="nav_fiis">FIIs</a>
       <a href="#/comparar" data-nav="teia" data-i18n="nav_teia">Comparar</a>
+      <a href="#/ranking" data-nav="ranking" data-i18n="nav_ranking">Ranking</a>
       <a href="#/graficos" data-nav="graficos" data-i18n="nav_graficos">Gráficos</a>
-      <a href="#/simular" data-nav="simular" data-i18n="nav_simular">Simular</a>
       <a href="#/tesouro" data-nav="tesouro" data-i18n="nav_tesouro">Tesouro</a>
+      <a href="#/simular" data-nav="simular" data-i18n="nav_simular">Simular</a>
       <a href="#/carteira" data-nav="carteira" data-i18n="nav_carteira">Carteira</a>
-      <a href="#/qualidade" data-nav="qualidade" data-i18n="nav_qualidade">Qualidade</a>
-      <a href="#/revisar" data-nav="revisar" data-i18n="nav_revisar">Revisar</a>
+      <a href="#/favoritos" data-nav="favoritos" data-i18n="nav_favoritos">Favoritos</a>
+      <button type="button" id="menu-abrir" aria-expanded="false" aria-controls="menu-mais"><span data-i18n="nav_mais">Mais</span> ▾</button>
+      <div id="menu-mais" hidden>
+        <a href="#/classes" data-nav="classes" data-i18n="nav_classes">Entre classes</a>
+        <a href="#/agenda" data-nav="agenda" data-i18n="nav_agenda">Agenda</a>
+        <a href="#/curso" data-nav="curso" data-i18n="nav_curso">Aprenda</a>
+        <a href="#/qualidade" data-nav="qualidade" data-i18n="nav_qualidade">Qualidade</a>
+        <a href="#/revisar" data-nav="revisar" data-i18n="nav_revisar">Revisar</a>
+      </div>
     </nav>
     <label class="busca">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -95,31 +104,37 @@
     <p data-i18n-html="rodape_fontes"></p>
     <p data-i18n="rodape_aviso"></p>
     <p data-i18n-html="rodape_qualidade"></p>
+    <p><a href="pt/acao/" lang="pt-BR">Empresas do Ibovespa</a> · <a href="acao/" lang="en">Ibovespa companies</a> · <a href="#/uso" data-i18n="nav_uso">Uso neste dispositivo</a></p>
     <p id="gerado" class="mudo"></p>
   </div>
 </footer>
 
 <div id="dica" class="dica" hidden></div>
 
-<script src="data/empresas.js?v=f8e9f399cb"></script>
+<script src="data/empresas.js?v=463b9ab2f6"></script>
 <script src="data/agenda.js?v=78257f4f6d"></script>
-<script src="i18n.js?v=10dbd5469c"></script>
+<script src="i18n.js?v=c30a6ee1b6"></script>
 <script src="setores.js?v=e275306f9d"></script>
 <script src="metricas.js?v=437b7706c4"></script>
 <script src="data/dfp/indice.js?v=53a6977545"></script>
-<script src="dfp.js?v=06ed22a44c"></script>
-<script src="app.js?v=a30e635988"></script>
-<script src="inicio.js?v=7c28dff587"></script>
-<script src="teia.js?v=44ffc2c451"></script>
+<script src="dfp.js?v=41323a343e"></script>
+<script src="data/fiis.js?v=7fc279c93e"></script>
+<script src="data/destaques.js?v=db58671f24"></script>
+<script src="produto.js?v=e6a34dc748"></script>
+<script src="app.js?v=a97944cb64"></script>
+<script src="inicio.js?v=6dedfed45c"></script>
+<script src="teia.js?v=b7c81bb944"></script>
 <script src="agenda.js?v=1bf4168706"></script>
-<script src="ranking.js?v=042754a32c"></script>
+<script src="ranking.js?v=16612f4225"></script>
 <script src="impostos.js?v=7b5b8fe725"></script>
-<script src="simular.js?v=6db3a5dbc8"></script>
+<script src="simular.js?v=0db2c84f18"></script>
 <script src="tesouro.js?v=0857af4010"></script>
-<script src="qualidade.js?v=0f564e826e"></script>
+<script src="qualidade.js?v=90e0d51b4e"></script>
 <script src="graficos.js?v=3b913cd947"></script>
-<script src="carteira.js?v=d28109e862"></script>
+<script src="carteira.js?v=94e90ef1b6"></script>
 <script src="revisar.js?v=917607a2e5"></script>
-<script src="termos.js?v=e5562f279d"></script>
+<script src="fiis.js?v=149d324e7a"></script>
+<script src="classes.js?v=6dbf1adca7"></script>
+<script src="termos.js?v=91725bbc80"></script>
 </body>
 </html>

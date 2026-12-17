@@ -31,8 +31,8 @@
   "ticker": "AXIA3",
   "nome": "AXIA Energia S.A.",
   "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 9.7%"
+  "regra": "DY consolidado indisponível",
+  "msg": "Sem cobertura completa de ON e PN no mesmo pregão. O DY de cada papel continua disponível quando há histórico suficiente."
  },
  {
   "ticker": "B3SA3",
@@ -136,8 +136,8 @@
   "ticker": "CPLE3",
   "nome": "CIA PARANAENSE DE ENERGIA - COPEL",
   "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 9.2% × pagos em 2025 (DFP) 2.8%"
+  "regra": "DY consolidado indisponível",
+  "msg": "Sem cobertura completa de ON e PN no mesmo pregão. O DY de cada papel continua disponível quando há histórico suficiente."
  },
  {
   "ticker": "CSAN3",
@@ -185,8 +185,8 @@
   "ticker": "CYRE3",
   "nome": "CYRELA BRAZIL REALTY S.A.EMPREEND E PART",
   "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 16.9%"
+  "regra": "DY consolidado indisponível",
+  "msg": "Sem cobertura completa de ON e PN no mesmo pregão. O DY de cada papel continua disponível quando há histórico suficiente."
  },
  {
   "ticker": "DIRR3",
@@ -194,13 +194,6 @@
   "sev": "média",
   "regra": "DY acima de 30%",
   "msg": "31% (dividendo extraordinário ou valor de mercado subestimado)"
- },
- {
-  "ticker": "DIRR3",
-  "nome": "DIRECIONAL ENGENHARIA S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 31.1%"
  },
  {
   "ticker": "EGIE3",
@@ -441,6 +434,13 @@
   "msg": "2019: desdobramento 1:2 (a ficha da B3 não lista)"
  },
  {
+  "ticker": "RENT3",
+  "nome": "Localiza Rent a Car S.A.",
+  "sev": "info",
+  "regra": "DY consolidado indisponível",
+  "msg": "Sem cobertura completa de ON e PN no mesmo pregão. O DY de cada papel continua disponível quando há histórico suficiente."
+ },
+ {
   "ticker": "SANB11",
   "nome": "BCO SANTANDER (BRASIL) S.A.",
   "sev": "info",
@@ -460,13 +460,6 @@
   "sev": "média",
   "regra": "ações B3 × DFP",
   "msg": "valor de mercado com ações da B3 hoje é 5.04× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3"
- },
- {
-  "ticker": "SBSP3",
-  "nome": "CIA SANEAMENTO BASICO EST SAO PAULO",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 15.2% × pagos em 2025 (DFP) 2.4%"
  },
  {
   "ticker": "SBSP3",
@@ -537,6 +530,13 @@
   "sev": "info",
   "regra": "ajuste de base inferido",
   "msg": "2010: 2:1 pela contagem, cotação não ajustada (erro de estimativa)"
+ },
+ {
+  "ticker": "VALE3",
+  "nome": "VALE S.A.",
+  "sev": "info",
+  "regra": "DY consolidado indisponível",
+  "msg": "Sem cobertura completa de ON e PN no mesmo pregão. O DY de cada papel continua disponível quando há histórico suficiente."
  },
  {
   "ticker": "VAMO3",

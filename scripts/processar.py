@@ -515,25 +515,6 @@ def ajustar_valor_mercado(anos, s, eventos):
 ISIN_ESPECIE = {"3": "ACNOR", "4": "ACNPR", "5": "ACNPA", "6": "ACNPB", "7": "ACNPC", "8": "ACNPD", "11": "CDAM"}
 
 
-def proventos_12m(sup, tickers, hoje=None):
-    """Proventos em dinheiro com data-com nos últimos 12 meses, em R$ por ação de cada ticker."""
-    hoje = hoje or date.today()
-    por_ticker = {}
-    for t in tickers:
-        m = re.match(r"\d+", t[4:])
-        esp = ISIN_ESPECIE.get(m.group(0) if m else "")
-        if not esp:
-            continue
-        total = 0.0
-        for p in sup.get("cashDividends") or []:
-            dc = data_br(p.get("lastDatePrior"))
-            isin = p.get("isinCode") or p.get("assetIssued") or ""
-            if dc and 0 <= (hoje - dc).days <= 365 and isin[2:6] == t[:4] and isin[6:].startswith(esp):
-                total += num_br(p.get("rate"))
-        por_ticker[t] = total
-    return por_ticker
-
-
 TIPOS_PROVENTO = {"DIVIDENDO": "dividendo", "JRS CAP PROPRIO": "jcp", "RENDIMENTO": "rendimento",
                   "REST CAP DIN": "restituicao"}
 
@@ -1781,16 +1762,10 @@ def main():
         s.pop("_lpa_seguinte", None)
         vm_atual = valor_mercado(precos_hoje, tk, units, acoes_b3["on"], acoes_b3["pn"],
                                  acoes_b3["on"] + acoes_b3["pn"]) if acoes_b3 else vm_dfp
-        prov = proventos_12m(sup, tk) if sup else {}
         if sup:
             itens = proventos_agenda(sup, tk)
             if itens:
                 agenda[cnpj] = itens
-        prov_total = None
-        if acoes_b3 and prov:
-            r_on = max((v for t, v in prov.items() if t[4:].startswith("3")), default=0)
-            r_pn = max((v for t, v in prov.items() if re.match(r"[4-8]", t[4:])), default=0)
-            prov_total = round((r_on * acoes_b3["on"] + r_pn * acoes_b3["pn"]) / 1000)
         empresas.append({
             **info,
             "ticker": ticker_principal(tk, vol_medio),
@@ -1803,8 +1778,7 @@ def main():
             "acoes_b3": acoes_b3,
             "acoes_cvm": cvm,
             "eventos_acoes": eventos,
-            "proventos_12m": prov_total,
-            "dy12m": {t: round(v / precos_hoje[t], 4) for t, v in prov.items() if precos_hoje.get(t)},
+            "proventos_12m": None, "dy12m": {},  # preenchidos por dividendos.gravar com o histórico do papel
             "liquidez": round(sum(c["volume"] for c in cotacao.values())),
             "precos_ano": {t: v for t, v in precos_ano.items() if any(v)},
             "anos": anos,
@@ -1830,8 +1804,8 @@ def main():
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
     if SAIDA.exists():  # base anterior, para scripts/mudancas.py quando não há git
         (FONTES / "empresas_anterior.js").write_bytes(SAIDA.read_bytes())
-    js = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
-    SAIDA.write_text(f"// Gerado por scripts/processar.py — não edite à mão.\nwindow.DADOS = {js};\n", encoding="utf-8")
+    import dividendos
+    dividendos.gravar(dados, SAIDA)
     ag = json.dumps({"gerado_em": dados["gerado_em"], "empresas": agenda}, ensure_ascii=False, separators=(",", ":"))
     SAIDA_AGENDA.write_text(f"// Gerado por scripts/processar.py — não edite à mão.\nwindow.AGENDA = {ag};\n", encoding="utf-8")
     print(f"{len(empresas)} empresas → {SAIDA.relative_to(RAIZ)} ({SAIDA.stat().st_size / 1e6:.1f} MB)")
