@@ -27,9 +27,10 @@
   function menu(pagina) {
     fechar();
     const max = innerWidth < 370 ? 3 : innerWidth < 620 ? 4 : innerWidth < 960 ? 6 : 10;
+    const controle = mais.querySelector(".palco-movimento");
     abas.forEach((a, i) => {
       if (i < max) botao.before(a);
-      else mais.appendChild(a);
+      else mais.insertBefore(a, controle);
     });
     botao.classList.toggle("selecionado", !!mais.querySelector('[aria-current="page"]'));
     $("#filtro-setor").hidden = ["inicio", "fiis", "classes", "favoritos", "uso", "carteira", "tesouro"].includes(pagina);
@@ -247,14 +248,15 @@
     const opcoes = [...favoritos, ...destaques].filter((t,i,a) => X.POR_TICKER[t] && a.indexOf(t) === i).slice(0,4);
     app.innerHTML = `<section class="rt-capa">
       <div class="rt-abertura">
-        <h1>${L("Quanto do lucro se repete?", "How much of the profit is recurring?")}</h1>
+        <h1>${L("LUCRO", "EARNINGS")}</h1>
+        <p class="rt-pergunta">${L("Quanto do lucro se repete?", "How much of the profit is recurring?")}</p>
         <p>${L("Investigue os resultados das empresas do Ibovespa em reais e dólares. Confira cada ajuste no documento de origem.", "Explore Ibovespa earnings in reais and US dollars. Trace each adjustment back to its source.")}</p>
         <div class="busca rt-pesquisa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
           <input type="search" id="rt-pesquisa" autocomplete="off" aria-label="${X.t("buscar")}" placeholder="${X.t("buscar")}">
           <ul class="sugestoes" role="listbox" hidden></ul></div>
         <div class="rt-atalhos">${opcoes.map(t => `<a href="#/${t}">${t}</a>`).join("")}</div>
       </div>
-      <article class="rt-caso" id="rt-caso" aria-live="polite">${L("Carregando a demonstração…","Loading financial statement…")}</article>
+      <article class="rt-caso" id="rt-caso">${L("Carregando a demonstração…","Loading financial statement…")}</article>
     </section>
     <section class="rt-explorar">
       <h2>${L("Explore o mercado", "Explore the market")}</h2>
@@ -274,19 +276,42 @@
         return !revisao && !parcial && a.lucro?.valor > 0 && a.lucro_ajustado > 0;
       }).reverse();
       if (!anos.length) throw Error("Sem exercício completo");
-      function mostrar(ex) {
-        const a = anos.find(a => a.exercicio === ex), dif = a.lucro_ajustado - a.lucro.valor;
-        const valor = v => X.dinheiro(window.RealTermsDFP.emMil(v,ex,X.estado.moeda,X.D.ptax));
-        const serie = [[L("Lucro divulgado","Reported earnings"), a.lucro.valor],[L("Lucro ajustado","Adjusted earnings"),a.lucro_ajustado]].sort((a,b)=>b[1]-a[1]);
-        lugar.innerHTML = `<div class="rt-cab"><a href="#/PETR4">Petrobras · PETR4</a><select aria-label="${L("Exercício","Fiscal year")}">${anos.map(b=>`<option ${ex===b.exercicio ? "selected" : ""}>${b.exercicio}</option>`).join("")}</select></div>
-          <h2>${L("O efeito dos eventos não recorrentes", "The impact of one-off events")}</h2>
-          ${serie.map(([nome,v]) => `<div class="rt-barra"><div>${nome}<b>${valor(v)}</b></div><i style="width:${v/serie[0][1]*100}%"></i></div>`).join("")}
-          <p>${L("Diferença após ajustes", "Difference after adjustments")} <b>${dif > 0 ? "+" : ""}${valor(dif)}</b></p>
-          <small>${a.ajustado_estimado ? L("O Real Terms estimou o efeito dos impostos.", "Real Terms estimate with assumed tax effects.") : L("Cálculo do Real Terms.", "Real Terms calculation.")} ${X.estado.moeda === "usd" ? L("PTAX média do ano.", "Annual average PTAX.") : ""}</small>
-          <a class="rt-prova" href="#/PETR4?dfp=${ex}">${L("Ver os ajustes e as fontes","See adjustments and sources")} (${a.nao_recorrentes.length}) ↗</a>`;
-        lugar.querySelector("select").onchange = ev => { mostrar(+ev.target.value); lugar.querySelector("select").focus(); };
+      const inicial = anos.find(a => a.exercicio === 2024) || anos[0];
+      lugar.innerHTML = `<div class="rt-cab"><a href="#/PETR4">Petrobras · PETR4</a>
+        <select aria-label="${L("Exercício","Fiscal year")}">${anos.map(a => `<option${a === inicial ? " selected" : ""}>${a.exercicio}</option>`).join("")}</select></div>
+        <h2>${L("O efeito dos eventos não recorrentes", "The impact of one-off events")}</h2>
+        <div class="rt-exercicio" aria-live="polite" aria-atomic="true"></div>`;
+      const painel = lugar.querySelector(".rt-exercicio");
+      function mostrar(a) {
+        const ex = a.exercicio, divulgado = a.lucro.valor, ajustado = a.lucro_ajustado;
+        const dif = ajustado - divulgado;
+        const valor = v => X.dinheiro(window.RealTermsDFP.emMil(v, ex, X.estado.moeda, X.D.ptax));
+        // Cascata com a mesma base zero. O ajuste parte do divulgado, mesmo quando reduz o lucro.
+        const y = v => 166 - 152 * v / Math.max(divulgado, ajustado);
+        const de = y(divulgado), ate = y(ajustado);
+        painel.innerHTML = `<figure class="rt-cascata${dif < 0 ? " rt-queda" : ""}">
+          <svg viewBox="0 0 450 174" aria-hidden="true">
+            <defs><pattern id="rt-hachura" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+              <path d="M0 0V7" stroke-width="3"/></pattern></defs>
+            <path class="rt-guia" d="M0 14H450M0 52H450M0 90H450M0 128H450"/>
+            <path class="rt-traco rt-eixo" pathLength="1" d="M0 166H450"/>
+            <rect class="rt-coluna rt-divulgado" x="34" y="${de}" width="82" height="${166-de}" rx="2"/>
+            <path class="rt-traco rt-de" pathLength="1" d="M116 ${de}H184"/>
+            <rect class="rt-coluna rt-ajuste" x="184" y="${Math.min(de,ate)}" width="82" height="${Math.abs(ate-de)}" rx="2" fill="url(#rt-hachura)"/>
+            <path class="rt-traco rt-ate" pathLength="1" d="M266 ${ate}H334"/>
+            <rect class="rt-coluna rt-ajustado" x="334" y="${ate}" width="82" height="${166-ate}" rx="2"/>
+          </svg>
+          <figcaption>
+            <div class="rt-divulgado">${L("Lucro divulgado","Reported earnings")}<b>${valor(divulgado)}</b></div>
+            <div class="rt-ajuste">${L("Ajuste líquido","Net adjustment")}<b>${dif > 0 ? "+" : ""}${valor(dif)}</b></div>
+            <div class="rt-ajustado">${L("Lucro ajustado","Adjusted earnings")}<b>${valor(ajustado)}</b></div>
+          </figcaption>
+        </figure>
+        <small>${a.ajustado_estimado ? L("O Real Terms estimou o efeito dos impostos.", "Real Terms estimate with assumed tax effects.") : L("Cálculo do Real Terms.", "Real Terms calculation.")} ${X.estado.moeda === "usd" ? L("PTAX média do ano.", "Annual average PTAX.") : ""}</small>
+        <a class="rt-prova" href="#/PETR4?dfp=${ex}">${L("Ver os ajustes e as fontes","See adjustments and sources")} (${a.nao_recorrentes.length}) ↗</a>`;
       }
-      mostrar(anos.find(a=>a.exercicio===2024)?.exercicio || anos[0].exercicio);
+      lugar.querySelector("select").onchange = ev => mostrar(anos[ev.target.selectedIndex]);
+      mostrar(inicial);
     }).catch(() => { lugar.innerHTML = `<a href="#/PETR4">${L("Abrir a ficha da Petrobras","Open Petrobras financials")}</a>`; });
   }
 

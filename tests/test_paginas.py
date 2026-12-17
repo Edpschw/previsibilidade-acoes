@@ -29,6 +29,8 @@ class Pagina(HTMLParser):
             self.campos["idioma"] = a["lang"]
         elif tag == "link":
             self.campos[a.get("hreflang") or a["rel"]] = a["href"]
+        elif tag == "script" and "defer" in a and "palco.js" in a.get("src", ""):
+            self.campos["palco"] = a["src"]
         elif tag == "a":
             self.links.append(a["href"])
 
@@ -44,7 +46,8 @@ class Paginas(unittest.TestCase):
         site = "https://exemplo.test/projeto"
         with tempfile.TemporaryDirectory() as temp, patch.object(G, "RAIZ", Path(temp)), \
                 patch.object(G, "SITE_URL", site), patch.object(G, "carregar", return_value=self.dados):
-            (G.RAIZ / "index.html").write_text('<link href="style.css?v=abc123">', encoding="utf-8")
+            (G.RAIZ / "index.html").write_text(
+                '<link href="style.css?v=abc123"><script src="palco.js?v=def456"></script>', encoding="utf-8")
             for pasta in ("resumo", "resumo/2026-05-04", "pt/acao/ANTIGA", "acao/manual"):
                 (G.RAIZ / pasta).mkdir(parents=True)
                 texto = G.MARCA if "ANTIGA" in pasta else "manual"
@@ -68,6 +71,7 @@ class Paginas(unittest.TestCase):
                     self.assertEqual(pagina.campos["en"], f"{site}/acao/{ficha}")
                     self.assertEqual(pagina.campos["x-default"], pagina.campos["en"])
                     self.assertEqual(urljoin(url, pagina.campos["stylesheet"]), site + "/style.css?v=abc123")
+                    self.assertEqual(urljoin(url, pagina.campos["palco"]), site + "/palco.js?v=def456")
                     destinos = [urljoin(url, a) for a in pagina.links]
                     self.assertIn(pagina.campos["pt-BR" if idioma == "en" else "en"], destinos)
                     self.assertIn(f"{site}/#/{ficha.rstrip('/') or 'acoes'}?lang={idioma}", destinos)

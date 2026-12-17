@@ -1519,14 +1519,14 @@
       if (b.closest("[data-grupo='modo-login']")) { ui.login.modo = b.getAttribute("data-valor"); desenharConta(); ligarLogin(); return; }
       if (b.hasAttribute("data-sel") && !ev.target.closest("a,button")) {
         ui.sel = b.getAttribute("data-sel"); desenharAcao();
-        el("cart-acao").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        el("cart-acao").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "nearest" });
         return;
       }
       if (b.hasAttribute("data-desde")) { ui.desde = b.getAttribute("data-desde"); desenharAcao(); return; }
       if (b.hasAttribute("data-evolucao")) { ui.evolucao = b.getAttribute("data-evolucao"); desenharEvolucao(); return; }
       if (b.hasAttribute("data-editar")) {
         ui.editando = estado.lista.filter(function (x) { return x.id === b.getAttribute("data-editar"); })[0] || null;
-        desenharForm(); el("cart-novo").scrollIntoView({ behavior: "smooth", block: "start" });
+        desenharForm(); el("cart-novo").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" });
         return;
       }
       if (b.hasAttribute("data-apagar")) { ui.confirmar = "apagar:" + b.getAttribute("data-apagar"); desenharLista(); return; }
@@ -1539,7 +1539,7 @@
         }, function (e) { mostrarMsg(mensagemErro(e), "erro"); });
         return;
       }
-      if (acao === "ir-form") { ev.preventDefault(); el("cart-novo").scrollIntoView({ behavior: "smooth", block: "start" }); var t = el("cart-ticker"); if (t) t.focus({ preventScroll: true }); return; }
+      if (acao === "ir-form") { ev.preventDefault(); el("cart-novo").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" }); var t = el("cart-ticker"); if (t) t.focus({ preventScroll: true }); return; }
       if (acao === "nao") { ui.confirmar = ""; desenharLista(); desenharConta(); ligarLogin(); return; }
       if (acao === "cancelar-edicao") { ui.editando = null; desenharForm(); return; }
       if (acao === "exportar") { exportar(); return; }

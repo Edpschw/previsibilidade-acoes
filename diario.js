@@ -100,6 +100,38 @@
     }
     const legenda = [L("Altas","Up"),L("Estáveis","Flat"),L("Quedas","Down")];
     const qtd = [p.altas.length, p.iguais, p.baixas.length];
+    // Uma barra por papel com fechamento comparável. A escala é comum aos dois lados do zero.
+    function distribuicao() {
+      if (!p.n) return "";
+      const papeis = ordenar(linhas.filter(l => Number.isFinite(l.variacao)), "alta");
+      const topo = Math.max(0, papeis[0].variacao), fundo = Math.min(0, papeis.at(-1).variacao);
+      const y = v => topo === fundo ? 78 : 15 + 126 * (topo - v) / (topo - fundo);
+      const passo = 370 / papeis.length, zero = y(0);
+      const guia = v => `<path class="rd-guia" d="M75 ${y(v)}h370"/>
+        <text x="65" y="${y(v)+4}" text-anchor="end">${variacao(v)}</text>`;
+      const barras = papeis.map(({tk,variacao:v}, i) => {
+        const x = 75 + passo * (i + .5);
+        const tom = v > 0 ? "alta" : v < 0 ? "baixa" : "igual";
+        return `<g class="rd-papel rd-${tom}">
+          <title>${esc(tk)} · ${variacao(v)}</title>
+          <path class="rd-haste" pathLength="1" d="M${x} ${zero}V${y(v)}"
+            stroke-width="${Math.min(18, passo * .72)}" style="--rd-atraso:${Math.round(140 + 530 * i / p.n)}ms"/>
+          ${v === 0 ? `<circle cx="${x}" cy="${zero}" r="2"/>` : ""}
+          <rect fill="transparent" x="${x - passo/2}" width="${passo}" height="156"/>
+        </g>`;
+      }).join("");
+      const legendaGrafico = L("Variação por ação, da maior à menor", "Daily moves, highest to lowest");
+      return `<figure class="rd-distribuicao">
+        <svg role="img" aria-label="${legendaGrafico}" viewBox="0 0 450 156">
+          ${y(0) - y(topo) > 18 ? guia(topo) : ""}
+          ${y(fundo) - y(0) > 18 ? guia(fundo) : ""}
+          <path class="rd-zero" pathLength="1" d="M75 ${zero}h370"/>
+          <text x="65" y="${zero+4}" text-anchor="end">0%</text>
+          ${barras}
+        </svg>
+        <figcaption>${legendaGrafico}</figcaption>
+      </figure>`;
+    }
     const semDia = L("Sem variação disponível para este pregão na moeda escolhida.", "Daily change unavailable for this session in the selected currency.");
     const falta = linhas.length - p.n;
     const taxa = positivo(f.ptax) ? `<span>PTAX <b>R$ ${nf(4).format(f.ptax)}</b></span>` : "";
@@ -110,11 +142,12 @@
         <a href="resumo/">${L("Boletins em inglês","Newsletter archive")}</a></header>
       <section class="rd-painel" aria-label="${L("Fechamento","Close")}">
         <div class="rd-mercado">
-          <div class="rd-med"><span>${L("Variação mediana","Median move")} (${X.estado.moeda === "usd" ? "US$" : "R$"})</span>${taxa}</div>
-          <strong>${variacao(p.mediana)}</strong>
-          ${p.n ? `<div class="rd-barra" aria-hidden="true">${qtd.map(n=>`<i style="width:${100*n/p.n}%"></i>`).join("")}</div>
-          <div class="rd-qtd">${qtd.map((n,j)=>`<span>${legenda[j]} <b>${n}</b></span>`).join("")}</div>` : semDia}
+          <div class="rd-med">${L("Variação mediana","Median move")} (${X.estado.moeda === "usd" ? "US$" : "R$"})</div>
+          <strong class="${p.mediana > 0 ? "rd-alta" : p.mediana < 0 ? "rd-baixa" : ""}">${variacao(p.mediana)}</strong>
+          ${p.n ? `<div class="rd-qtd">${qtd.map((n,j)=>`<span>${legenda[j]} <b>${n}</b></span>`).join("")}</div>` : semDia}
+          ${taxa}
         </div>
+        ${distribuicao()}
         ${extremos(L("Maiores altas","Top gainers"),p.altas,"rd-altas")}
         ${extremos(L("Maiores quedas","Top losers"),p.baixas,"rd-baixas")}
       </section>

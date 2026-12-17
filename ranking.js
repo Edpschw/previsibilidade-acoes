@@ -978,7 +978,7 @@
       history.replaceState(null, "", ui.aberto ? "#/ranking/" + ui.aberto : "#/ranking");
       desenharTabela();
       var linha = ui.aberto && app.querySelector('tr.rk-linha[data-t="' + ui.aberto + '"]');
-      if (linha && rolar) linha.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      if (linha && rolar) linha.scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" });
     }
     app.querySelector("#rk-corpo").addEventListener("click", function (ev) {
       if (ev.target.closest("a")) return;
@@ -1009,13 +1009,13 @@
       if (!a) return;
       ev.preventDefault();
       var card = document.getElementById("rk-p-" + a.getAttribute("data-perfil"));
-      if (card) { card.open = true; card.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      if (card) { card.open = true; card.scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" }); }
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ir]"), function (a) {
       a.addEventListener("click", function (ev) {
         ev.preventDefault();
         var alvo = document.getElementById(a.getAttribute("data-ir"));
-        if (alvo) alvo.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        if (alvo) alvo.scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" });
       });
     });
 

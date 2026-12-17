@@ -36,6 +36,7 @@ class Produto(unittest.TestCase):
         for nome, versao in referencias:
             self.assertEqual(versao, versionar.hash_arquivo(RAIZ / nome), nome)
         for primeiro, depois in [("produto.js", "app.js"), ("app.js", "fiis.js"),
+                                 ("faixa.js", "app.js"), ("palco.js", "app.js"), ("palco.js", "inicio.js"),
                                  ("graficos.js", "classes.js"), ("carteira.js", "classes.js")]:
             self.assertLess(nomes.index(primeiro), nomes.index(depois))
 

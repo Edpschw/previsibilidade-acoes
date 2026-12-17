@@ -95,7 +95,7 @@
           '<div class="fii-eixo"><span>' + L("Máxima ", "High ") + brl(max) + '</span><span>' +
           L("Mínima ", "Low ") + brl(min) + '</span></div>' +
           '<svg role="img" aria-label="' + esc(desc) + '" viewBox="0 0 900 200" preserveAspectRatio="none">' +
-          '<polyline vector-effect="non-scaling-stroke" points="' + pontos + '"/></svg>' +
+          '<polyline class="palco-traco" pathLength="1" vector-effect="non-scaling-stroke" points="' + pontos + '"/></svg>' +
           '<div class="fii-eixo"><span>' + data(h[0][0]) + '</span><span>' + data(h.at(-1)[0]) + '</span></div>' +
           '<details><summary>' + L("Fechamentos em reais", "Closing prices in BRL") + ' (' + h.length +
           ')</summary><div>' + h.slice().reverse().map(([d,p]) => '<div class="fii-eixo"><span>' +

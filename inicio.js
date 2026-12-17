@@ -10,7 +10,6 @@
 
   var X, L, esc;
   var CHAVE_EMPRESA = "rt-curso-empresa", CHAVE_VISTAS = "rt-curso-vistas";
-  var GLIFOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/%$#";
   var NIVEIS = [
     ["Introdução", "Introduction"],
     ["Nível 1 · O básico", "Level 1 · The basics"],
@@ -20,7 +19,6 @@
 
   function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* navegação privada */ } }
-  function reduzMovimento() { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function finito(v) { return v != null && isFinite(v); }
   function T(par) { return L(par[0], par[1]); }
   function mediana(arr) {
@@ -765,7 +763,7 @@
 
   // ---------------------------------------------------------------- estado do palco
 
-  var atual = 0, empresa = null, raiz = null, particulas = null;
+  var atual = 0, empresa = null, raiz = null;
 
   function escolherEmpresa() {
     var vis = X.visiveis().filter(function (e) { return Object.keys(e.cotacao).length; });
@@ -780,27 +778,6 @@
 
   function num(k) { return (k < 10 ? "0" : "") + k; }
 
-  /** título que se decodifica: cada letra passa por glifos aleatórios até assentar; uma fica na cor de destaque */
-  function decodificar(h1, palavra) {
-    var letras = palavra.split(""), destaque = 1 + Math.floor(Math.random() * Math.max(1, letras.length - 2));
-    h1.setAttribute("aria-label", palavra);
-    h1.innerHTML = letras.map(function (ch, j) {
-      return '<span aria-hidden="true" class="' + (j === destaque ? "dest" : "") + '">' + (ch === " " ? "&nbsp;" : esc(ch)) + "</span>";
-    }).join("");
-    ajustarTitulo(h1);
-    if (reduzMovimento()) return;
-    var spans = h1.querySelectorAll("span"), t0 = performance.now();
-    (function passo(t) {
-      if (!document.body.contains(h1)) return;
-      var pronto = true;
-      for (var j = 0; j < spans.length; j++) {
-        var fim = 120 + j * 55 + 240;
-        if (t - t0 < fim) { pronto = false; spans[j].textContent = letras[j] === " " ? " " : GLIFOS.charAt(Math.floor(Math.random() * GLIFOS.length)); spans[j].classList.add("ruido"); }
-        else if (spans[j].classList.contains("ruido")) { spans[j].textContent = letras[j] === " " ? " " : letras[j]; spans[j].classList.remove("ruido"); }
-      }
-      if (!pronto) requestAnimationFrame(passo);
-    })(t0);
-  }
   /** encolhe o título até caber na coluna */
   function ajustarTitulo(h1) {
     h1.style.fontSize = "";
@@ -829,7 +806,9 @@
       '<div class="c-pratica"><span class="c-rot">' + esc(L("Na prática", "In practice")) + " · " + esc(c.tk) + "</span><p>" + a.pratica(c) + "</p></div>" +
       '<a class="c-link" href="' + esc(lnk[0]) + '">' + esc(lnk[1]) + ' <span aria-hidden="true">→</span></a>' +
       "</div></article>";
-    decodificar(slide.querySelector(".c-palavra"), T(a.palavra));
+    var titulo = slide.querySelector(".c-palavra");
+    window.RealTermsPalco.decodificar(titulo, T(a.palavra));
+    ajustarTitulo(titulo);
     // reinicia a animação de entrada
     void slide.offsetWidth;
     slide.classList.add("ativo");
@@ -854,7 +833,7 @@
     if (location.hash !== alvo && !(k === 0 && (location.hash === "" || location.hash === "#"))) history.replaceState(null, "", alvo);
     fecharMenu();
     desenharAula(d);
-    if (raiz.getBoundingClientRect().top < 0) raiz.scrollIntoView({ block: "start", behavior: reduzMovimento() ? "auto" : "smooth" });
+    if (raiz.getBoundingClientRect().top < 0) raiz.scrollIntoView({ block: "start", behavior: window.RealTermsPalco.rolagem() });
   }
 
   // ---------------------------------------------------------------- menu de aulas
@@ -881,42 +860,6 @@
     raiz.querySelector(".c-menu-btn").setAttribute("aria-expanded", "false");
   }
 
-  // ---------------------------------------------------------------- partículas de fundo
-
-  function iniciarParticulas(cv) {
-    var ctx = cv.getContext("2d"), pts = [], dpr = Math.min(2, window.devicePixelRatio || 1), w = 0, h = 0;
-    function medir() {
-      w = cv.clientWidth; h = cv.clientHeight;
-      cv.width = w * dpr; cv.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    medir();
-    for (var k = 0; k < 70; k++) pts.push({ x: Math.random(), y: Math.random(), v: 0.00004 + Math.random() * 0.00012, l: 4 + Math.random() * 14, c: Math.random() < 0.55 ? 0 : 1, a: 0.15 + Math.random() * 0.45 });
-    var cores = ["53,201,173", "240,105,92"];
-    function quadro() {
-      ctx.clearRect(0, 0, w, h);
-      pts.forEach(function (p) {
-        ctx.strokeStyle = "rgba(" + cores[p.c] + "," + p.a + ")";
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(p.x * w, p.y * h); ctx.lineTo(p.x * w + p.l, p.y * h); ctx.stroke();
-      });
-    }
-    var vivo = true, ultimo = 0;
-    function laco(t) {
-      if (!vivo || !document.body.contains(cv)) { vivo = false; return; }
-      if (!document.hidden) {
-        var dt = Math.min(64, t - (ultimo || t)); ultimo = t;
-        pts.forEach(function (p) { p.x += p.v * dt; if (p.x > 1.02) { p.x = -0.05; p.y = Math.random(); } });
-        quadro();
-      }
-      requestAnimationFrame(laco);
-    }
-    window.addEventListener("resize", function () { if (vivo) { medir(); quadro(); } });
-    if (reduzMovimento()) { quadro(); return { parar: function () { vivo = false; } }; }
-    requestAnimationFrame(laco);
-    return { parar: function () { vivo = false; } };
-  }
-
   // ---------------------------------------------------------------- montagem
 
   function opcoesEmpresas() {
@@ -928,15 +871,12 @@
   function render(app) {
     X = window.RealTerms; L = X.L; esc = X.esc;
     document.title = X.t("titulo");
-    if (particulas) particulas.parar();
     empresa = escolherEmpresa();
     var m = location.hash.match(/^#\/curso\/(\d+)/);
     atual = m ? Math.max(0, Math.min(TOTAL, +m[1])) : 0;
 
     app.innerHTML =
       '<section class="curso" aria-label="' + esc(L("Curso: do básico ao avançado", "Course: from the basics to advanced")) + '">' +
-      '<div class="c-grade" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
-      '<canvas class="c-particulas" aria-hidden="true"></canvas>' +
       '<div class="c-topo">' +
       '<div class="c-nivel"><span class="c-barra" aria-hidden="true"></span><span id="c-nivel-txt"></span></div>' +
       '<div class="c-contador" aria-label="' + esc(L("Aula", "Lesson")) + '"><b id="c-n">00</b><span class="c-traco" aria-hidden="true"></span><span>' + num(TOTAL) + "</span></div>" +
@@ -955,7 +895,6 @@
       "</section>";
 
     raiz = app.querySelector(".curso");
-    particulas = iniciarParticulas(raiz.querySelector(".c-particulas"));
 
     raiz.querySelector(".c-ant").addEventListener("click", function () { ir(atual - 1, -1); });
     raiz.querySelector(".c-prox").addEventListener("click", function () { ir(atual + 1, 1); });

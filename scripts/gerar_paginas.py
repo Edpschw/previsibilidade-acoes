@@ -276,6 +276,7 @@ def cabeca(titulo, descricao, url, extra="", *, idioma="en", ficha=None):
 <link rel="stylesheet" href="{{raiz}}{versao('style.css')}">
 <link rel="alternate" type="application/rss+xml" title="Real Terms Daily" href="{{raiz}}resumo/feed.xml">
 <script>try{{var t=localStorage.getItem("realterms-tema");if(t)document.documentElement.setAttribute("data-theme",t)}}catch(e){{}}</script>
+<script defer src="{{raiz}}{versao('palco.js')}"></script>
 {extra}
 </head>
 <body>

@@ -994,6 +994,7 @@
     var i = indicadores(e, ticker), s = score(e), nv = nivelScore(s && s.total), cot = cotacaoDe(e, ticker);
     var secs = secoesDe(i, e);
     var raio = 44, circ = 2 * Math.PI * raio;
+    var arco = s ? circ * s.total / 100 : 0;
     var frase = resumo(e, i);
 
     // --- cabeçalho
@@ -1017,7 +1018,7 @@
       (e.site ? '<a class="site" href="' + esc(/^https?:/.test(e.site) ? e.site : "https://" + e.site) + '" target="_blank" rel="noopener">' + esc(e.site.replace(/^https?:\/\//, "")) + " ↗</a>" : "") +
       "</div>" +
       '<div class="score-box"><svg class="anel" viewBox="0 0 104 104" aria-hidden="true"><circle class="fundo" cx="52" cy="52" r="' + raio + '"/>' +
-      (s ? '<circle cx="52" cy="52" r="' + raio + '" stroke="' + nv.cor + '" stroke-dasharray="' + (circ * s.total / 100) + " " + circ + '" stroke-linecap="round" transform="rotate(-90 52 52)"/>' : "") +
+      (s ? '<circle cx="52" cy="52" r="' + raio + '" stroke="' + nv.cor + '" style="--arco:' + arco + '" stroke-dasharray="' + arco + " " + circ + '" stroke-linecap="round" transform="rotate(-90 52 52)"/>' : "") +
       '<text x="52" y="53">' + (s ? s.total : "–") + "</text></svg>" +
       '<div><div class="rot">' + t("previsibilidade") + '</div><div class="nivel" style="color:' + nv.cor + '">' + nv.txt + "</div>" +
       '<div class="mudo janela">' + (s ? esc(tf("janela_score", s.anos[0], s.anos[1], simbolo())) : t("menos_5")) + "</div>" +
@@ -1163,7 +1164,7 @@
         if (!alvo) return;
         var det = alvo.querySelector("details");
         if (det) det.open = true;
-        alvo.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        alvo.scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" });
       });
     });
     desenharEmpresa(e);
@@ -1189,7 +1190,7 @@
       links.forEach(function (a) { a.classList.toggle("ativa", a.getAttribute("data-ir") === id); });
       var ativo = $("a.ativa", nav), ol = $("ol", nav);
       if (ativo && ol.scrollWidth > ol.clientWidth) {  // barra horizontal: mantém o item ativo visível
-        ol.scrollTo({ left: Math.max(0, ativo.parentNode.offsetLeft - ol.offsetLeft - 24), behavior: "smooth" });
+        ol.scrollTo({ left: Math.max(0, ativo.parentNode.offsetLeft - ol.offsetLeft - 24), behavior: window.RealTermsPalco.rolagem() });
       }
     };
     espiao = function () {
@@ -1455,7 +1456,7 @@
         if (v == null) return;
         var x0 = M.l + g.bw * k + gap / 2 + j * (larg + 1), y0 = g.y(Math.max(0, v)), y1 = g.y(Math.min(0, v));
         // s.claro[k]: valor estimado, desenhado mais claro
-        corpo += '<rect x="' + x0 + '" y="' + y0 + '" width="' + larg + '" height="' + Math.max(1, y1 - y0) + '" rx="' + Math.min(3, larg / 3) + '" fill="' + s.cor + '"' +
+        corpo += '<rect class="palco-coluna' + (v < 0 ? ' abaixo' : '') + '" x="' + x0 + '" y="' + y0 + '" width="' + larg + '" height="' + Math.max(1, y1 - y0) + '" rx="' + Math.min(3, larg / 3) + '" fill="' + s.cor + '"' +
           (s.claro && s.claro[k] ? ' fill-opacity="0.4"' : "") + "/>";
       });
     });
@@ -1492,7 +1493,7 @@
         // opts.pontos === false: série longa (mensal de 15 anos), só a linha
         if (opts.pontos !== false) corpo += '<circle cx="' + g.x(k) + '" cy="' + g.y(vv) + '" r="2.6" fill="' + s.cor + '"/>';
       });
-      corpo += '<path d="' + d + '" fill="none" stroke="' + s.cor + '" stroke-width="2.2" stroke-linejoin="round"/>';
+      corpo += '<path class="palco-traco" pathLength="1" d="' + d + '" fill="none" stroke="' + s.cor + '" stroke-width="2.2" stroke-linejoin="round"/>';
     });
     el.innerHTML = g.svg.replace("</svg>", "") + corpo + "</svg>" + legenda(series, true);
     interagir(el, g, anos, series, fmt);
@@ -1640,8 +1641,7 @@
     var tema = ler("tema");
     if (tema) document.documentElement.setAttribute("data-theme", tema);
     $("#tema").addEventListener("click", function () {
-      var atual = document.documentElement.getAttribute("data-theme") ||
-        (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      var atual = document.documentElement.getAttribute("data-theme") || "dark";
       var novo = atual === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", novo); gravar("tema", novo);
     });
