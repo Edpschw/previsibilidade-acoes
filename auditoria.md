@@ -1,6 +1,6 @@
 # Auditoria da base
 
-Gerada em 16/12/2026 sobre `data/empresas.js` de 2026-12-16 10:14 (balanços até 2025, cotações até 2026-12-15). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 17/12/2026 sobre `data/empresas.js` de 2026-12-17 03:20 (balanços até 2025, cotações até 2026-12-16). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
@@ -50,7 +50,7 @@ nenhuma
 | baixa | dividendos > 3× lucro | 1 |
 | baixa | preço mudou de escala | 1 |
 | baixa | fluxo de caixa não fecha | 1 |
-| info | DY 12m × DY do exercício | 21 |
+| info | DY 12m × DY do exercício | 22 |
 | info | evento pelo LPA reapresentado | 16 |
 | info | quebra de base | 14 |
 | info | ajuste de base inferido | 7 |
@@ -62,8 +62,8 @@ nenhuma
 | Ticker | Empresa | Sev. | Regra | Detalhe |
 |---|---|---|---|---|
 | ENEV3 | ENEVA | alta | LPA divergente | 2025: calculado R$ 0.60 × declarado R$ 1.00 (razão 0.60) |
-| DIRR3 | DIRECIONAL ENGENHARIA | média | DY acima de 30% | 32% (dividendo extraordinário ou valor de mercado subestimado) |
-| POMO4 | MARCOPOLO | média | DY acima de 30% | 39% (dividendo extraordinário ou valor de mercado subestimado) |
+| DIRR3 | DIRECIONAL ENGENHARIA | média | DY acima de 30% | 31% (dividendo extraordinário ou valor de mercado subestimado) |
+| POMO4 | MARCOPOLO | média | DY acima de 30% | 38% (dividendo extraordinário ou valor de mercado subestimado) |
 | NATU3 | NATURA COSMÉTICOS | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.78× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | SBSP3 | CIA SANEAMENTO BASICO EST SAO PAULO | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 5.04× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | ITSA4 | ITAÚSA | média | margem líquida extrema | +201% em 2025 (holding, ganho não recorrente ou receita mal identificada) |
@@ -75,9 +75,9 @@ As de severidade baixa e informativas ficam em `auditoria.json`.
 
 | Ticker | Cotação base | Cotação brapi | Valor de mercado base | brapi | Diferença |
 |---|---|---|---|---|---|
-| PETR4 | 39.04 | 39.04 | 538.5 bi | 541.9 bi | -0.6% |
-| VALE3 | 55.2 | 55.2 | 230.1 bi | 221.1 bi | +4.1% |
-| ITUB4 | 37.61 | 37.61 | 436.6 bi | 443.9 bi | -1.6% |
-| MGLU3 | 8.81 | 8.81 | 6.8 bi | 6.6 bi | +3.7% |
+| PETR4 | 38.91 | 38.91 | 538.8 bi | 533.2 bi | +1.0% |
+| VALE3 | 54.59 | 54.59 | 227.6 bi | 220.0 bi | +3.4% |
+| ITUB4 | 37.97 | 37.97 | 441.8 bi | 435.7 bi | +1.4% |
+| MGLU3 | 8.55 | 8.55 | 6.6 bi | 6.8 bi | -3.1% |
 
 A base usa a quantidade de ações atual informada pela B3, menos as ações em tesouraria do último balanço (mesmo critério do LPA). Fontes de mercado variam: algumas usam o total emitido, outras uma contagem defasada. A cotação é o teste mais direto, e deve bater exatamente.
