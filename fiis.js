@@ -1,7 +1,8 @@
-/* FIIs da carteira de referência do IFIX com preço e volume da B3. */
+/* FIIs da carteira de referência do IFIX com preço e volume da B3. Rendimentos de 12 meses, vacância, avisos e as
+ * seções de rendimentos e imóveis da página do fundo vêm de fiis-detalhes.js (window.RealTermsFiisDetalhes). */
 (function () {
   "use strict";
-  const filtros = { busca: "", segmento: "", ordem: "volume", prazo: 1 };
+  const filtros = { busca: "", segmento: "", tipo: "", ordem: "volume", prazo: 1 };
   const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
 
   function janela(h, meses) {
@@ -37,6 +38,9 @@
     const dy = v => pct(v, 3);
     const referencia = L("DY mensal informado à CVM para a competência indicada, sem anualização. Um traço indica dado ausente ou sem confirmação.",
       "Monthly yield as reported to CVM for the period shown, without annualization. A dash indicates missing or unconfirmed data.");
+    const D12 = window.RealTermsFiisDetalhes && window.FIIS_DET ? window.RealTermsFiisDetalhes : null;
+    const referenciaLista = L("DY 12m: rendimentos com data-com nos últimos 12 meses, da B3 e dos avisos do fundo no Fundos.NET, ÷ a cota do último pregão. Vacância: a parte vaga da área dos imóveis prontos para renda, no último informe trimestral; \"?\" quando o número informado parece ser a ocupação.",
+      "12m yield: payouts with record date in the last 12 months, from B3 and the fund's notices on Fundos.NET, ÷ the latest closing price. Vacancy: the vacant share of the area of completed rental properties, in the latest quarterly filing; \"?\" when the reported figure looks like occupancy.");
     const fontes = '<footer class="fii-fontes"><p>' +
       L("Cotas do IFIX de ", "IFIX basket dated ") + data(D.carteira_em) +
       L(" com negociação em ", " with trades on ") + data(D.cotacoes_em) +
@@ -76,7 +80,8 @@
           '<button type="button" data-prazo="' + m + '">' + (m ? m + "M" : L("Tudo", "All")) + '</button>').join("") +
         '</div><div id="fii-grafico" aria-live="polite"></div>' +
         (f.quebra ? '<p>' + L("Série limitada por mudança brusca de preço em ", "Series limited by a price jump on ") + data(f.quebra) + '.</p>' : "") +
-        comparar(f.ticker) + '</div>' + fontes + '</section>';
+        comparar(f.ticker) + '</div></section><div id="fii-detalhes" class="fii-detalhes"></div><section class="fii-pagina">' + fontes + '</section>';
+      if (D12) D12.secoes(app.querySelector("#fii-detalhes"), f);
       const botoes = app.querySelectorAll("[data-prazo]");
       function grafico(m) {
         const h = janela(f.historico, m);
@@ -107,7 +112,8 @@
     }
 
     const ordem = {volume:L("Maior volume","Trading value"), ticker:L("Código","Ticker"),
-      pvp:L("Menor P/VP","Lowest price/NAV"), dy_mes:L("Maior DY mensal","Highest monthly yield"),
+      pvp:L("Menor P/VP","Lowest price/NAV"),
+      ...(D12 ? {dy12:L("Maior DY 12 meses","Highest 12-month yield"), vac:L("Menor vacância","Lowest vacancy")} : {dy_mes:L("Maior DY mensal","Highest monthly yield")}),
       cotistas:L("Mais cotistas","Most unitholders"), preco:L("Menor preço","Lowest price"), variacao:L("Maior alta","Top gainers"), queda:L("Maior queda","Top decliners")};
     const grupos = [...new Set(D.fundos.map(x => x.segmento).filter(Boolean))].sort();
     app.innerHTML = '<div class="fii-pagina"><div class="intro"><h1>' + titulo + '</h1><p>' +
@@ -116,27 +122,31 @@
       '<input id="fii-busca" type="search" placeholder="HGLG11" value="' + esc(filtros.busca) + '"></label><label>' +
       L("Segmento CVM","CVM sector") + '<select id="fii-segmento"><option value="">' + L("Todos","All") +
       '</option>' + grupos.map(g => '<option value="' + esc(g) + '">' + esc(segmento(g)) + '</option>').join("") +
-      '</select></label><label>' + L("Ordenar por","Sort by") + '<select id="fii-ordem">' + Object.entries(ordem).map(([k,v]) =>
+      '</select></label>' + (D12 ? '<label>' + L("Tipo","Type") + '<select id="fii-tipo"><option value="">' + L("Todos","All") + '</option>' +
+        D12.tipos().filter(k => D.fundos.some(x => D12.det(x.ticker)?.tipo === k)).map(k => '<option value="' + k + '">' + esc(D12.F().tipoCurto(k)) + '</option>').join("") +
+        '</select></label>' : '') + '<label>' + L("Ordenar por","Sort by") + '<select id="fii-ordem">' + Object.entries(ordem).map(([k,v]) =>
         '<option value="' + k + '">' + v + '</option>').join("") + '</select></label><label>' + L("Variação","Change") +
         '<select id="fii-prazo">' + [1,3,6,12].map(m => '<option value="' + m + '">' + m + 'M</option>').join("") +
       '</select></label><span role="status" id="fii-conta"></span></div>' +
-      '<p class="fii-referencia">' + referencia + '</p><table><thead><tr><th>' + L("Fundo","Fund") + '</th><th>' + L("Cota","Price") + '</th><th>' +
+      '<p class="fii-referencia">' + (D12 ? referenciaLista : referencia) + '</p><table><thead><tr><th>' + L("Fundo","Fund") + '</th><th>' + L("Cota","Price") + '</th><th>' +
       L("Volume","Turnover") + '</th><th>' + L("P/VP","Price/NAV") + '</th><th>' +
-      L("DY mensal","Monthly yield") + '</th><th class="fii-variacao">Δ R$ (%)</th></tr></thead><tbody></tbody></table></div>' + fontes + '</div>';
+      (D12 ? L("DY 12m","12m yield") + '</th><th>' + L("Vacância","Vacancy") : L("DY mensal","Monthly yield")) + '</th><th class="fii-variacao">Δ R$ (%)</th></tr></thead><tbody></tbody></table></div>' + fontes + '</div>';
     function atualizar() {
       const q = norm(filtros.busca);
       const fundos = D.fundos.filter(x => (!filtros.segmento || x.segmento === filtros.segmento) &&
+        (!filtros.tipo || D12?.det(x.ticker)?.tipo === filtros.tipo) &&
         norm([x.ticker, x.nome, x.razao, x.cnpj, x.isin].join(" ")).includes(q)).map(x => ({
-        ...x, variacao: variacao(janela(x.historico, filtros.prazo))
+        ...x, variacao: variacao(janela(x.historico, filtros.prazo)),
+        dy12: D12 ? D12.dy12(D12.det(x.ticker), x.preco) : null, vac: D12 ? D12.vacLista(D12.det(x.ticker)) : null
       }));
       fundos.sort((a,b) => {
         if (filtros.ordem === "ticker") return a.ticker.localeCompare(b.ticker);
         if (filtros.ordem === "volume") return b.volume - a.volume;
         if (filtros.ordem === "preco") return a.preco - b.preco;
-        if (["pvp","cotistas","dy_mes"].includes(filtros.ordem)) {
+        if (["pvp","cotistas","dy_mes","dy12","vac"].includes(filtros.ordem)) {
           const k = filtros.ordem;
           if (a[k] == null || b[k] == null) return (a[k] == null) - (b[k] == null);
-          return k === "pvp" ? a[k] - b[k] : b[k] - a[k];
+          return k === "pvp" || k === "vac" ? a[k] - b[k] : b[k] - a[k];
         }
         if (a.variacao == null || b.variacao == null) return (a.variacao == null) - (b.variacao == null);
         return (filtros.ordem === "queda" ? 1 : -1) * (a.variacao - b.variacao);
@@ -144,17 +154,24 @@
       app.querySelector("#fii-conta").textContent = fundos.length + "/" + D.fundos.length + " FIIs";
       app.querySelector("tbody").innerHTML = fundos.map(x =>
         '<tr><td><div>' + P.estrela(x.ticker) + '<a href="#/fiis/' + esc(x.ticker) + '" title="' + esc(x.razao || x.nome) + '"><b>' +
-        esc(x.ticker) + '</b><small>' + esc(x.nome) + '</small><small class="fii-segmento">' +
+        esc(x.ticker) + '</b>' + (D12 ? D12.selo(x.ticker) : "") + '<small>' + esc(x.nome) + '</small><small class="fii-segmento">' +
         esc(segmento(x.segmento)) + (x.cotistas ? " · " + X.nf(0).format(x.cotistas) + L(" cotistas"," unitholders") : "") +
         '</small></a></div></td><td>' + moeda(x.preco) +
         '</td><td>' + volume(x.volume) + '</td><td>' + X.vezes(x.pvp) + '</td><td>' +
-        dy(x.dy_mes) + '<small>' + periodo(x.competencia) + '</small></td><td class="fii-variacao">' + variacaoFmt(x.variacao) + '</td></tr>').join("") ||
-        '<tr><td colspan="6">' + L("Nenhum fundo encontrado.","No matching funds.") + '</td></tr>';
+        (D12 ? pct(x.dy12, 1) + '</td><td>' + D12.celulaVac(x.ticker) : dy(x.dy_mes) + '<small>' + periodo(x.competencia) + '</small>') +
+        '</td><td class="fii-variacao">' + variacaoFmt(x.variacao) + '</td></tr>').join("") ||
+        '<tr><td colspan="' + (D12 ? 7 : 6) + '">' + L("Nenhum fundo encontrado.","No matching funds.") + '</td></tr>';
     }
     const busca = app.querySelector("#fii-busca"), select = app.querySelector("#fii-ordem"), prazo = app.querySelector("#fii-prazo");
     const grupo = app.querySelector("#fii-segmento");
     grupo.value = filtros.segmento;
     grupo.onchange = () => { filtros.segmento = grupo.value; atualizar(); };
+    const tipo = app.querySelector("#fii-tipo");
+    if (tipo) {
+      tipo.value = filtros.tipo;
+      if (tipo.value !== filtros.tipo) filtros.tipo = "";
+      tipo.onchange = () => { filtros.tipo = tipo.value; atualizar(); };
+    }
     select.value = filtros.ordem;
     for (const opcao of prazo.options) {
       opcao.disabled = !D.fundos.some(x => janela(x.historico, +opcao.value).length > 1);

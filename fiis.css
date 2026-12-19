@@ -49,3 +49,24 @@
   .fii-pagina :is(td,th) { font-size: 11px; }
   .fii-pagina :is(td,th):nth-child(2) { max-width: 60px; }
 }
+
+/* Rendimentos, imóveis e avisos (fiis-detalhes.js). Ficam fora de .fii-pagina: as tabelas seguem o estilo das
+   outras páginas (as regras acima escondem a 3ª coluna no celular). */
+.fii-detalhes .sim-bloco { margin-top: 16px; }
+.fii-detalhes .fii-links { margin: 10px 0 0; font-size: 14px; }
+.fii-avisos li { color: var(--text); }
+.fii-comp { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--grid); margin: 4px 0 0; max-width: 760px; }
+.fii-comp i { display: block; height: 100%; }
+.fii-barras { display: grid; gap: 6px; max-width: 640px; margin: 0 0 6px; }
+.fii-barra { display: grid; grid-template-columns: minmax(120px, 220px) 1fr 56px; gap: 10px; align-items: center; font-size: 13.5px; }
+.fii-barra span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fii-barra i { display: block; height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; }
+.fii-barra i::before { content: ""; display: block; height: 100%; width: var(--w); background: var(--c2); border-radius: 4px; }
+.fii-barra b { text-align: right; font-weight: 600; }
+.fii-pagina .fii-selo { margin-left: 6px; vertical-align: 1px; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); white-space: nowrap; }
+.fii-incerto { cursor: help; border-bottom: 1px dotted var(--muted); }
+@media (max-width: 640px) {
+  .fii-barra { grid-template-columns: minmax(90px, 140px) 1fr 48px; font-size: 12.5px; }
+  .fii-detalhes :is(th, td) { padding: 8px; }
+  .fii-detalhes thead th { white-space: normal; }
+}
