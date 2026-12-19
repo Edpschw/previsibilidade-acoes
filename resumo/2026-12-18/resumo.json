@@ -1,0 +1,327 @@
+{
+ "data": "2026-12-18",
+ "numero": 18,
+ "tipo": "dia",
+ "titulo": "Friday, December 18, 2026",
+ "gerado_em": "2026-12-19 02:19",
+ "publicado_em": "2026-12-18T23:23-03:00",
+ "pregao": "2026-12-18",
+ "cambio": {
+  "de": 5.7256,
+  "para": 5.6807,
+  "data": "2026-12-18",
+  "real": 0.007904
+ },
+ "ptax_hoje": {
+  "data": "2026-12-18",
+  "valor": 5.6807
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 30,
+  "desce": 43,
+  "mediana_brl": -0.001841,
+  "mediana_usd": 0.006049
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "NATU3",
+    "pagina": "NATU3",
+    "nome": "Natura Cosméticos",
+    "preco": 4.23,
+    "data": "2026-12-18",
+    "brl": 0.041872,
+    "usd": 0.050107
+   },
+   {
+    "t": "CSNA3",
+    "pagina": "CSNA3",
+    "nome": "Cia Siderurgica Nacional",
+    "preco": 2.77,
+    "data": "2026-12-18",
+    "brl": 0.033582,
+    "usd": 0.041751
+   },
+   {
+    "t": "LREN3",
+    "pagina": "LREN3",
+    "nome": "Lojas Renner",
+    "preco": 8.95,
+    "data": "2026-12-18",
+    "brl": 0.022857,
+    "usd": 0.030942
+   },
+   {
+    "t": "CSAN3",
+    "pagina": "CSAN3",
+    "nome": "Cosan",
+    "preco": 3.21,
+    "data": "2026-12-18",
+    "brl": 0.019048,
+    "usd": 0.027102
+   },
+   {
+    "t": "ASAI3",
+    "pagina": "ASAI3",
+    "nome": "Sendas Distribuidora",
+    "preco": 10.99,
+    "data": "2026-12-18",
+    "brl": 0.018536,
+    "usd": 0.026586
+   }
+  ],
+  "fim": [
+   {
+    "t": "RADL3",
+    "pagina": "RADL3",
+    "nome": "Raia Drogasil",
+    "preco": 15.98,
+    "data": "2026-12-18",
+    "brl": -0.033273,
+    "usd": -0.025632
+   },
+   {
+    "t": "CSMG3",
+    "pagina": "CSMG3",
+    "nome": "Cia Saneamento de Minas Gerais-Copasa Mg",
+    "preco": 59.05,
+    "data": "2026-12-18",
+    "brl": -0.049267,
+    "usd": -0.041753
+   },
+   {
+    "t": "MRVE3",
+    "pagina": "MRVE3",
+    "nome": "Mrv Engenharia e Participacoes",
+    "preco": 4.77,
+    "data": "2026-12-18",
+    "brl": -0.068359,
+    "usd": -0.060996
+   },
+   {
+    "t": "TEND3",
+    "pagina": "TEND3",
+    "nome": "Construtora Tenda",
+    "preco": 15.8,
+    "data": "2026-12-18",
+    "brl": -0.073857,
+    "usd": -0.066537
+   },
+   {
+    "t": "YDUQ3",
+    "pagina": "YDUQ3",
+    "nome": "Yduqs Participacoes",
+    "preco": 9.81,
+    "data": "2026-12-18",
+    "brl": -0.097516,
+    "usd": -0.090383
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-19",
+   "2026-12-21"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "PETR4",
+     "pagina": "PETR4",
+     "nome": "Petroleo Brasileiro",
+     "tipo": "dividendo",
+     "valor": 0.47156696,
+     "usd": 0.083012,
+     "yield": 0.011589,
+     "com": "2026-08-21",
+     "pag": "2026-12-21",
+     "outros": [
+      "PETR3"
+     ]
+    },
+    {
+     "t": "PETR4",
+     "pagina": "PETR4",
+     "nome": "Petroleo Brasileiro",
+     "tipo": "jcp",
+     "valor": 0.20250435,
+     "usd": 0.035648,
+     "yield": 0.004977,
+     "com": "2026-08-21",
+     "pag": "2026-12-21",
+     "outros": [
+      "PETR3"
+     ]
+    }
+   ],
+   "total": 2
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-16",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [
+    {
+     "t": "YDUQ3",
+     "pagina": "YDUQ3",
+     "nome": "Yduqs Participacoes",
+     "tipo": "dividendo",
+     "valor": 0.74611504,
+     "usd": 0.131342,
+     "yield": 0.076057,
+     "com": "2026-12-17",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "ASAI3",
+     "pagina": "ASAI3",
+     "nome": "Sendas Distribuidora",
+     "tipo": "jcp",
+     "valor": 0.35299135,
+     "usd": 0.062139,
+     "yield": 0.032119,
+     "com": "2026-12-17",
+     "pag": "2027-03-25",
+     "outros": []
+    },
+    {
+     "t": "SUZB3",
+     "pagina": "SUZB3",
+     "nome": "Suzano",
+     "tipo": "jcp",
+     "valor": 0.89408308,
+     "usd": 0.15739,
+     "yield": 0.018823,
+     "com": "2026-12-11",
+     "pag": "2027-01-12",
+     "outros": []
+    },
+    {
+     "t": "ABEV3",
+     "pagina": "ABEV3",
+     "nome": "Ambev",
+     "tipo": "jcp",
+     "valor": 0.227,
+     "usd": 0.03996,
+     "yield": 0.015255,
+     "com": "2026-12-17",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "PSSA3",
+     "pagina": "PSSA3",
+     "nome": "Porto Seguro",
+     "tipo": "jcp",
+     "valor": 0.53083206,
+     "usd": 0.093445,
+     "yield": 0.013291,
+     "com": "2026-12-16",
+     "pag": "2027-04-30",
+     "outros": []
+    },
+    {
+     "t": "ABEV3",
+     "pagina": "ABEV3",
+     "nome": "Ambev",
+     "tipo": "dividendo",
+     "valor": 0.1881,
+     "usd": 0.033112,
+     "yield": 0.012641,
+     "com": "2026-12-17",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "ISAE4",
+     "pagina": "ISAE4",
+     "nome": "Isa Energia Brasil",
+     "tipo": "jcp",
+     "valor": 0.302575,
+     "usd": 0.053264,
+     "yield": 0.011673,
+     "com": "2026-12-10",
+     "pag": "2026-12-22",
+     "outros": [
+      "ISAE3"
+     ]
+    },
+    {
+     "t": "EQTL3",
+     "pagina": "EQTL3",
+     "nome": "Equatorial",
+     "tipo": "jcp",
+     "valor": 0.22998993,
+     "usd": 0.040486,
+     "yield": 0.00659,
+     "com": "2026-12-03",
+     "pag": "2027-12-29",
+     "outros": []
+    },
+    {
+     "t": "RDOR3",
+     "pagina": "RDOR3",
+     "nome": "Rede D'or São Luiz",
+     "tipo": "jcp",
+     "valor": 0.18457182,
+     "usd": 0.032491,
+     "yield": 0.005106,
+     "com": "2026-12-17",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "TOTS3",
+     "pagina": "TOTS3",
+     "nome": "Totvs",
+     "tipo": "jcp",
+     "valor": 0.16,
+     "usd": 0.028166,
+     "yield": 0.00507,
+     "com": "2026-12-16",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "EGIE3",
+     "pagina": "EGIE3",
+     "nome": "Engie Brasil Energia",
+     "tipo": "jcp",
+     "valor": 0.07236751,
+     "usd": 0.012739,
+     "yield": 0.00279,
+     "com": "2026-12-17",
+     "pag": "2027-01-12",
+     "outros": []
+    }
+   ],
+   "total": 11
+  }
+ },
+ "aula": {
+  "n": 18,
+  "total": 18,
+  "palavra": "METHOD",
+  "pergunta": "Your checklist in eight questions"
+ },
+ "frase": "The real rose 0.8% against the dollar; 30 of 74 stocks gained in reais; 2 dividend payments are due in the next session."
+}
