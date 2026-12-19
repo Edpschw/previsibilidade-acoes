@@ -1,6 +1,6 @@
 # Fundos imobiliários
 
-A rota `#/fiis` lista as cotas da carteira de referência do IFIX que foram negociadas no pregão indicado. Cada linha dá acesso à ficha do fundo, por exemplo `#/fiis/HGLG11`. A ficha combina o preço e o volume do pregão com os dados do informe mensal da CVM. A lista permite filtrar por segmento e ordenar por P/VP, número de cotistas ou DY mensal. A ficha também traz o gráfico, os fechamentos em tabela e o atalho para comparar com ação e Tesouro. A estrela guarda o ticker em Favoritos no navegador.
+A rota `#/fiis` lista as cotas da carteira de referência do IFIX que foram negociadas no pregão indicado. Cada linha dá acesso à ficha do fundo, por exemplo `#/fiis/HGLG11`. A ficha combina o preço e o volume do pregão com os dados do informe mensal da CVM. A lista permite filtrar por segmento e por tipo (imóveis, recebíveis, fundo de fundos ou híbrido) e ordenar por P/VP, número de cotistas, DY de 12 meses ou vacância. Sem `data/fiis_detalhes.js`, a lista volta ao DY mensal do informe e o filtro de tipo some. A ficha também traz o gráfico, os fechamentos em tabela e o atalho para comparar com ação e Tesouro. A estrela guarda o ticker em Favoritos no navegador.
 
 ## Fontes e cálculo
 
@@ -38,12 +38,35 @@ Dos 92 fundos com negociação, 90 têm histórico contínuo de pelo menos 12 me
 
 Os fechamentos lidos do COTAHIST em 07/12/2026 coincidiram com os publicados no Clube FII para [KNCR11](https://www.clubefii.com.br/ativos/fii/KNCR11/kinea-rendimentos-imobiliarios-fii-resp-lim) (R$ 102,44), [HGLG11](https://www.clubefii.com.br/ativos/fii/HGLG11/patria-log-fdo-inv-imob-responsabilidade-ltda) (R$ 142,00) e [XPML11](https://www.clubefii.com.br/ativos/fii/XPML11/xp-malls-fdo-inv-imob-fii-resp-lim) (R$ 89,00). A conferência cobre apenas os três fechamentos nessa data.
 
+## Rendimentos, vacância e avisos
+
+`scripts/fiis_detalhes.py` completa os fundos de `data/fiis.js`. Grava `data/fiis_detalhes.js` (`window.FIIS_DET`, um registro curto por fundo, para a lista) e `data/fiis/<CÓDIGO>.js` (`window.FII`, o histórico de cada fundo, baixado só quando a ficha abre). `fiis-detalhes.js` faz as contas no navegador e desenha a parte "Rendimentos e o fundo" da ficha. Os números ficam em reais também na visão em dólares.
+
+- **Fundo e CNPJ.** Vale o CNPJ que `scripts/fiis.py` conciliou. Sem ele, o vínculo usa o ISIN do pregão contra o `Codigo_ISIN` dos informes, com desempate pelo número de cotistas. Códigos trocados por incorporação ou mudança de nome ficam em `CNPJ_POR_CODIGO`.
+- **Rendimentos.** Dos avisos estruturados de rendimentos e amortizações do [Fundos.NET](https://fnet.bmfbovespa.com.br/fnet/publico/abrirGerenciadorDocumentosCVM), desde o primeiro de cada fundo, nos formatos antigo e novo do XML, cada documento lido uma vez. Os 12 meses mais recentes vêm também da ficha do fundo na B3. O mesmo pagamento nas duas fontes (mesma data de pagamento, tipo e valor) fica uma vez só, e vale o valor da B3 quando as duas diferem. Amortização fica separada de rendimento.
+- **DY de 12 meses** soma os rendimentos com data-com nos 12 meses de calendário mais recentes (contando o mês atual só se já teve data-com) e divide pelo preço da lista. Não inclui amortização. Os valores antes de desdobramento ou grupamento são divididos pelo fator, para ficarem na cota de hoje.
+- **Desdobramentos e grupamentos** vêm da ficha da B3. Os que ela não traz são achados no informe mensal: o VP por cota cai (ou sobe) por um fator redondo de um mês para o outro, as cotas mudam na mesma proporção, o patrimônio fica no mesmo nível e os meses de antes e de depois confirmam os dois patamares. Um mês fora da curva não basta. A ficha marca esses eventos como vistos no informe, com data aproximada.
+- **Composição e tipo.** Do informe mensal: imóveis, recebíveis (CRI, LCI, LIG e afins), cotas de outros fundos e liquidez, sobre o ativo aplicado. O tipo é o que tem pelo menos 2/3 do aplicado; senão, híbrido.
+- **Vacância** vem do informe trimestral (`imovel`), só dos imóveis para renda prontos, ponderada pela área. Só aparece quando os imóveis são pelo menos 10% do ativo. Quando a vacância pela área passa de 50% e os imóveis com esse número respondem pela maior parte da receita, o número parece ser a ocupação: a lista mostra "?" e a ficha explica. A inadimplência é ponderada pela receita, e valores acima de 100% ficam de fora.
+- **Resultado por trimestre** é o resultado financeiro do informe trimestral por cota. A fatia distribuída compara os rendimentos com o resultado dos dois últimos trimestres.
+- **Inquilinos e crédito.** Setores dos inquilinos com a fatia de cada um na receita e o maior inquilino; carteira de CRI e outros títulos e cotas de outros fundos, do último informe trimestral com menos de um ano.
+- **Avisos** são fatos que pedem atenção ao ler os números, sem juízo sobre o fundo: informe antigo, preço abaixo da metade do VP, vacância alta ou que parece ocupação, inadimplência impossível, rendimentos acima do resultado, fundo que parou de pagar, último rendimento acima de 1,5 vez a mediana, menos de 100 cotistas e diferença entre B3 e Fundos.NET.
+- **Taxa de administração** é a média dos últimos 12 meses (pelo menos 6) do campo `Percentual_Despesas_Taxa_Administracao` do informe mensal, vezes 12. Desde a Resolução CVM 175, o regulamento pode separar a taxa de administração da de gestão, e o campo passa a trazer só a primeira. Abaixo de 0,1% ao ano, a ficha mostra traço e o valor informado.
+- O peso de cada fundo no IFIX vem da carteira teórica do dia na B3.
+
+Se a B3 ou o Fundos.NET não responderem, ficam os rendimentos do arquivo anterior de cada fundo. Sem nenhum informe da CVM, nem o guardado, o script não grava nada e fica a base do dia anterior. Na atualização diária, a etapa roda depois de `scripts/fiis.py` e, se falhar, um issue avisa sem parar a publicação.
+
+### Conferência
+
+Em 14/12/2026, VP por cota, soma dos rendimentos de 12 meses, P/VP e cotistas de KNCR11, HGLG11 e XPML11 coincidiram com os do Investidor10. A ficha mostra, para cada fundo, quantos rendimentos dos últimos 12 meses as duas fontes trazem iguais e quais diferem.
+
 ## Atualização
 
 1. Depois da rotina das ações, rode `python3 scripts/fiis.py --atualizar`. Essa opção atualiza os ZIPs de informes mensais do ano do pregão e do anterior em `scripts/sources/fiis/`. Se o download falhar, tenta usar o cache. Para rodar só com os dados locais, omita `--atualizar`. O script usa os ZIPs anuais e diários já baixados em `scripts/sources/cotahist/` e reaproveita o histórico de `data/fiis.js`. Cotações diárias substituem uma observação anual do mesmo dia. A saída é `window.FIIS`, com datas ISO e valores originais em reais.
 2. Confira a data do pregão, a quantidade de fundos e eventuais quebras de escala. A geração rejeita recuo de data, cobertura inferior a 80% da cesta ou menos de 80% dos fundos negociados com VP conciliado.
-3. Rode `python3 -m unittest discover -s tests -p 'test_fiis.py'` e `python3 scripts/versionar.py`.
+3. Rode `python3 scripts/fiis_detalhes.py`. Ele lê `data/fiis.js` e baixa a carteira do IFIX, os informes da CVM desde 2016, a ficha de cada fundo na B3 e os avisos novos do Fundos.NET (até `FIIS_FNET_SEGUNDOS` segundos por execução, 240 por padrão; o que faltar fica para a próxima).
+4. Rode `python3 -m unittest discover -s tests -p 'test_fiis*.py'`, `node tests/fiis_detalhes_contas.js` e `python3 scripts/versionar.py`.
 
 ## Ampliação das fontes
 
-O retorno total com rendimentos e a vacância ainda dependem da conciliação de eventos da B3 com avisos do Fundos.NET e [informes trimestrais da CVM](https://dados.cvm.gov.br/dataset/fii-doc-inf_trimestral). Retificações, parcelas legítimas, suspensão de pagamentos e a distinção entre ocupação e vacância exigem conferência antes da publicação.
+Os rendimentos e a vacância já entram pela seção acima. O gráfico da ficha e o comparador ainda usam só a variação do preço: o retorno total com os rendimentos reinvestidos depende de levar o histórico de `data/fiis/<CÓDIGO>.js` para essas contas.
