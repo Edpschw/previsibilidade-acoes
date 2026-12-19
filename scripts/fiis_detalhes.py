@@ -378,10 +378,21 @@ def da_cota(isin_item, isins, cod_item=None, codigo=None):
             or cod_item == isin_item[2:6] + "11")
 
 
-def rendimentos_b3(ficha, isins):
+def linhas_da_cota(linhas, isins, isin_cota=None):
+    """As linhas da ficha da B3 (rendimentos ou desdobramentos) da cota negociada. A ficha também traz as de outra
+    classe com o mesmo começo de ISIN (GZIT11 em 2026: BRGZITCTF005 e BRGZITCTF013, que somadas inflavam o
+    rendimento): com o ISIN da cota (isin_cota) presente na ficha, só as dele; senão, pelo começo (da_cota)."""
+    isin_de = lambda x: (x.get("isinCode") or x.get("assetIssued") or "").strip().upper()  # noqa: E731
+    isin_cota = (isin_cota or "").strip().upper()
+    if len(isin_cota) == 12 and any(isin_de(x) == isin_cota for x in linhas or ()):
+        return [x for x in linhas if isin_de(x) == isin_cota]
+    return [x for x in linhas or () if da_cota(isin_de(x), isins)]
+
+
+def rendimentos_b3(ficha, isins, isin_cota=None):
     """[(data-com, R$ por cota, tipo 'r' ou 'a', pagamento)] da ficha da B3, só da cota negociada."""
     out = []
-    for x in ficha.get("cashDividends") or []:
+    for x in linhas_da_cota(ficha.get("cashDividends") or [], isins, isin_cota):
         rot = (x.get("label") or "").strip().upper()
         tipo = "r" if rot.startswith("REND") else "a" if rot.startswith("AMORT") else None
         com, pag = P.data_br(x.get("lastDatePrior")), P.data_br(x.get("paymentDate"))
@@ -389,7 +400,7 @@ def rendimentos_b3(ficha, isins):
             v = P.num_br(x.get("rate"))
         except ValueError:
             continue
-        if not tipo or not com or v <= 0 or not da_cota(x.get("isinCode") or x.get("assetIssued"), isins):
+        if not tipo or not com or v <= 0:
             continue
         out.append((com.isoformat(), round(v, 8), tipo, pag.isoformat() if pag and pag.year < 9999 else None))
     return sorted(out)
@@ -1003,11 +1014,12 @@ def main():
                                  if len((r.get("Codigo_ISIN") or "").strip()) == 12}
         ficha = fichas.get(cod) or {}
         fnet = fnet_por_chave(meus, entregas, prefixos, cod)
-        b3_12m = rendimentos_b3(ficha, prefixos)
+        b3_12m = rendimentos_b3(ficha, prefixos, isin)
         rends = juntar_rendimentos([tuple(x) for x in ant.get("rd") or []], fnet, b3_12m)
         # desdobramentos e grupamentos da cota (a ficha da B3 traz todos os anos); sem ficha, os da execução passada
-        ev = P.eventos_acoes({"stockDividends": [x for x in ficha.get("stockDividends") or []
-                                                 if not x.get("isinCode") or da_cota(x.get("isinCode"), prefixos)]})
+        ev = P.eventos_acoes({"stockDividends": [x for x in ficha.get("stockDividends") or [] if not (x.get("isinCode") or x.get("assetIssued"))] +
+                                                linhas_da_cota([x for x in ficha.get("stockDividends") or [] if x.get("isinCode") or x.get("assetIssued")],
+                                                               prefixos, isin)})
         ev = ev or [e for e in ant.get("ev") or [] if e.get("fonte") != "cvm"]
         ev = sorted(ev + desdobramentos_cvm(ms, rends, ev), key=lambda e: e["data"])
         soma12, n12, dy12, jan12 = dy_12m(rends, q.get("preco"), hoje, ev)
