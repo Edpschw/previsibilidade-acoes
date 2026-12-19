@@ -788,6 +788,20 @@ def payout_semestre(trimestres, hoje):
     return (round((qs[-1][5] + qs[-2][5]) / res, 4) if res > 0 else None), qs[-1][0]
 
 
+def taxa_adm_12m(mensal, m_ult):
+    """Taxa de administração ao ano: a média dos meses informados nos 12 até m_ult (pelo menos 6) × 12; com menos, o
+    último × 12. O campo do informe mensal é a despesa do mês com a taxa ÷ o patrimônio, e um mês com cobrança
+    atrasada ou em dobro pesa pouco na média."""
+    if not m_ult:
+        return None
+    vs = [mensal[m]["Percentual_Despesas_Taxa_Administracao"] for m in (soma_meses(m_ult, -k) for k in range(12))
+          if mensal.get(m, {}).get("Percentual_Despesas_Taxa_Administracao") is not None]
+    if len(vs) >= 6:
+        return round(sum(vs) / len(vs) * 12, 6)
+    ult = (mensal.get(m_ult) or {}).get("Percentual_Despesas_Taxa_Administracao")
+    return round(ult * 12, 6) if ult is not None else None
+
+
 def pausa_rendimentos(rends, hoje):
     """Mês do último rendimento de um fundo que pagava todo mês (8 meses ou mais com rendimento nos 12 até o último) e
     ficou pelo menos os dois últimos meses da janela sem pagar; None se não parou."""
@@ -1052,7 +1066,7 @@ def main():
             "ult": [r_ult[-1][0], round(r_ult[-1][1] / fator_depois(ev, r_ult[-1][0]), 8), r_ult[-1][2], r_ult[-1][3]] if r_ult else None,
             "cotistas": int(ult["Total_Numero_Cotistas"]) if ult.get("Total_Numero_Cotistas") else None,
             "pl": round(ult["Patrimonio_Liquido"]) if ult.get("Patrimonio_Liquido") else None,
-            "tx_adm": round(ult["Percentual_Despesas_Taxa_Administracao"] * 12, 6) if ult.get("Percentual_Despesas_Taxa_Administracao") is not None else None,
+            "tx_adm": taxa_adm_12m(ms, m_ult),
             "comp": list(comp) if comp else None,
             "vac": vac["vac"] if vac else None, "vac_rec": vac["vac_rec"] if vac else None, "inad": vac["inad"] if vac else None,
             "n_imoveis": vac["n"] if vac else None, "vac_ref": ref_imov[:10] if vac else None,
