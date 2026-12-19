@@ -427,7 +427,7 @@ def serie_sgs(serie, ano, hoje, refazer):
     destino = CACHE / f"sgs{serie}_{ano}.json"
     ini, fim = f"01/01/{ano}", f"31/12/{ano}"
     try:
-        P.baixar(URL_SGS.format(serie=serie, ini=ini, fim=fim), destino, refazer or ano == hoje.year)
+        P.baixar(URL_SGS.format(serie=serie, ini=ini, fim=fim), destino, refazer or ano == hoje.year, confere=P.resposta_sgs)
     except Exception as e:  # noqa: BLE001
         print(f"  SGS {serie} {ano} indisponível: {e}" + ("; usa o arquivo guardado" if destino.exists() else ""))
     try:
@@ -447,7 +447,7 @@ def indices(hoje):
         ipca += serie_sgs(433, ano, hoje, False)     # IPCA, % no mês
         destino = P.FONTES / "ptax" / f"ptax_{ano}.json"   # baixada por processar.py
         try:
-            P.baixar(P.URL_PTAX.format(ano=ano), destino, ano == hoje.year)
+            P.baixar(P.URL_PTAX.format(ano=ano), destino, ano == hoje.year, confere=P.resposta_sgs)
         except Exception as e:  # noqa: BLE001
             print(f"  PTAX {ano} indisponível: {e}" + ("; usa o arquivo guardado" if destino.exists() else ""))
         try:
