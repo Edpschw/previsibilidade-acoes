@@ -86,8 +86,9 @@ csv.field_size_limit(10_000_000)
 
 # ---------------------------------------------------------------- download
 
-def baixar(url: str, destino: Path, forcar: bool = False, max_dias: float = None) -> Path:
-    """Baixa se não existe, se forcar, ou se o arquivo local tem mais de max_dias."""
+def baixar(url: str, destino: Path, forcar: bool = False, max_dias: float = None, confere=None) -> Path:
+    """Baixa se não existe, se forcar, ou se o arquivo local tem mais de max_dias. confere(dados) levanta
+    ValueError quando a resposta não serve: aí o arquivo guardado fica como estava e a tentativa se repete."""
     velho = max_dias is not None and destino.exists() and (time.time() - destino.stat().st_mtime) / 86400 > max_dias
     if destino.exists() and not forcar and not velho:
         return destino
@@ -98,6 +99,8 @@ def baixar(url: str, destino: Path, forcar: bool = False, max_dias: float = None
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 dados = r.read()
+            if confere:
+                confere(dados)
             temp = destino.with_name(destino.name + ".parcial")  # nunca deixa arquivo pela metade
             temp.write_bytes(dados)
             temp.replace(destino)
@@ -105,11 +108,18 @@ def baixar(url: str, destino: Path, forcar: bool = False, max_dias: float = None
         except urllib.error.HTTPError as e:
             if e.code == 404 or tentativa == 2:
                 raise  # 404 é resposta definitiva (arquivo não existe)
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, ValueError):
             if tentativa == 2:
                 raise
         time.sleep(3 * (tentativa + 1))  # falha passageira: tenta de novo
     return destino
+
+
+def resposta_sgs(dados: bytes):
+    """A resposta do SGS do Banco Central é uma lista JSON. Às vezes vem vazia ou com página de erro, mesmo com
+    HTTP 200 (18/12/2026: a atualização do dia parou na PTAX): não serve e não substitui o arquivo guardado."""
+    if not isinstance(json.loads(dados), list):
+        raise ValueError("resposta do SGS sem a lista de valores")
 
 
 def ler_csv_zip(zf: zipfile.ZipFile, nome: str):
@@ -1067,10 +1077,11 @@ def carregar_ptax(forcar: bool):
         destino = FONTES / "ptax" / f"ptax_{ano}.json"
         corrente = ano == date.today().year
         try:
-            baixar(URL_PTAX.format(ano=ano), destino, corrente or (forcar and ano >= ANO_FINAL - 1))
+            baixar(URL_PTAX.format(ano=ano), destino, corrente or (forcar and ano >= ANO_FINAL - 1), confere=resposta_sgs)
         except Exception as e:  # noqa: BLE001
             # o SGS do Banco Central às vezes responde 503 por horas (12/12/2026: a atualização do dia
-            # parou aqui): com o arquivo da última resposta, a base sai com a PTAX de uns dias atrás
+            # parou aqui) ou responde vazio (18/12/2026): com o arquivo da última resposta, a base sai
+            # com a PTAX de uns dias atrás
             if not destino.exists():
                 raise
             print(f"  PTAX {ano} indisponível ({e}); usa o arquivo guardado")

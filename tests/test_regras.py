@@ -623,6 +623,31 @@ class PtaxSemResposta(unittest.TestCase):
                 with self.assertRaises(OSError):
                     P.carregar_ptax(False)
 
+    def test_resposta_vazia_nao_troca_o_arquivo_guardado(self):
+        # caso real de 18/12/2026: HTTP 200 sem a lista de valores; a atualização parou no json.loads
+        respostas = []
+
+        def urlopen(req, timeout=None):
+            respostas.append(req.full_url)
+            return mock.MagicMock(__enter__=lambda s: mock.Mock(read=lambda: b""), __exit__=lambda *a: False)
+
+        guardado = '[{"data": "10/12/2026", "valor": "5.40"}, {"data": "11/12/2026", "valor": "5.50"}]'
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(P, "FONTES", Path(tmp)), \
+                mock.patch.object(P, "ANO_INICIAL", 2027), mock.patch("builtins.print"), \
+                mock.patch.object(P.urllib.request, "urlopen", urlopen), mock.patch.object(P.time, "sleep"), \
+                mock.patch.object(P, "date", mock.Mock(today=lambda: date(2026, 12, 18))):
+            arq = Path(tmp) / "ptax" / "ptax_2026.json"
+            arq.parent.mkdir(parents=True)
+            arq.write_text(guardado)
+            ptax, atual = P.carregar_ptax(False)
+            self.assertEqual(len(respostas), 3)                     # tenta três vezes
+            self.assertEqual(arq.read_text(), guardado)             # e o arquivo guardado fica como estava
+            self.assertEqual(atual, {"data": "2026-12-11", "valor": 5.5})
+            for ruim in (b"", b"<html>erro</html>", b'{"erro": "x"}'):
+                with self.assertRaises(ValueError):
+                    P.resposta_sgs(ruim)
+            P.resposta_sgs(b"[]")                                    # ano sem valores ainda: serve
+
 
 class CorteDeLiquidez(unittest.TestCase):
     def test_entra_com_um_milhao(self):
