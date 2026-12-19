@@ -130,5 +130,49 @@
 "info": 62,
 "cobertura": 1.0,
 "empresas": 74
+},
+{
+"data": "2026-12-14",
+"testes": 6752,
+"ok": 6735,
+"alta": 1,
+"media": 6,
+"baixa": 15,
+"info": 61,
+"cobertura": 1.0,
+"empresas": 74
+},
+{
+"data": "2026-12-15",
+"testes": 6746,
+"ok": 6729,
+"alta": 1,
+"media": 6,
+"baixa": 15,
+"info": 63,
+"cobertura": 1.0,
+"empresas": 74
+},
+{
+"data": "2026-12-16",
+"testes": 6740,
+"ok": 6723,
+"alta": 1,
+"media": 6,
+"baixa": 15,
+"info": 64,
+"cobertura": 1.0,
+"empresas": 74
+},
+{
+"data": "2026-12-18",
+"testes": 6761,
+"ok": 6744,
+"alta": 1,
+"media": 5,
+"baixa": 15,
+"info": 67,
+"cobertura": 1.0,
+"empresas": 74
 }
 ]

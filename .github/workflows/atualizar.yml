@@ -1,5 +1,5 @@
 # Atualiza a base todo dia útil depois do fechamento da B3 e publica no GitHub Pages.
-# Ordem: processa → histórico da aba Simular → resumo diário → páginas e sitemap → testa → audita com trava
+# Ordem: processa → histórico diário → FIIs (cotações, depois rendimentos e imóveis) → resumo e páginas → audita → gera destaques → versiona → testa
 # → resume mudanças → commita (o Pages publica o commit)
 # → carrega a mesma base no Postgres (só se o segredo DATABASE_URL existir)
 # → manda a edição nova do resumo diário pelo Buttondown (só se o segredo BUTTONDOWN_API_KEY existir).
@@ -66,6 +66,18 @@ jobs:
         continue-on-error: true
         run: python3 scripts/historico.py
 
+      # O histórico e o processamento abastecem o cache de pregões COTAHIST.
+      - name: Cotações dos FIIs
+        run: python3 scripts/fiis.py --atualizar
+
+      # Rendimentos de 12 meses, vacância, composição e avisos dos FIIs de data/fiis.js: ficha da B3, avisos
+      # novos do Fundos.NET e informes da CVM. Se falhar, a base sai do mesmo jeito, com os da véspera, e um
+      # issue avisa.
+      - name: Rendimentos e imóveis dos FIIs
+        id: fiis_detalhes
+        continue-on-error: true
+        run: python3 scripts/fiis_detalhes.py
+
       # Resumo diário em inglês (resumo/ e resumo/feed.xml): uma edição por pregão, na primeira execução
       # que traz o pregão novo; se nada mudou, o script só redesenha as páginas. Antes das páginas
       # indexáveis, que põem as edições no sitemap.
@@ -75,13 +87,18 @@ jobs:
       - name: Páginas indexáveis e sitemap
         run: python3 scripts/gerar_paginas.py
 
-      - name: Testes
-        run: python3 -m unittest discover -s tests -v
-
       # Auditoria: cobertura, regras de plausibilidade e cruzamentos entre fontes (scripts/qualidade.py),
       # que geram data/qualidade.js para a aba Qualidade (#/qualidade).
       - name: Auditoria com trava de qualidade
         run: python3 scripts/auditar.py --externo --trava
+
+      - name: Destaques da DFP e versões dos arquivos do site
+        run: |
+          python3 scripts/destaques.py
+          python3 scripts/versionar.py
+
+      - name: Testes
+        run: python3 -m unittest discover -s tests -v
 
       - name: Resumo de mudanças
         run: python3 scripts/mudancas.py
@@ -91,7 +108,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/empresas.js data/agenda.js data/historico data/brutos data/qualidade.js data/qualidade_historico.json index.html auditoria.md auditoria.json auditoria_resumo.json acao resumo sitemap.xml robots.txt
+          git add data/empresas.js data/fiis.js data/fiis_detalhes.js data/fiis data/destaques.js data/agenda.js data/historico data/brutos data/qualidade.js data/qualidade_historico.json index.html auditoria.md auditoria.json auditoria_resumo.json acao pt/acao resumo sitemap.xml robots.txt
           if git diff --cached --quiet; then echo "sem mudanças"; exit 0; fi
           git commit -m "Atualiza base ($(date -u +%F))"
           git push
@@ -112,6 +129,14 @@ jobs:
         run: |
           gh issue create --title "Real Terms: histórico da aba Simular falhou ($(date -u +%d/%m/%Y))" \
             --body "A base foi publicada normalmente; o histórico diário da aba Simular ficou o da execução anterior. Detalhes: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      - name: Avisar falha nos rendimentos dos FIIs
+        if: steps.fiis_detalhes.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "Real Terms: rendimentos dos FIIs falharam ($(date -u +%d/%m/%Y))" \
+            --body "A base foi publicada normalmente; os rendimentos, a vacância e os avisos dos FIIs ficaram os da execução anterior. Detalhes: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
       # Carga no Postgres, conferida campo a campo com o JSON; se divergir, nada é gravado.
       - name: Carregar base (Postgres)

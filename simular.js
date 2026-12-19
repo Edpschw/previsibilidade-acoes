@@ -366,7 +366,7 @@
    *    exercícios, Graham e Dodd) o cobrem: lucro deprimido por um ano ruim não zera o provento.
    *  - A reprecificação compara o P/L de hoje com a mediana da própria empresa e pesa pelo índice de
    *    previsibilidade: em empresa cíclica, P/L baixo no pico do lucro (ou alto no vale) não é sinal. */
-  function fundamentos(e, t, ctx, dyHist) {
+  function fundamentos(e, t, ctx) {
     var X = window.RealTerms, ind = X.indicadores(e), vmHoje = e.valor_mercado;
     if (!(vmHoje > 0)) return null;
     var lc = e.series.lucro_controladora || [], vm = e.series.valor_mercado || [];
@@ -376,19 +376,17 @@
     var eyNorm = cinco.length >= 3 ? mediana(cinco) / vmHoje : null;
     var ey = Math.max(eyAtual != null ? eyAtual : -1, eyNorm != null ? eyNorm : -1);
     if (ey === -1) ey = null;
-    // proventos de 12 meses: do histórico do ticker (inclui os do código antigo), senão da base (o maior
-    // entre as classes da empresa: a ficha às vezes não lista a unit), senão os pagos no exercício (DFP)
-    var dyBase = e.dy12m ? Math.max.apply(null, [0].concat(Object.keys(e.dy12m).map(function (k) { return e.dy12m[k] || 0; }))) : 0;
-    var dy12 = dyHist > 0 ? dyHist : e.dy12m && e.dy12m[t] > 0 ? e.dy12m[t] : dyBase > 0 ? dyBase : (ind.dyExercicio || 0);
-    var dy = dy12, dyNota = "12m";
-    if (ey == null || ey <= 0) { dy = 0; dyNota = "prejuizo"; }
-    else if (dy12 > ey) { dy = ey; dyNota = "lucro"; }
+    // O mesmo DY bruto do papel da ficha. Se faltar, explicitar a hipótese de renda zero.
+    var dy12 = e.dy12m && e.dy12m[t] != null ? e.dy12m[t] : null;
+    var dy = dy12 == null ? 0 : dy12, dyNota = dy12 == null ? "semDados" : "12m";
+    if (dy12 != null && (ey == null || ey <= 0)) { dy = 0; dyNota = "prejuizo"; }
+    else if (dy12 != null && dy12 > ey) { dy = ey; dyNota = "lucro"; }
     if (dy > 0.15) { dy = 0.15; dyNota = "teto"; }
     // crescimento do lucro por ação: histórico (5 anos), sustentável (ROE × retenção) e longo prazo (IPCA + real)
     var gLp = (1 + (ctx.ipca != null ? ctx.ipca : 0.04)) * (1 + CRESC_REAL) - 1;
     var gHist = ind.lpaCagr != null ? clip(ind.lpaCagr, -0.1, 0.2) : null;
     var roe = ind.roe12 != null ? ind.roe12 : ind.roe;
-    var payout = ey > 0 ? Math.min(1, dy12 / ey) : null;
+    var payout = ey > 0 && dy12 != null ? Math.min(1, dy12 / ey) : null;
     var gSust = roe != null && roe > 0 && payout != null ? clip(roe * (1 - payout), 0, 0.2) : null;
     var score = e.score && e.score.brl ? e.score.brl.total : 50;
     var wHist = gHist != null ? 0.4 * score / 100 : 0, wSust = gSust != null ? 0.3 : 0, wLp = 1 - wHist - wSust;
@@ -428,10 +426,17 @@
    *  Previsão de retorno de uma ação isolada erra muito: a referência fica a meio caminho entre o que os
    *  fundamentos dela dizem e a mediana do mercado. */
   function pressupostos(e, t, s, ctx) {
-    var hoje = s.datas[s.datas.length - 1], umAno = iso(Date.parse(hoje) - 365 * 864e5);
+    var hoje = s.datas[s.datas.length - 1], umAno = window.RealTermsMetricas.mesesAntes(hoje, 12);
     var prov12 = 0, jcp12 = 0;
-    s.pv.forEach(function (p) { if (p[0] > umAno && p[0] <= hoje) { prov12 += p[1]; if (p[2] === "jcp") jcp12 += p[1]; } });
-    var f = fundamentos(e, t, ctx, prov12 / s.precos[s.precos.length - 1]) ||
+    s.pv.forEach(function (p) {
+      if (p[0] < umAno || p[0] > hoje) return;
+      // Também a proporção de JCP precisa da mesma base de ações do fechamento.
+      var valor = p[1];
+      s.ev.forEach(function (ev) { if (ev[0] > p[0] && ev[0] <= hoje && ev[1] > 0) valor /= ev[1]; });
+      prov12 += valor;
+      if (p[2] === "jcp") jcp12 += valor;
+    });
+    var f = fundamentos(e, t, ctx) ||
       { dy: 0, dy12: 0, dyNota: "prejuizo", g: 0, v: 0, vCheio: 0, pesos: { hist: 0, sust: 0, lp: 1 }, gLp: 0, rBruto: 0 };
     var fracJcp = prov12 > 0 ? jcp12 / prov12 : 0;
     var dyLiq = f.dy * (1 - (ctx.irJcp ? irJcp(hoje) * fracJcp : 0));   // daqui em diante, a alíquota de hoje
@@ -792,7 +797,8 @@
       '<div class="tabela-wrap"><table class="tabela-dem sim-tabela sim-pres"><thead><tr><th>' + esc(L("Ação", "Stock")) + "</th><th>" + esc(L("Peso", "Weight")) + "</th><th>" + esc(L("Dividend yield", "Dividend yield")) +
       "</th><th>" + esc(L("Crescimento do lucro por ação", "Earnings-per-share growth")) + "</th><th>" + esc(L("Reprecificação", "Re-rating")) + "</th><th>" + esc(L("Retorno de referência", "Reference return")) + "</th><th>" + esc(L("Volatilidade", "Volatility")) + "</th></tr></thead><tbody>" +
       ps.map(function (p, k) {
-        var notaDy = p.dyNota === "prejuizo" ? L("prejuízo em 12 meses e em 5 anos: zero", "losses over 12 months and 5 years: zero") : p.dyNota === "lucro" ? L("limitado ao lucro (yield 12m " + X.pct(p.dy12, 1) + ")", "capped at earnings (12m yield " + X.pct(p.dy12, 1) + ")") :
+        var notaDy = p.dyNota === "semDados" ? L("sem DY de 12 meses para este papel, renda projetada zero", "no 12-month yield for this security, assuming zero income") :
+          p.dyNota === "prejuizo" ? L("prejuízo em 12 meses e em 5 anos: zero", "losses over 12 months and 5 years: zero") : p.dyNota === "lucro" ? L("limitado ao lucro (yield 12m " + X.pct(p.dy12, 1) + ")", "capped at earnings (12m yield " + X.pct(p.dy12, 1) + ")") :
           p.dyNota === "teto" ? L("teto de 15% (yield 12m " + X.pct(p.dy12, 1) + ")", "15% cap (12m yield " + X.pct(p.dy12, 1) + ")") : L("proventos de 12 meses", "12-month payouts");
         var partes = [];
         if (p.pesos.hist) partes.push(L("histórico ", "history ") + pctF(p.gHist) + " × " + nf(0).format(p.pesos.hist * 100) + "%");

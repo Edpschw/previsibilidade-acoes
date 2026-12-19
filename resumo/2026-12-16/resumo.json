@@ -1,0 +1,163 @@
+{
+ "data": "2026-12-16",
+ "numero": 17,
+ "tipo": "dia",
+ "titulo": "Wednesday, December 16, 2026",
+ "gerado_em": "2026-12-17 03:20",
+ "publicado_em": "2026-12-17T00:29-03:00",
+ "pregao": "2026-12-16",
+ "cambio": {
+  "de": 5.7868,
+  "para": 5.7691,
+  "data": "2026-12-16",
+  "real": 0.003068
+ },
+ "ptax_hoje": {
+  "data": "2026-12-16",
+  "valor": 5.7691
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 54,
+  "desce": 18,
+  "mediana_brl": 0.012036,
+  "mediana_usd": 0.01514
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "TEND3",
+    "pagina": "TEND3",
+    "nome": "Construtora Tenda",
+    "preco": 16.42,
+    "data": "2026-12-16",
+    "brl": 0.119291,
+    "usd": 0.122725
+   },
+   {
+    "t": "USIM5",
+    "pagina": "USIM5",
+    "nome": "Usinas Sid de Minas Gerais",
+    "preco": 4.69,
+    "data": "2026-12-16",
+    "brl": 0.065909,
+    "usd": 0.069179
+   },
+   {
+    "t": "CURY3",
+    "pagina": "CURY3",
+    "nome": "Cury Construtora e Incorporadora",
+    "preco": 26.4,
+    "data": "2026-12-16",
+    "brl": 0.056,
+    "usd": 0.05924
+   },
+   {
+    "t": "CSNA3",
+    "pagina": "CSNA3",
+    "nome": "Cia Siderurgica Nacional",
+    "preco": 2.67,
+    "data": "2026-12-16",
+    "brl": 0.051181,
+    "usd": 0.054406
+   },
+   {
+    "t": "HAPV3",
+    "pagina": "HAPV3",
+    "nome": "Hapvida Participações e Investimentos",
+    "preco": 5.58,
+    "data": "2026-12-16",
+    "brl": 0.046904,
+    "usd": 0.050116
+   }
+  ],
+  "fim": [
+   {
+    "t": "SUZB3",
+    "pagina": "SUZB3",
+    "nome": "Suzano",
+    "preco": 47.92,
+    "data": "2026-12-16",
+    "brl": -0.011347,
+    "usd": -0.008314
+   },
+   {
+    "t": "SANB11",
+    "pagina": "SANB11",
+    "nome": "Bco Santander (Brasil)",
+    "preco": 25.85,
+    "data": "2026-12-16",
+    "brl": -0.013359,
+    "usd": -0.010332
+   },
+   {
+    "t": "VAMO3",
+    "pagina": "VAMO3",
+    "nome": "Vamos Locação de Caminhões, Máquinas e Equipamentos",
+    "preco": 2.62,
+    "data": "2026-12-16",
+    "brl": -0.015038,
+    "usd": -0.012016
+   },
+   {
+    "t": "MOTV3",
+    "pagina": "MOTV3",
+    "nome": "Motiva Infraestrutura de Mobilidade",
+    "preco": 15.3,
+    "data": "2026-12-16",
+    "brl": -0.01671,
+    "usd": -0.013693
+   },
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 8.55,
+    "data": "2026-12-16",
+    "brl": -0.029512,
+    "usd": -0.026534
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-17",
+   "2026-12-17"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-15",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 17,
+  "total": 18,
+  "palavra": "VALUE",
+  "pergunta": "What is a company worth?"
+ },
+ "frase": "The real rose 0.3% against the dollar; 54 of 74 stocks gained in reais."
+}

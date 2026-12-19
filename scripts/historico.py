@@ -315,7 +315,9 @@ def proventos_b3(raiz, nome_pregao, hoje):
                 req = urllib.request.Request(URL_B3_PROVENTOS + q, headers={"User-Agent": "Mozilla/5.0"})
                 with urllib.request.urlopen(req, timeout=60) as r:
                     d = json.load(r)
-                itens += d.get("results") or []
+                if not isinstance(d.get("results"), list):
+                    raise ValueError("resposta da B3 sem lista de eventos")
+                itens += d["results"]
                 if pagina >= int((d.get("page") or {}).get("totalPages") or 1) or pagina >= 30:
                     break
                 pagina += 1
@@ -324,7 +326,7 @@ def proventos_b3(raiz, nome_pregao, hoje):
             destino.write_text(json.dumps(itens, ensure_ascii=False), encoding="utf-8")
         except Exception as e:  # noqa: BLE001
             print(f"  proventos de {raiz} ({nome_pregao}) indisponíveis: {e}")
-    return json.loads(destino.read_text(encoding="utf-8")) if destino.exists() else []
+    return json.loads(destino.read_text(encoding="utf-8")) if destino.exists() else None
 
 
 def _campo(item, *nomes):
@@ -391,6 +393,20 @@ def juntar_proventos(da_ficha, da_pagina):
     return sorted(out)
 
 
+def proventos_do_papel(sup, pagina, t, raizes, comp, hoje):
+    """Distingue fontes ausentes (None) de uma lista consultada sem proventos ([])."""
+    especie = P.ISIN_ESPECIE.get(classe(t))
+    if not especie or (pagina is None and not isinstance(sup.get("cashDividends"), list)):
+        return None
+    ficha = proventos(sup, raizes, especie, comp)
+    hist = proventos_da_pagina(pagina or [], CLASSE_B3[classe(t)], hoje)
+    if comp and not hist:
+        # Unit sem linha própria na página: soma as ações que a compõem.
+        por_classe = {"ACNOR": "ON", "ACNPR": "PN", "ACNPA": "PNA", "ACNPB": "PNB"}
+        hist = somar_composicao(pagina or [], comp, por_classe, hoje)
+    return juntar_proventos(ficha, hist)
+
+
 def composicao_unit(e, t):
     """{espécie: quantidade} de uma unit, pela composição do cadastro ([ON, PN]); a PN é a classe
     preferencial que a empresa negocia (BPAC5 no BTG, PN nas demais)."""
@@ -411,7 +427,7 @@ def serie_sgs(serie, ano, hoje, refazer):
     destino = CACHE / f"sgs{serie}_{ano}.json"
     ini, fim = f"01/01/{ano}", f"31/12/{ano}"
     try:
-        P.baixar(URL_SGS.format(serie=serie, ini=ini, fim=fim), destino, refazer or ano == hoje.year)
+        P.baixar(URL_SGS.format(serie=serie, ini=ini, fim=fim), destino, refazer or ano == hoje.year, confere=P.resposta_sgs)
     except Exception as e:  # noqa: BLE001
         print(f"  SGS {serie} {ano} indisponível: {e}" + ("; usa o arquivo guardado" if destino.exists() else ""))
     try:
@@ -431,7 +447,7 @@ def indices(hoje):
         ipca += serie_sgs(433, ano, hoje, False)     # IPCA, % no mês
         destino = P.FONTES / "ptax" / f"ptax_{ano}.json"   # baixada por processar.py
         try:
-            P.baixar(P.URL_PTAX.format(ano=ano), destino, ano == hoje.year)
+            P.baixar(P.URL_PTAX.format(ano=ano), destino, ano == hoje.year, confere=P.resposta_sgs)
         except Exception as e:  # noqa: BLE001
             print(f"  PTAX {ano} indisponível: {e}" + ("; usa o arquivo guardado" if destino.exists() else ""))
         try:
@@ -490,7 +506,7 @@ def escrever(t, serie, eventos, provs, origem, hoje):
     precos = [serie[d] for d in datas]
     corpo = {"t": t, "ate": hoje.isoformat(), **compactar_datas(datas), **compactar_precos(precos),
              "ev": [[d, round(f, 8), tipo, orig] for d, f, tipo, orig in eventos],
-             "pv": [list(p) for p in provs]}
+             "pv": provs}
     if origem:
         corpo["cod"] = [list(x) for x in origem]
     js = json.dumps(corpo, ensure_ascii=False, separators=(",", ":"))
@@ -523,7 +539,7 @@ def main():
         paginas[raiz] = proventos_b3(raiz, nomes.get(raiz), hoje)
     amostra = next((v[0] for v in paginas.values() if v), None)
     print(f"  {sum(1 for v in paginas.values() if v)} de {len(paginas)} emissores com histórico; "
-          f"{sum(len(v) for v in paginas.values())} itens; campos: {sorted(amostra) if amostra else '-'}")
+          f"{sum(len(v) for v in paginas.values() if v)} itens; campos: {sorted(amostra) if amostra else '-'}")
 
     SAIDA.mkdir(parents=True, exist_ok=True)
     feitos, costurados, nao_costurados, sem_antigo, sem_cotacao, n_ev, n_pv = set(), [], [], [], [], 0, 0
@@ -558,17 +574,11 @@ def main():
             sup = sups.get(t[:4]) or {}
             datas = sorted(serie)
             eventos = eventos_com_data(datas, [serie[d] for d in datas], sup, raizes, especies, e.get("eventos_acoes") or [])
-            provs = proventos(sup, raizes, especie, comp) if especie else []
-            hist = proventos_da_pagina(paginas.get(t[:4]) or [], CLASSE_B3.get(classe(t), ""), hoje)
-            if unit and not hist and comp:
-                # unit sem linha própria na página: soma as ações que a compõem
-                por_classe = {"ACNOR": "ON", "ACNPR": "PN", "ACNPA": "PNA", "ACNPB": "PNB"}
-                hist = somar_composicao(paginas.get(t[:4]) or [], comp, por_classe, hoje)
-            provs = juntar_proventos(provs, hist)
+            provs = proventos_do_papel(sup, paginas.get(t[:4]), t, raizes, comp, hoje)
             escrever(t, serie, eventos, provs, origem, hoje)
             feitos.add(t)
             n_ev += len(eventos)
-            n_pv += len(provs)
+            n_pv += len(provs or [])
             if origem:
                 costurados.append(f"{t} ← {', '.join(c for c, _ in origem)}")
     for velho in SAIDA.glob("*.js"):
@@ -583,6 +593,13 @@ def main():
         print(f"  começam depois de {INICIO.year} sem código antigo: {'; '.join(sem_antigo)}")
     if sem_cotacao:
         print(f"  sem cotação: {', '.join(sem_cotacao)}")
+
+    # O preço e a base de ações agora pertencem ao mesmo pregão. A página
+    # usa o resultado também antes de carregar o histórico de cada ticker.
+    import dividendos
+    from versionar import versionar
+    dividendos.gravar(base)
+    versionar()
 
     print("CDI, IPCA e PTAX (BCB)…")
     ind = indices(hoje)

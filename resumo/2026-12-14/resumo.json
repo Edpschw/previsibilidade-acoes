@@ -1,0 +1,190 @@
+{
+ "data": "2026-12-14",
+ "numero": 15,
+ "tipo": "dia",
+ "titulo": "Monday, December 14, 2026",
+ "gerado_em": "2026-12-15 16:53",
+ "publicado_em": "2026-12-15T13:57-03:00",
+ "pregao": "2026-12-14",
+ "cambio": {
+  "de": 5.7407,
+  "para": 5.7686,
+  "data": "2026-12-14",
+  "real": -0.004837
+ },
+ "ptax_hoje": {
+  "data": "2026-12-15",
+  "valor": 5.7868
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 24,
+  "desce": 48,
+  "mediana_brl": -0.005024,
+  "mediana_usd": -0.009836
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "COGN3",
+    "pagina": "COGN3",
+    "nome": "Cogna Educação",
+    "preco": 1.78,
+    "data": "2026-12-14",
+    "brl": 0.047059,
+    "usd": 0.041995
+   },
+   {
+    "t": "MBRF3",
+    "pagina": "MBRF3",
+    "nome": "Marfrig Global Foods",
+    "preco": 18.53,
+    "data": "2026-12-14",
+    "brl": 0.036353,
+    "usd": 0.031341
+   },
+   {
+    "t": "BEEF3",
+    "pagina": "BEEF3",
+    "nome": "Minerva",
+    "preco": 3.88,
+    "data": "2026-12-14",
+    "brl": 0.031915,
+    "usd": 0.026924
+   },
+   {
+    "t": "CSMG3",
+    "pagina": "CSMG3",
+    "nome": "Cia Saneamento de Minas Gerais-Copasa Mg",
+    "preco": 63.5,
+    "data": "2026-12-14",
+    "brl": 0.031682,
+    "usd": 0.026692
+   },
+   {
+    "t": "AURE3",
+    "pagina": "AURE3",
+    "nome": "Auren Energia",
+    "preco": 11.88,
+    "data": "2026-12-14",
+    "brl": 0.023256,
+    "usd": 0.018307
+   }
+  ],
+  "fim": [
+   {
+    "t": "VALE3",
+    "pagina": "VALE3",
+    "nome": "Vale",
+    "preco": 55.48,
+    "data": "2026-12-14",
+    "brl": -0.043283,
+    "usd": -0.047911
+   },
+   {
+    "t": "BRAP4",
+    "pagina": "BRAP4",
+    "nome": "Bradespar",
+    "preco": 15.04,
+    "data": "2026-12-14",
+    "brl": -0.045079,
+    "usd": -0.049698
+   },
+   {
+    "t": "CSNA3",
+    "pagina": "CSNA3",
+    "nome": "Cia Siderurgica Nacional",
+    "preco": 2.7,
+    "data": "2026-12-14",
+    "brl": -0.045936,
+    "usd": -0.050551
+   },
+   {
+    "t": "BRAV3",
+    "pagina": "BRAV3",
+    "nome": "Brava Energia",
+    "preco": 10.28,
+    "data": "2026-12-14",
+    "brl": -0.050785,
+    "usd": -0.055376
+   },
+   {
+    "t": "HAPV3",
+    "pagina": "HAPV3",
+    "nome": "Hapvida Participações e Investimentos",
+    "preco": 5.42,
+    "data": "2026-12-14",
+    "brl": -0.089076,
+    "usd": -0.093481
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-15",
+   "2026-12-15"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "GGBR4",
+     "pagina": "GGBR4",
+     "nome": "Gerdau",
+     "tipo": "dividendo",
+     "valor": 0.34,
+     "usd": 0.058754,
+     "yield": 0.014407,
+     "com": "2026-11-10",
+     "pag": "2026-12-15",
+     "outros": [
+      "GGBR3"
+     ]
+    },
+    {
+     "t": "VIVT3",
+     "pagina": "VIVT3",
+     "nome": "Telefônica Brasil",
+     "tipo": "jcp",
+     "valor": 0.06258593,
+     "usd": 0.010815,
+     "yield": 0.001782,
+     "com": "2026-03-25",
+     "pag": "2026-12-15",
+     "outros": []
+    }
+   ],
+   "total": 2
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-10",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 15,
+  "total": 18,
+  "palavra": "CURRENCY",
+  "pergunta": "In reais or in dollars?"
+ },
+ "frase": "The real fell 0.5% against the dollar; 24 of 74 stocks gained in reais; 2 dividend payments are due in the next session."
+}

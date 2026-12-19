@@ -1,40 +1,35 @@
-# Temporário: roda scripts/fiis_detalhes.py com os dados reais (cache das fontes da atualização diária, só leitura) e guarda
-# a saída nesta branch de teste. Roda só em push nesta branch e não vai para a main. Sem Postgres, sem e-mail.
-name: Diagnóstico dos dados de FIIs (temporário)
+# Temporário: roda os testes da main com os PRs 63 e 64 juntos, com o cache das fontes da atualização diária (só
+# leitura), como no passo "Testes" da atualização. Roda só em push nesta branch de teste. Sem commit, sem Postgres,
+# sem e-mail.
+name: Diagnóstico dos testes (temporário)
 
 on:
   push:
     branches: [tesouro-teste]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  diagnostico:
+  testes:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+      - name: Dependências
+        run: pip install -r requirements.txt
       - name: Cache das fontes (só restaura)
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: scripts/sources
           key: fontes-diagnostico-sem-chave
           restore-keys: fontes-
-      - name: Rendimentos e imóveis dos FIIs (scripts/fiis_detalhes.py)
-        env:
-          FIIS_FNET_SEGUNDOS: "2700"
-          FIIS_FNET_FIOS: "6"
-        run: python3 -u scripts/fiis_detalhes.py
-      - name: Resumo da saída
-        run: python3 -u scripts/diag_fiis5.py
-      - name: Guardar a saída nesta branch
+      - name: Testes (como na atualização diária)
+        run: python3 -m unittest discover -s tests -v
+      - name: Testes em Node
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/fiis_detalhes.js data/fiis
-          git commit -q -m "Diagnóstico: saída real de scripts/fiis_detalhes.py"
-          git push origin HEAD:tesouro-teste
+          for f in tests/*.js; do node "$f" > /tmp/saida.txt 2>&1 || { echo "falhou: $f"; tail -20 /tmp/saida.txt; exit 1; }; done
+          echo "testes em Node: ok"

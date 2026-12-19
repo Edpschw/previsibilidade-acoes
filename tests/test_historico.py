@@ -225,6 +225,18 @@ class Saida(unittest.TestCase):
                 self.assertEqual(H.serie_sgs(12, 2026, date(2026, 12, 14), False), [(date(2026, 1, 2), 0.05)])
                 self.assertEqual(H.serie_sgs(12, 2025, date(2026, 12, 14), False), [])   # nunca baixado
 
+    def test_sgs_com_resposta_vazia_usa_o_arquivo_guardado(self):
+        def urlopen(req, timeout=None):
+            return mock.MagicMock(__enter__=lambda s: mock.Mock(read=lambda: b"<html></html>"), __exit__=lambda *a: False)
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(H, "CACHE", Path(tmp)), \
+                mock.patch("builtins.print"), mock.patch.object(H.P.urllib.request, "urlopen", urlopen), \
+                mock.patch.object(H.P.time, "sleep"):
+            arq = Path(tmp) / "sgs12_2026.json"
+            arq.write_text('[{"data": "02/01/2026", "valor": "0.05"}]')
+            self.assertEqual(H.serie_sgs(12, 2026, date(2026, 12, 18), False), [(date(2026, 1, 2), 0.05)])
+            self.assertEqual(arq.read_text(), '[{"data": "02/01/2026", "valor": "0.05"}]')
+
     def test_ptax_sem_resposta_usa_o_arquivo_guardado(self):
         def sgs(serie, ano, hoje, refazer):
             return []

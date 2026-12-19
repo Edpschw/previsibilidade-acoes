@@ -240,6 +240,9 @@ def checar_empresa(e, d):
         add("baixa", "sem ficha na B3", "quantidade de ações vem só da DFP")
     # DY de 12 meses (B3, data-com) × dividendos pagos no exercício (DFP, caixa)
     pv = e.get("proventos_12m")
+    if pv is None and vm:
+        add("info", "DY consolidado indisponível",
+            "Sem cobertura completa de ON e PN no mesmo pregão. O DY de cada papel continua disponível quando há histórico suficiente.")
     if vm and pv is not None and dv is not None and max(pv, dv) > 0.02 * vm:
         if not 0.33 < (pv + 1) / (dv + 1) < 3:
             add("info", "DY 12m × DY do exercício", f"proventos 12m (B3) {pv / vm:.1%} × pagos em {anos[ult]} (DFP) {dv / vm:.1%}")

@@ -93,13 +93,9 @@
         for (var k = 0; k < f.length; k++) if (f[k] != null) { soma += f[k] - (c[k] || 0); n++; }
         return n >= 2 && e.valor_mercado > 0 ? clip(soma / n / e.valor_mercado, -0.5, 0.5) : null;
       } },
-    { id: "p_dy", pilar: "p", peso: 1, sentido: 1, fmt: "pct", nome: ["Dividend yield (12 meses)", "Dividend yield (TTM)"], curto: ["dividend yield", "dividend yield"],
+    { id: "p_dy", pilar: "p", peso: 1, sentido: 1, fmt: "pct", nome: ["DY consolidado da empresa (12 meses)", "Company-wide dividend yield (TTM)"], curto: ["DY consolidado", "company-wide yield"],
       calc: function (e) {
-        var vm = e.valor_mercado;
-        if (!(vm > 0)) return null;
-        if (e.proventos_12m != null) return clip(e.proventos_12m / vm, 0, 0.4);
-        var d = fim(e, "dividendos_pagos");
-        return d != null ? clip(d / vm, 0, 0.4) : null;
+        return e.valor_mercado > 0 && e.proventos_12m != null ? clip(e.proventos_12m / e.valor_mercado, 0, 0.4) : null;
       } },
 
     { id: "s_div", pilar: "s", peso: 2, sentido: -1, nfin: 1, fmt: "alav", nome: ["Dívida líquida/EBITDA", "Net debt/EBITDA"], curto: ["dívida/EBITDA", "net debt/EBITDA"],
@@ -790,6 +786,10 @@
       var e = r.e, aberto = ui.aberto === e.ticker;
       var marcas = r.travas.map(function (t) { return '<span class="rk-selo trava" title="' + esc(textoTrava(t)) + '">' + esc(T(TRAVA[t.id][0])) + "</span>"; })
         .concat(r.avisos.filter(function (a) { return a === "estatal"; }).map(function (a) { return '<span class="rk-selo" title="' + esc(T(AVISO[a][1])) + '">' + esc(T(AVISO[a][0])) + "</span>"; }));
+      if (window.RealTermsProduto.alerta(e)) marcas.unshift('<a class="rk-selo trava" href="#/qualidade/' + e.ticker + '">' + L("Ver divergência","Review discrepancy") + '</a>');
+      var ajuste = window.RealTermsProduto.indice(e);
+      if (ajuste && ajuste.plAjustado != null) marcas.push('<a class="rk-selo" href="#/' + e.ticker + '?dfp=' + ajuste.ano + '">' +
+        L("P/L ajust. ", "Adj. P/E ") + ajuste.ano + " · " + X.vezes(ajuste.plAjustado) + (ajuste.estimado ? L(" (est.)"," (est.)") : "") + '</a>');
       var pils = PILARES.map(function (pl) {
         var x = r.pilares[pl.id], v = x ? Math.round(x.nota) : 0;
         return '<i title="' + esc(T(pl.nome) + ": " + (x ? v : "–")) + '"><b style="height:' + Math.max(4, v) + "%;background:" + (x ? corNota(v) : "var(--grid)") + '"></b></i>';
@@ -978,7 +978,7 @@
       history.replaceState(null, "", ui.aberto ? "#/ranking/" + ui.aberto : "#/ranking");
       desenharTabela();
       var linha = ui.aberto && app.querySelector('tr.rk-linha[data-t="' + ui.aberto + '"]');
-      if (linha && rolar) linha.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      if (linha && rolar) linha.scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" });
     }
     app.querySelector("#rk-corpo").addEventListener("click", function (ev) {
       if (ev.target.closest("a")) return;
@@ -1009,13 +1009,13 @@
       if (!a) return;
       ev.preventDefault();
       var card = document.getElementById("rk-p-" + a.getAttribute("data-perfil"));
-      if (card) { card.open = true; card.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      if (card) { card.open = true; card.scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" }); }
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ir]"), function (a) {
       a.addEventListener("click", function (ev) {
         ev.preventDefault();
         var alvo = document.getElementById(a.getAttribute("data-ir"));
-        if (alvo) alvo.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        if (alvo) alvo.scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" });
       });
     });
 
