@@ -1,4 +1,4 @@
-# Temporário: roda scripts/fiis.py com os dados reais (cache das fontes da atualização diária, só leitura) e guarda
+# Temporário: roda scripts/fiis_detalhes.py com os dados reais (cache das fontes da atualização diária, só leitura) e guarda
 # a saída nesta branch de teste. Roda só em push nesta branch e não vai para a main. Sem Postgres, sem e-mail.
 name: Diagnóstico dos dados de FIIs (temporário)
 
@@ -24,17 +24,17 @@ jobs:
           path: scripts/sources
           key: fontes-diagnostico-sem-chave
           restore-keys: fontes-
-      - name: FIIs (scripts/fiis.py)
+      - name: Rendimentos e imóveis dos FIIs (scripts/fiis_detalhes.py)
         env:
           FIIS_FNET_SEGUNDOS: "2700"
           FIIS_FNET_FIOS: "6"
-        run: python3 -u scripts/fiis.py
+        run: python3 -u scripts/fiis_detalhes.py
       - name: Resumo da saída
-        run: python3 -u scripts/diag_fiis4.py
+        run: python3 -u scripts/diag_fiis5.py
       - name: Guardar a saída nesta branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/fiis.js data/fiis
-          git commit -q -m "Diagnóstico: saída real de scripts/fiis.py (leitor 2)"
+          git add data/fiis_detalhes.js data/fiis
+          git commit -q -m "Diagnóstico: saída real de scripts/fiis_detalhes.py"
           git push origin HEAD:tesouro-teste
