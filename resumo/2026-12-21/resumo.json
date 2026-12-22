@@ -1,0 +1,202 @@
+{
+ "data": "2026-12-21",
+ "numero": 19,
+ "tipo": "dia",
+ "titulo": "Monday, December 21, 2026",
+ "gerado_em": "2026-12-22 03:59",
+ "publicado_em": "2026-12-22T01:10-03:00",
+ "pregao": "2026-12-21",
+ "cambio": {
+  "de": 5.6807,
+  "para": 5.6759,
+  "data": "2026-12-21",
+  "real": 0.000846
+ },
+ "ptax_hoje": {
+  "data": "2026-12-21",
+  "valor": 5.6759
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 65,
+  "desce": 7,
+  "mediana_brl": 0.012091,
+  "mediana_usd": 0.012947
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "CSNA3",
+    "pagina": "CSNA3",
+    "nome": "Cia Siderurgica Nacional",
+    "preco": 3.06,
+    "data": "2026-12-21",
+    "brl": 0.104693,
+    "usd": 0.105627
+   },
+   {
+    "t": "SMFT3",
+    "pagina": "SMFT3",
+    "nome": "Smartfit Escola de Ginástica e Dança",
+    "preco": 20.05,
+    "data": "2026-12-21",
+    "brl": 0.049738,
+    "usd": 0.050626
+   },
+   {
+    "t": "BRAV3",
+    "pagina": "BRAV3",
+    "nome": "Brava Energia",
+    "preco": 10.98,
+    "data": "2026-12-21",
+    "brl": 0.045714,
+    "usd": 0.046599
+   },
+   {
+    "t": "HAPV3",
+    "pagina": "HAPV3",
+    "nome": "Hapvida Participações e Investimentos",
+    "preco": 5.88,
+    "data": "2026-12-21",
+    "brl": 0.044405,
+    "usd": 0.045288
+   },
+   {
+    "t": "CEAB3",
+    "pagina": "CEAB3",
+    "nome": "C&a Modas",
+    "preco": 8.1,
+    "data": "2026-12-21",
+    "brl": 0.033163,
+    "usd": 0.034037
+   }
+  ],
+  "fim": [
+   {
+    "t": "BEEF3",
+    "pagina": "BEEF3",
+    "nome": "Minerva",
+    "preco": 3.86,
+    "data": "2026-12-21",
+    "brl": -0.012788,
+    "usd": -0.011953
+   },
+   {
+    "t": "BBAS3",
+    "pagina": "BBAS3",
+    "nome": "Bco Brasil",
+    "preco": 14.93,
+    "data": "2026-12-21",
+    "brl": -0.013219,
+    "usd": -0.012384
+   },
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 8.83,
+    "data": "2026-12-21",
+    "brl": -0.013408,
+    "usd": -0.012573
+   },
+   {
+    "t": "NATU3",
+    "pagina": "NATU3",
+    "nome": "Natura Cosméticos",
+    "preco": 4.13,
+    "data": "2026-12-21",
+    "brl": -0.023641,
+    "usd": -0.022815
+   },
+   {
+    "t": "ASAI3",
+    "pagina": "ASAI3",
+    "nome": "Sendas Distribuidora",
+    "preco": 10.36,
+    "data": "2026-12-21",
+    "brl": -0.057325,
+    "usd": -0.056528
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-22",
+   "2026-12-22"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "CPFE3",
+     "pagina": "CPFE3",
+     "nome": "Cpfl Energia",
+     "tipo": "dividendo",
+     "valor": 3.7315362,
+     "usd": 0.657435,
+     "yield": 0.088153,
+     "com": "2026-04-29",
+     "pag": "2026-12-22",
+     "outros": []
+    },
+    {
+     "t": "ISAE4",
+     "pagina": "ISAE4",
+     "nome": "Isa Energia Brasil",
+     "tipo": "jcp",
+     "valor": 0.302575,
+     "usd": 0.053309,
+     "yield": 0.011518,
+     "com": "2026-12-10",
+     "pag": "2026-12-22",
+     "outros": [
+      "ISAE3"
+     ]
+    },
+    {
+     "t": "MULT3",
+     "pagina": "MULT3",
+     "nome": "Multiplan - Empreend Imobiliarios",
+     "tipo": "jcp",
+     "valor": 0.30654243,
+     "usd": 0.054008,
+     "yield": 0.01096,
+     "com": "2025-12-29",
+     "pag": "2026-12-22",
+     "outros": []
+    }
+   ],
+   "total": 3
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-18",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 1,
+  "total": 18,
+  "palavra": "COMPANY",
+  "pergunta": "What is a company?"
+ },
+ "frase": "The real rose 0.1% against the dollar; 65 of 74 stocks gained in reais; 3 dividend payments are due in the next session."
+}
