@@ -1,17 +1,17 @@
 {
- "gerado_em": "2026-12-23 03:24",
+ "gerado_em": "2026-12-24 03:27",
  "universo": "ibovespa",
  "empresas": 74,
  "cobertura": 1.0,
  "emissores_negociados": 299,
- "cotacoes_em": "2026-12-22",
+ "cotacoes_em": "2026-12-23",
  "graves": [
   "ENEV3|LPA divergente"
  ],
  "por_severidade": {
   "info": 72,
   "baixa": 15,
-  "média": 6,
+  "média": 5,
   "alta": 1
  }
 }

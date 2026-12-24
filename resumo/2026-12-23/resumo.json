@@ -1,0 +1,163 @@
+{
+ "data": "2026-12-23",
+ "numero": 21,
+ "tipo": "dia",
+ "titulo": "Wednesday, December 23, 2026",
+ "gerado_em": "2026-12-24 03:27",
+ "publicado_em": "2026-12-24T00:35-03:00",
+ "pregao": "2026-12-23",
+ "cambio": {
+  "de": 5.6635,
+  "para": 5.6568,
+  "data": "2026-12-23",
+  "real": 0.001184
+ },
+ "ptax_hoje": {
+  "data": "2026-12-23",
+  "valor": 5.6568
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 53,
+  "desce": 20,
+  "mediana_brl": 0.006477,
+  "mediana_usd": 0.00767
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "KLBN11",
+    "pagina": "KLBN11",
+    "nome": "Klabin",
+    "preco": 14.06,
+    "data": "2026-12-23",
+    "brl": 0.038405,
+    "usd": 0.039635
+   },
+   {
+    "t": "EMBJ3",
+    "pagina": "EMBJ3",
+    "nome": "Embraer",
+    "preco": 115.47,
+    "data": "2026-12-23",
+    "brl": 0.034214,
+    "usd": 0.035439
+   },
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 8.96,
+    "data": "2026-12-23",
+    "brl": 0.032258,
+    "usd": 0.033481
+   },
+   {
+    "t": "VIVA3",
+    "pagina": "VIVA3",
+    "nome": "Vivara Participações",
+    "preco": 14.25,
+    "data": "2026-12-23",
+    "brl": 0.024443,
+    "usd": 0.025656
+   },
+   {
+    "t": "VAMO3",
+    "pagina": "VAMO3",
+    "nome": "Vamos Locação de Caminhões, Máquinas e Equipamentos",
+    "preco": 2.94,
+    "data": "2026-12-23",
+    "brl": 0.02439,
+    "usd": 0.025604
+   }
+  ],
+  "fim": [
+   {
+    "t": "BRAV3",
+    "pagina": "BRAV3",
+    "nome": "Brava Energia",
+    "preco": 10.75,
+    "data": "2026-12-23",
+    "brl": -0.017367,
+    "usd": -0.016204
+   },
+   {
+    "t": "LREN3",
+    "pagina": "LREN3",
+    "nome": "Lojas Renner",
+    "preco": 8.62,
+    "data": "2026-12-23",
+    "brl": -0.020455,
+    "usd": -0.019294
+   },
+   {
+    "t": "HAPV3",
+    "pagina": "HAPV3",
+    "nome": "Hapvida Participações e Investimentos",
+    "preco": 5.16,
+    "data": "2026-12-23",
+    "brl": -0.037313,
+    "usd": -0.036173
+   },
+   {
+    "t": "CSMG3",
+    "pagina": "CSMG3",
+    "nome": "Cia Saneamento de Minas Gerais-Copasa Mg",
+    "preco": 57.66,
+    "data": "2026-12-23",
+    "brl": -0.046154,
+    "usd": -0.045024
+   },
+   {
+    "t": "CEAB3",
+    "pagina": "CEAB3",
+    "nome": "C&a Modas",
+    "preco": 7.0,
+    "data": "2026-12-23",
+    "brl": -0.113924,
+    "usd": -0.112875
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-24",
+   "2026-12-24"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-22",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 3,
+  "total": 18,
+  "palavra": "EXCHANGE",
+  "pergunta": "Where are shares traded?"
+ },
+ "frase": "The real rose 0.1% against the dollar; 53 of 74 stocks gained in reais."
+}
