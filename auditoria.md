@@ -1,6 +1,6 @@
 # Auditoria da base
 
-Gerada em 24/12/2026 sobre `data/empresas.js` de 2026-12-24 03:27 (balanços até 2025, cotações até 2026-12-23). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 25/12/2026 sobre `data/empresas.js` de 2026-12-25 03:13 (balanços até 2025, cotações até 2026-12-23). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
@@ -75,9 +75,9 @@ As de severidade baixa e informativas ficam em `auditoria.json`.
 
 | Ticker | Cotação base | Cotação brapi | Valor de mercado base | brapi | Diferença |
 |---|---|---|---|---|---|
-| PETR4 | 41.04 | 41.04 | 568.5 bi | 560.9 bi | +1.3% |
-| VALE3 | 55.1 | 55.1 | 229.7 bi | 219.0 bi | +4.9% |
-| ITUB4 | 39.23 | 39.23 | 460.4 bi | 454.6 bi | +1.3% |
-| MGLU3 | 8.96 | 8.96 | 6.9 bi | 6.7 bi | +3.1% |
+| PETR4 | 41.04 | 41.04 | 568.5 bi | 562.9 bi | +1.0% |
+| VALE3 | 55.1 | 55.1 | 229.7 bi | 219.6 bi | +4.6% |
+| ITUB4 | 39.23 | 39.23 | 460.4 bi | 459.5 bi | +0.2% |
+| MGLU3 | 8.96 | 8.96 | 6.9 bi | 7.0 bi | -0.1% |
 
 A base usa a quantidade de ações atual informada pela B3, menos as ações em tesouraria do último balanço (mesmo critério do LPA). Fontes de mercado variam: algumas usam o total emitido, outras uma contagem defasada. A cotação é o teste mais direto, e deve bater exatamente.
