@@ -1,6 +1,6 @@
 # Auditoria da base
 
-Gerada em 25/12/2026 sobre `data/empresas.js` de 2026-12-25 03:13 (balanços até 2025, cotações até 2026-12-23). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 26/12/2026 sobre `data/empresas.js` de 2026-12-26 03:08 (balanços até 2025, cotações até 2026-12-23). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
@@ -50,7 +50,7 @@ nenhuma
 | baixa | dividendos > 3× lucro | 1 |
 | baixa | preço mudou de escala | 1 |
 | baixa | fluxo de caixa não fecha | 1 |
-| info | DY 12m × DY do exercício | 25 |
+| info | DY 12m × DY do exercício | 26 |
 | info | evento pelo LPA reapresentado | 16 |
 | info | quebra de base | 14 |
 | info | ajuste de base inferido | 7 |

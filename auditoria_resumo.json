@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-25 03:13",
+ "gerado_em": "2026-12-26 03:08",
  "universo": "ibovespa",
  "empresas": 74,
  "cobertura": 1.0,
@@ -9,7 +9,7 @@
   "ENEV3|LPA divergente"
  ],
  "por_severidade": {
-  "info": 72,
+  "info": 73,
   "baixa": 15,
   "média": 5,
   "alta": 1

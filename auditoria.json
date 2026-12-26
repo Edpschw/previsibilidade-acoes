@@ -39,7 +39,7 @@
   "nome": "AXIA Energia S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 9.3%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 9.5%"
  },
  {
   "ticker": "AZZA3",
@@ -110,6 +110,13 @@
   "sev": "info",
   "regra": "quebra de base",
   "msg": "2019: salto da quantidade sem fator conhecido; anos anteriores sem valor por ação"
+ },
+ {
+  "ticker": "CEAB3",
+  "nome": "C&A Modas S.A.",
+  "sev": "info",
+  "regra": "DY 12m × DY do exercício",
+  "msg": "proventos 12m (B3) 19.6% × pagos em 2025 (DFP) 4.8%"
  },
  {
   "ticker": "CMIG4",
@@ -410,7 +417,7 @@
   "nome": "MARCOPOLO S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 7.0% × pagos em 2025 (DFP) 37.2%"
+  "msg": "proventos 12m (B3) 9.7% × pagos em 2025 (DFP) 37.2%"
  },
  {
   "ticker": "PRIO3",
@@ -543,7 +550,7 @@
   "nome": "TIM S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 2.5% × pagos em 2025 (DFP) 10.3%"
+  "msg": "proventos 12m (B3) 3.3% × pagos em 2025 (DFP) 10.3%"
  },
  {
   "ticker": "TIMS3",
@@ -648,6 +655,6 @@
   "nome": "WEG S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.7% × pagos em 2025 (DFP) 2.7%"
+  "msg": "proventos 12m (B3) 0.8% × pagos em 2025 (DFP) 2.7%"
  }
 ]
