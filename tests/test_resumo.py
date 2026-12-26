@@ -364,13 +364,39 @@ class EnvioButtondown(unittest.TestCase):
 
         def urlopen(req, timeout=None):
             visto.update(url=req.full_url, metodo=req.get_method(), auth=req.get_header("Authorization"),
-                         versao=req.get_header("X-api-version"))
+                         versao=req.get_header("X-api-version"), confirma=req.get_header("X-buttondown-live-dangerously"))
             return Resposta()
 
         with mock.patch.object(S.urllib.request, "urlopen", urlopen):
             self.assertEqual(S.http_buttondown("GET", "/emails?subject=x", "chave-teste"), (200, {"results": []}))
         self.assertEqual(visto, {"url": "https://api.buttondown.com/v1/emails?subject=x", "metodo": "GET",
-                                 "auth": "Token chave-teste", "versao": S.VERSAO_API})
+                                 "auth": "Token chave-teste", "versao": S.VERSAO_API, "confirma": None})
+
+    def test_envio_aos_inscritos_leva_a_confirmacao(self):
+        # desde 27/11/2026 a API recusava o envio automático: 400 sending_requires_confirmation, que pede
+        # o cabeçalho X-Buttondown-Live-Dangerously ao criar um e-mail com status about_to_send
+        vistos = []
+
+        class Resposta:
+            status = 201
+
+            def read(self):
+                return b'{"id": "em_novo"}'
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *erro):
+                return False
+
+        def urlopen(req, timeout=None):
+            vistos.append(req.get_header("X-buttondown-live-dangerously"))
+            return Resposta()
+
+        with mock.patch.object(S.urllib.request, "urlopen", urlopen):
+            S.http_buttondown("POST", "/emails", "chave", {"subject": "x", "status": "about_to_send"})
+            S.http_buttondown("POST", "/emails", "chave", {"subject": "x", "status": "draft"})
+        self.assertEqual(vistos, ["true", None])
 
 
 class CursoDaPaginaInicial(unittest.TestCase):
