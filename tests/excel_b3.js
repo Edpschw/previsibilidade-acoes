@@ -66,3 +66,40 @@ assert.throws(()=>conferir("2026-01-08"),/data/);
 assert.throws(()=>conferir(""),/data/);
 assert.throws(()=>conferir(meio,mov,{...foto,dia:inicio}),/data/);
 console.log("OK · posição por data, desdobramento, instituições, faltas e divergências");
+// O relatório de Movimentação não cria crédito nem altera o histórico.
+require("../agenda-carteira");
+require("../proventos-b3");
+const P=window.RealTermsProventosB3;
+const cabMov=["Entrada/Saída","Data","Movimentação","Produto","Instituição","Quantidade","Preço unitário","Valor da Operação"];
+const credito=(v,inst="A",evento="Dividendo",t="PETR4")=>["Credito","07/01/2026",evento,t+" - Teste",inst,10,"-",v];
+const extrato=(...linhas)=>P.extrair([[1,cabMov],...linhas.map((l,i)=>[i+2,l])]);
+const jcp="Juros Sobre Capital Próprio";
+const rel=extrato(credito("1,25"),credito("R$ 2,10","B"),credito(8.25,"A",jcp),
+  credito(2,"B","Rendimento","HGLG11"),credito(10,"A","Transferência - Liquidação"));
+const ag={pagos:[{t:"PETR4",pag:fim,tipo:"dividendo",liquido:3.35,bruto:3.35},
+  {t:"PETR4",pag:fim,tipo:"jcp",liquido:8.25,bruto:10},
+  {t:"ITUB4",pag:fim,tipo:"dividendo",liquido:2,bruto:2}],
+  semFonte:[],pendentes:[{t:"TEST3",com:inicio,pag:null,tipo:"dividendo",motivo:"semData"}]};
+const cruza=(r,agenda=ag)=>P.comparar(r,agenda,inicio,fim,fim);
+assert.equal(rel.ignoradas,1);
+const res=cruza(rel);
+assert.equal(res.linhas.filter(l=>l.estado==="igual").length,2);
+assert.equal(res.linhas.find(l=>l.t==="HGLG11").estado,"arquivo");
+assert.equal(res.linhas.find(l=>l.t==="ITUB4").estado,"carteira");
+assert.equal(res.pendentes.length,1);
+assert.equal(res.recebido,1360);
+assert.equal(res.previsto,1360);
+assert.equal(cruza(extrato(credito(10,"A",jcp))).linhas.find(l=>l.tipo==="jcp").estado,"bruto");
+assert.equal(cruza(extrato(credito("3,34"))).linhas.find(l=>l.t==="PETR4"&&l.tipo==="dividendo").dif,-1);
+assert.equal(cruza(extrato(credito(2),credito(2))).linhas.find(l=>l.recebido).estado,"repetida");
+assert.equal(cruza(extrato(["Débito",...credito(3.35).slice(1)])).linhas.find(l=>l.t==="PETR4"&&l.tipo==="dividendo").estado,"debito");
+assert.throws(()=>extrato(credito("")),/valor/);
+assert.throws(()=>extrato(["Crédito","",...credito(2).slice(2)]),/data/);
+assert.throws(()=>P.extrair([[1,cab],[2,exemplo]]),/layout/);
+assert.throws(()=>P.comparar(rel,ag,fim,inicio,fim),/data/);
+const passado=P.comparar(rel,ag,inicio,meio,fim);
+assert.equal(passado.linhas.length,0);
+const semData={...ag,pagos:[],pendentes:[{t:"PETR4",com:inicio,pag:fim,tipo:"dividendo",motivo:"estimada"}]};
+assert.equal(cruza(extrato(credito(2)),semData).linhas[0].estado,"revisar");
+assert.equal(cruza(extrato(credito(2)),semData).previsto,0);
+console.log("OK · proventos, JCP bruto e líquido, débitos, parcelas e datas incertas");

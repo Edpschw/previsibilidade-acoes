@@ -1026,6 +1026,7 @@
       '<section class="cartao cart-conta" id="cart-conta" aria-live="polite"></section>' +
       '<div id="cart-msg" class="cart-msg" role="status" hidden></div>' +
       '<section class="cartao cart-caixa" id="cart-conciliar" hidden></section>' +
+      '<section class="cartao cart-caixa" id="cart-proventos-b3" hidden></section>' +
       '<section class="cartao cart-caixa" id="cart-estrategias" hidden></section>' +
       '<section class="cartao cart-caixa" id="cart-caixa" hidden></section>' +
       '<div id="cart-resumo"><section class="cartao"><p class="mudo">' + esc(L("Carregando a carteira…", "Loading the portfolio…")) + "</p></section></div>" +
@@ -1771,7 +1772,7 @@
           const itens=await window.RealTermsExcel.ler(arquivo);
           if(minha===rodada&&pedido===lendo) await abrirPrevia(itens,"Excel B3");
         }catch(e){
-          if(minha===rodada&&pedido===lendo) mostrarMsg(mensagens[e.message]||L("Use o Excel de Negociação da B3 (.xlsx) com data, tipo, mercado, código, quantidade e preço. Para o relatório de Posição, use Conferir posição da B3.","Use B3 Negociação (.xlsx) with date, side, market, symbol, quantity and price. For Posição, use Reconcile B3 holdings."),"erro");
+          if(minha===rodada&&pedido===lendo) mostrarMsg(mensagens[e.message]||L("Use o Excel de Negociação da B3 (.xlsx) com data, tipo, mercado, código, quantidade e preço. Para Posição ou Movimentação, use os painéis de conferência da B3.","Use B3 Negociação (.xlsx) with date, side, market, symbol, quantity and price. For Posição or Movimentação, use the B3 reconciliation panels."),"erro");
         }
         return;
       }
@@ -2000,8 +2001,10 @@
       const painelCaixa = el("cart-caixa");
       if (window.RealTermsCaixa && !estado.erroConta && (estado.origem==="local" || uidCaixa)) {
         const fimCaixa = window.DADOS.cotacoes_em || estado.ultimoPregao;
-        window.RealTermsExcel.montar(el("cart-conciliar"),{X,lista:estado.lista,series:estado.series,conhecidos:CONHECIDOS,fim:fimCaixa,
-          vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});
+        const conferencia={X,lista:estado.lista,series:estado.series,conhecidos:CONHECIDOS,fim:fimCaixa,
+          vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa};
+        window.RealTermsExcel.montar(el("cart-conciliar"),conferencia);
+        window.RealTermsProventosB3.montar(el("cart-proventos-b3"),conferencia);
         window.RealTermsCaixa.montar(painelCaixa,{X,uid:uidCaixa,sb:conta.sb,lista:estado.lista,
           series:estado.series,indices:estado.I,fim:fimCaixa,usd,exportar,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});

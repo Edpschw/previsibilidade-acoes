@@ -70,3 +70,29 @@ diferença em unidades é a quantidade do site menos a da B3. Ausência em
 uma das fontes aparece separada de saldo zero. Histórico insuficiente ou
 venda sem saldo exige revisão. Liquidações, empréstimos e filtros do relatório
 podem explicar diferenças. O resultado não comprova custo ou rentabilidade.
+
+## Conferência de proventos
+
+Em Carteira, abra **Conferir proventos da B3** e selecione o relatório de
+Movimentação em XLSX. A aba deve conter Entrada/Saída, Data, Movimentação,
+Produto e Valor da Operação. O produto deve começar pelo ticker. A comparação
+inicial usa as datas extremas das linhas até o fechamento disponível.
+Se o relatório cobrir dias sem movimentos, ajuste as datas para conferir
+também esses dias. Use o relatório completo de todas as instituições.
+
+A leitura é local e não participa da pesquisa. O painel compara créditos
+com os valores líquidos da agenda em reais, mesmo na visão em dólares.
+A chave é ativo, tipo e dia do pagamento. Dividendos, JCP e rendimentos
+de ações e FIIs são somados em centavos por parcela. A posição na data-com
+vale mesmo quando a venda antecede o pagamento. Débitos ficam fora do total
+e sinalizam revisão. Linhas idênticas entram na soma com aviso. A diferença
+é extrato menos agenda. Um lançamento ausente não é mostrado como zero.
+Um JCP que só coincide com o bruto exige revisão da retenção.
+
+O calendário incerto fica separado. Créditos sem código reconhecido e
+outros tipos de movimento são contados entre as linhas ignoradas. Tesouro,
+amortizações, ajustes manuais e estornos não são conciliados automaticamente.
+A conferência não grava dados, não baixa direitos e não modifica o retorno.
+O teste de referência usa o formato ilustrado no
+[exemplo público de Movimentação](https://github.com/JulioCesar82/gerar-IR-de-renda-variavel/blob/main/documentation/example-b3-files/movimentacao-exemplo.json).
+Execute `node tests/excel_b3.js` e `node tests/agenda_carteira.js`.

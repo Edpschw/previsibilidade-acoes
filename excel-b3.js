@@ -112,7 +112,7 @@
   }
   const elementos=(e,n)=>Array.from(e.getElementsByTagNameNS("*",n));
   const textoCel=e=>elementos(e,"t").map(t=>t.textContent).join("");
-  async function ler(arquivo,conferencia=false){
+  async function ler(arquivo,conferencia=false,extrair=converter){
     exigir(arquivo.size<=8e6,"limite");
     const abrir=zip(await arquivo.arrayBuffer());
     const livro=await abrir("xl/workbook.xml"),rel=await abrir("xl/_rels/workbook.xml.rels");
@@ -164,7 +164,7 @@
         continue;
       }
       let lote;
-      try{lote=converter(linhas);}catch(e){if(e.message==="layout") continue;throw e;}
+      try{lote=extrair(linhas);}catch(e){if(e.message==="layout") continue;throw e;}
       exigir(!elementos(doc,"f").length,"formula");
       exigir(!itens,"ambiguo");
       itens=lote;
@@ -308,5 +308,5 @@
       <td class="num">${x.dif>0?"+":""}${valor(x.dif)}</td><td>${nomes[x.estado]}</td></tr>`).join("")}</tbody></table></div>`;
     };
   }
-  window.RealTermsExcel={ler,converter,custo,posicoes,comparar,montar};
+  window.RealTermsExcel={ler,converter,custo,posicoes,comparar,montar,norm,numero,data};
 })();
