@@ -971,6 +971,7 @@
     function vencTexto(i) { return (i.venc <= hoje ? L("venceu em ", "matured on ") : L("vence em ", "matures on ")) + X.data(i.venc); }
     function nomeDe(tk) {
       if (ehTitulo(tk)) { var i = infoTitulo(tk); return i ? "Tesouro · " + vencTexto(i) : "Tesouro Direto"; }
+      if(extras[tk]) return extras[tk].nome;
       return CONHECIDOS[tk] ? X.nomeCurto(CONHECIDOS[tk].nome) : "";
     }
     function tkHtml(tk) {
@@ -1269,7 +1270,7 @@
         sel = achados.length ? 0 : -1;
         sug.innerHTML = achados.map(function (y, k) {
           return '<li role="option" data-t="' + esc(y.t) + '" aria-selected="' + (k === sel) + '">' +
-            (y.titulo ? '<b class="tt">' + esc(y.e.curto) + "</b><span>" + esc(nomeDe(y.t)) + "</span>" : "<b>" + esc(y.t) + "</b><span>" + esc(X.nomeCurto(y.e.nome)) + "</span>") + "</li>";
+            (y.titulo ? '<b class="tt">' + esc(y.e.curto) + "</b><span>" + esc(nomeDe(y.t)) + "</span>" : "<b>" + esc(y.t) + "</b><span>" + esc(nomeDe(y.t)) + "</span>") + "</li>";
         }).join("") || '<li class="mudo">' + esc(X.t("nada_encontrado")) + "</li>";
         sug.hidden = false; inTk.setAttribute("aria-expanded", "true");
       }
