@@ -50,3 +50,23 @@ em pelo menos uma resposta e participação em dias distintos são indicadores
 para estudo, sem constituir autorização de conexão ou compromisso comercial.
 Ao encerrar, revisar a retenção das respostas e manter apenas os agregados
 necessários. A decisão de contratar exige orçamento e autorização separados.
+
+## Conferência de posições
+
+Em Carteira, abra **Conferir posição da B3** e selecione o relatório de
+Posição em XLSX. A conferência é local e independente da importação e da
+pesquisa. Não cria transações, não altera custos e não envia dados da
+planilha ao servidor. O painel lê as abas visíveis de ações e fundos
+compatíveis. Exige Produto, Instituição, Código de Negociação e Quantidade.
+Usa a quantidade total, sem somar novamente as disponíveis e indisponíveis.
+Um ticker pode aparecer em várias contas. Repetições na mesma instituição e
+conta ou em mais de uma aba exigem revisão. Posições vendidas e fracionárias
+menores que uma unidade não são tratadas. Tesouro e outras abas são ignorados.
+
+Use o fechamento indicado no relatório. Se houver coluna de referência, as
+datas devem ser válidas e iguais. Caso contrário, preencha a data da posição.
+O corte considera compras, vendas e eventos de quantidade até esse dia. A
+diferença em unidades é a quantidade do site menos a da B3. Ausência em
+uma das fontes aparece separada de saldo zero. Histórico insuficiente ou
+venda sem saldo exige revisão. Liquidações, empréstimos e filtros do relatório
+podem explicar diferenças. O resultado não comprova custo ou rentabilidade.
