@@ -12,9 +12,10 @@
     const linhas = itens.map(({linha,x,falha,pendente}) => {
       const problema=falha || validar(x) || (!series[x.ticker] ? "historico" : "");
       const chave = identidade(x), repetida = !problema && vistos.has(chave);
-      const erro=problema || (pendente && x.custos==null ? "ausente" : "");
+      const conferir=pendente && !problema && (!repetida || aceitas.has(linha));
+      const erro=problema || (conferir && x.custos==null ? "ausente" : "");
       if (!erro) vistos.add(chave);
-      const l = {linha,x,erro,repetida,pendente:pendente&&!problema,selecionada:!erro && (!repetida || aceitas.has(linha))};
+      const l = {linha,x,erro,repetida,pendente:conferir,selecionada:!erro && (!repetida || aceitas.has(linha))};
       if (l.selecionada) {
         if (!grupos.has(x.ticker)) grupos.set(x.ticker, []);
         grupos.get(x.ticker).push(l);
@@ -155,7 +156,7 @@
       if (n !== pedido || !vigente()) return;
       function desenhar(foco) {
         const p = prever(itens,anterior,series,aceitas,validar,limite);
-        const faltam=p.linhas.filter(l=>l.erro==="ausente"&&(!l.repetida||aceitas.has(l.linha)));
+        const faltam=p.linhas.filter(l=>l.erro==="ausente");
         const erro = faltam.length ? L("Informe os custos pendentes antes de confirmar.","Enter missing fees before confirming.") : p.excesso ? erros.limite : p.conflito ?
           L("Uma venda já salva ficaria sem saldo. Revise a ordem das operações.",
             "An existing sale would exceed holdings. Check the trade dates.") : "";
