@@ -105,6 +105,19 @@ for (const retorno of [0.12904131125892726,0.1364672767200492]) {
   perto(usd.indice,0);
   perto(usd.referencia[2],0.04);
   perto(usd.meses[1].indice,0.04);
+  // A última sessão da carteira ainda não chegou à B3.
+  const atraso = {...serie,dd:serie.dd.slice(0,-1),i:serie.i.slice(0,-1)};
+  const parcialFim = D.compararIbov(janela("inicio"),atraso,ind,false);
+  assert.equal(parcialFim.ateComum,datas[4]);
+  assert.equal(parcialFim.indice,null);
+  assert.equal(parcialFim.diferenca,null);
+  assert.equal(parcialFim.referencia.at(-1),null);
+  perto(parcialFim.referencia.at(-2),0.08);
+  const ajustada = D.compararIbov(janela("livre",parcialFim.inicio,parcialFim.ateComum),atraso,ind,false);
+  perto(ajustada.indice,0.08);
+  perto(ajustada.diferenca,ajustada.retorno-0.08);
+  assert.equal(ajustada.ateComum,null);
+  assert.equal(parcial.ateComum,null);
   for (const dados of [null,{d0:datas[0],dd:[],i:[1]}]) {
     const ausente = D.compararIbov(janela("inicio"),dados,ind,false);
     assert.equal(ausente.indice,null);

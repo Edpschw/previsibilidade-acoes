@@ -53,8 +53,11 @@ não são enviados ao navegador. O índice já incorpora proventos.
 O retorno é a razão dos fatores menos um. Em dólar, divide-se cada fator pela
 PTAX da mesma data antes da razão. A diferença é exibida em pontos percentuais.
 Uma falha preserva a versão anterior e sua data de cobertura. A carteira continua
-disponível. Sem os extremos, o mês ou período fica em branco e a curva exige
-todos os pregões da janela. Nenhum dado do visitante é enviado à B3.
+disponível. Sem os extremos, o mês ou período fica em branco. Se faltarem apenas os últimos
+pregões, o gráfico mantém o trecho confirmado e oferece comparar até a última
+data comum. Só essa escolha explícita altera a janela. Uma lacuna interna
+oculta a curva do índice para evitar interpolação. O exemplo fictício usa
+o mesmo painel com filtros independentes dos lançamentos reais. Nenhum dado do visitante é enviado à B3.
 
 A reversão de lotes na conta depende da função desfazer_importacao de db/carteira.sql.
 Se a função estiver indisponível, a prévia avisa antes da confirmação.

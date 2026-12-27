@@ -100,8 +100,12 @@
       m.diferenca=m.indice==null || m.retorno==null ? null : m.retorno-m.indice;
     }
     const curva=p.datas.map(d=>retorno(p.base,d));
-    p.incompleto=curva.some(v=>v==null);
-    p.referencia=p.incompleto ? curva.map(()=>null) : curva;
+    // Um atraso no fim pode encurtar a linha, sem mudar as datas dos indicadores.
+    // Uma lacuna interna não pode virar um segmento interpolado no gráfico.
+    const falta=curva.findIndex(v=>v==null);
+    p.incompleto=falta!==-1;
+    p.ateComum=falta>1 && curva.slice(falta).every(v=>v==null) ? p.datas[falta-1] : null;
+    p.referencia=p.incompleto && !p.ateComum ? curva.map(()=>null) : curva;
     p.ibov=true;
     return p;
   }
@@ -136,8 +140,8 @@
       ${cobertura}<div class="des-dados" aria-live="polite"></div>
       <div class="des-curva">
         <div class="seg" role="group" aria-label="${L("Tipo de gráfico","Chart type")}">${botoes(graficos,"curva")}</div>
-        <div class="grafico-lwc cart-grafico" id="cart-graf-evolucao"></div>
-        <div class="legenda" id="cart-leg-evolucao"></div>
+        <div class="grafico-lwc cart-grafico" data-graf-evolucao></div>
+        <div class="legenda" data-leg-evolucao></div>
       </div><div class="des-extra"></div>`;
     const form = c.querySelector("form");
     const titulo = (rot,valor,cor="",sub="") =>
@@ -198,7 +202,9 @@
           <div><dt>${L("Proventos líquidos","Net payouts")}</dt><dd>${din(p.distribuido)}</dd></div>
           <div><dt>${L("Resultado no período","Period gain")}</dt><dd class="${classe(p.ganho)}">${sinal(p.ganho,din)}</dd></div>
         </dl>
-        ${ausente ? `<p class="cart-nota mudo">${ui.ibov ? L("Faltam dados do Ibovespa ou do câmbio no intervalo. Os valores sem cobertura ficam em branco.","Missing index or exchange rate data for this period. Unavailable values are left blank.") : L("CDI indisponível em parte do intervalo. Confira as datas da referência.","CDI unavailable for part of the range. Check the benchmark dates.")}</p>`:""}
+        ${p.ateComum ? `<p class="des-cobertura">${L("A curva do Ibovespa termina antes da carteira. A diferença exige a mesma data final.","The Ibovespa series ends earlier. Both returns need the same end date to calculate the spread.")}
+          <button type="button" class="link" data-comum>${L("Comparar até ","Compare through ")}${X.data(p.ateComum)}</button></p>` :
+          ausente ? `<p class="cart-nota mudo">${ui.ibov ? L("Faltam dados do Ibovespa ou do câmbio no intervalo. Os valores sem cobertura ficam em branco.","Missing index or exchange rate data for this period. Unavailable values are left blank.") : L("CDI indisponível em parte do intervalo. Confira as datas da referência.","CDI unavailable for part of the range. Check the benchmark dates.")}</p>`:""}
         ${p.lacuna ? '<p class="des-cobertura">'+L("Há meses sem cotação no intervalo. O IPCA foi omitido.",
             "There are months with no quotes in this period. IPCA was omitted.")+"</p>" : ""}
         ${p.zerou ? '<p class="cart-nota mudo">'+(p.reentrou ?
@@ -227,7 +233,14 @@
     form.addEventListener("submit", ev => { ev.preventDefault(); aplicarDatas(); mostrar(); });
     c.addEventListener("click",ev => {
       const b = ev.target.closest("button");
-      if (b?.dataset.ref) {
+      if (b?.hasAttribute("data-comum") && atual?.ateComum) {
+        form.elements.inicio.value=atual.inicio;
+        form.elements.fim.value=atual.ateComum;
+        escolha.modo="livre";
+        aplicarDatas();
+        mostrar();
+        form.elements.fim.focus();
+      } else if (b?.dataset.ref) {
         ui.ibov = b.dataset.ref === "ibov";
         mostrar();
       } else if (b?.dataset.periodo) {

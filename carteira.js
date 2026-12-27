@@ -844,6 +844,7 @@
   // ---------------------------------------------------------------- tela
 
   var ui = { sel: "", desde: "compra", evolucao: "rentabilidade", editando: null, tipo: "compra", login: { aberto: false, modo: "entrar" }, confirmar: "", msg: null };
+  var painelExemplo = null;
   var rodada = 0;
   var vivos = [];   // gráficos na tela: soltos ao redesenhar ou sair da aba
   function limparGraficos() { vivos.forEach(function (c) { try { c.remove(); } catch (e) { /* já solto */ } }); vivos = []; }
@@ -1299,7 +1300,7 @@
       }
       c.innerHTML = html;
       desenharAcao();
-      desenharEvolucao(cobertura);
+      desenharEvolucao(el("cart-evolucao"), estado.diaria, estado.I, ui, cobertura);
     }
     function linhaPosicao(p) {
       if (p.semHistorico) {
@@ -1482,8 +1483,7 @@
     }
 
     // O painel usa uma única janela para indicadores, tabela e gráfico.
-    function desenharEvolucao(cobertura) {
-      var c = el("cart-evolucao"), d = estado.diaria;
+    function desenharEvolucao(c, d, indices, preferencias, cobertura) {
       if (!d || !d.datas.length) { c.hidden = true; return; }
       var atual, versaoGrafico = 0;
       function grafico(p, rent) {
@@ -1494,20 +1494,21 @@
           atual = null;
         }
         if (!p) return;
-        var quadro = el("cart-graf-evolucao");
+        var quadro = c.querySelector("[data-graf-evolucao]"), legenda = c.querySelector("[data-leg-evolucao]");
         quadro.replaceChildren();
-        el("cart-leg-evolucao").replaceChildren();
+        legenda.replaceChildren();
         carregarLwc().then(function(LC) {
           if (pedido !== versaoGrafico || !quadro.isConnected) return;
-          atual = graficoEvolucao(LC, quadro, p, rent);
+          atual = graficoEvolucao(LC, quadro, legenda, p, rent);
         }, function() {
           if (pedido === versaoGrafico) quadro.textContent = L("Não deu para carregar o gráfico.", "Couldn't load the chart.");
         });
       }
-      window.RealTermsDesempenho.montar(c, {X:X, d:d, indices:estado.I, usd:usd, ui:ui,
+      window.RealTermsDesempenho.montar(c, {X:X, d:d, indices:indices, usd:usd, ui:preferencias,
         grafico:grafico, din:din, pct:pct, sinal:sinal, classe:classe, cobertura:cobertura});
+      return function () { grafico(null); };
     }
-    function graficoEvolucao(LC, quadro, d, rent) {
+    function graficoEvolucao(LC, quadro, legenda, d, rent) {
       var percentual = function(v) { return v == null ? null : v * 100; };
       var linhas = rent ? [
         { nome:L("Carteira","Portfolio"), cor:"--c1", v:d.cotas.map(percentual) },
@@ -1536,7 +1537,7 @@
       quadro.ondblclick = tudo;
       var ult = function (v) { return v.at(-1); };
       var fmtDica = rent ? function (v) { return v == null ? "–" : (v > 0 ? "+" : "") + X.nf(2).format(v) + "%"; } : din;
-      el("cart-leg-evolucao").innerHTML = linhas.map(function (l) {
+      legenda.innerHTML = linhas.map(function (l) {
         return '<span><i class="linha' + (l.tracejada ? " tracejada" : "") + '" style="--c:var(' + l.cor + ')"></i>' + esc(l.nome + " · " + fmtDica(ult(l.v))) + "</span>";
       }).join("");
       var dicaEl = document.getElementById("dica");
@@ -1635,33 +1636,42 @@
     }
 
     // O exemplo só recebe uma série de preços públicos, sem tocar no armazenamento.
-    async function exemplo() {
+    var soltarExemplo, pedidoExemplo = 0;
+    async function exemplo(restaurar) {
+      var pedido = ++pedidoExemplo;
       var c = el("cart-exemplo"), b = raiz.querySelector('[data-acao="exemplo"]');
       c.hidden = !c.hidden;
       b.setAttribute("aria-expanded",String(!c.hidden));
       b.textContent = c.hidden ? L("Ver exemplo fictício","View fictional example") : L("Fechar exemplo","Close example");
-      if (c.hidden) { c.replaceChildren(); b.focus(); return; }
+      if (c.hidden) {
+        painelExemplo = null;
+        if (soltarExemplo) soltarExemplo();
+        soltarExemplo = null;
+        c.replaceChildren(); b.focus(); return;
+      }
+      painelExemplo = painelExemplo || {evolucao:"rentabilidade"};
       c.textContent = L("Carregando exemplo…","Loading example…");
       try {
         var r = await Promise.all([carregarSerie("PETR4"),carregarHist("_indices").catch(()=>null),carregarHist("_ibov").catch(()=>null)]);
-        if (!c.isConnected || c.hidden) return;
+        if (pedido !== pedidoExemplo || !c.isConnected || c.hidden) return;
         var s = r[0], k = Math.max(0,s.datas.length-253);
         var x = {ticker:s.t,tipo:"compra",quantidade:10,data:s.datas[k],preco:s.precos[k],custos:0};
         var ex = consolidar([x],{PETR4:s},window.INDICES,usd);
-        var p = ex.semTaxa ? null : window.RealTermsDesempenho.periodo(ex.diaria,{modo:"inicio"},window.INDICES,usd);
-        if (p) window.RealTermsDesempenho.compararIbov(p,window.IBOV,window.INDICES,usd);
         c.innerHTML = "<h2>" + L("Exemplo fictício · 10 PETR4","Fictional example · 10 PETR4") + "</h2><p>" +
           L("Compra em ","Purchased on ") + X.data(x.data) + " · R$ " + X.nf(2).format(x.preco) +
           L(" por ação. Nada foi salvo."," per share. Nothing was saved.") + "</p>" +
-          (p ? '<div class="sim-kpis">' + kpi(L("Posição final","Closing value"),din(p.saldo)) +
-            kpi(L("Retorno por cotas","Time-weighted return"),pct(p.retorno),classe(p.retorno)) +
-            kpi(usd?"Ibovespa · US$":"Ibovespa · R$",pct(p.indice)) +
-            kpi(window.RealTermsReferencias.nomeCdi(usd,en),pct(p.cdi)) + "</div>" :
-            L("Sem PTAX. Consulte em R$.","PTAX unavailable. Switch to BRL.")) +
+          '<div class="cart-demo"></div>' +
           '<button type="button" class="link" data-acao="exemplo">' + L("Descartar exemplo","Dismiss example") + "</button>";
-        c.focus();
-      } catch (_) { c.textContent = L("Exemplo indisponível.","Example unavailable."); }
+        var demo = c.querySelector(".cart-demo");
+        if (ex.semTaxa) demo.textContent = L("Sem PTAX. Consulte em R$.","PTAX unavailable. Switch to BRL.");
+        else soltarExemplo = desenharEvolucao(demo, ex.diaria, window.INDICES, painelExemplo, "");
+        if (!restaurar) c.focus();
+      } catch (_) {
+        if (pedido === pedidoExemplo) c.textContent = L("Exemplo indisponível.","Example unavailable.");
+      }
     }
+
+    if (painelExemplo && !compraDireta) exemplo(true);
 
     // ------------------------------------------------------------ eventos da página
     raiz.addEventListener("click", function (ev) {
@@ -1845,7 +1855,7 @@
     new MutationObserver(function () {
       if (vivos.length && document.body.getAttribute("data-pagina") === "carteira") render(document.getElementById("app"));
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    window.addEventListener("hashchange", function () { if (document.body.getAttribute("data-pagina") !== "carteira") { limparGraficos(); rodada++; } });
+    window.addEventListener("hashchange", function () { if (document.body.getAttribute("data-pagina") !== "carteira") { painelExemplo = null; limparGraficos(); rodada++; } });
     // volta do login com Google ou do link de senha nova (?code=…): o supabase-js troca o código pela sessão
     if (configurada() && /[?&]code=/.test(location.search)) iniciarConta().catch(function () {});
   }
