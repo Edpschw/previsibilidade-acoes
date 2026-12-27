@@ -118,3 +118,36 @@ cambial o valor fica em branco. A margem divide lucro por receita positiva
 na moeda de origem. Sua variação é em pontos percentuais. Receita e lucro
 só mostram variação percentual se a base anterior for positiva. A ordenação
 segue a maior variação, com os casos sem percentual no fim.
+
+## Caixa e rentabilidade pessoal
+
+A abertura é opcional. O saldo inicial corresponde ao dinheiro disponível antes
+da primeira compra. Não se criam aportes a partir de operações antigas. O caixa
+local usa a chave realterms-caixa-v1. Com login, a tabela caixa_carteira de
+db/carteira.sql isola o extrato de cada titular por RLS e revisão. Os extratos
+não são mesclados na cópia de operações. Fechar o painel mantém os dados.
+A exclusão de uma conta remove também seu caixa. O CSV de caixa é um relatório
+separado do arquivo de operações e não oferece restauração automática.
+
+O extrato é nominal em reais e usa centavos por movimento. Compras e vendas
+usam a data de negociação até a confirmação de outra data de liquidação.
+Incluem os custos registrados. A tarifa extra é apenas para despesas avulsas.
+Transferências de dinheiro de fora ou para fora da carteira são fluxos externos.
+Os direitos líquidos passam para o caixa na data de pagamento. A previsão
+original permanece separada se o usuário ajustar a data efetiva. O acerto
+vale apenas para o caixa. Um direito sem data ou com prazo incerto exige
+confirmação de pagamento ou marcação explícita de que segue em aberto.
+
+O patrimônio inclui posições marcadas ao preço disponível, caixa, direitos
+líquidos e o saldo das operações a liquidar. Não supõe venda das posições.
+A TIR exige conciliação do dinheiro com o saldo informado, sem déficit no
+fechamento de cada dia, cobertura incompleta ou pagamentos incertos.
+O valor do extrato informado para essa conferência não é armazenado.
+
+Para a taxa anual, os fluxos do investidor são negativos nas entradas de
+capital e positivos nas retiradas e no patrimônio final. A conta usa dias
+corridos sobre 365. Em dólar, a PTAX é a de cada fluxo e a do fechamento
+para o patrimônio final. A função agrupa por data e exige uma única troca
+de sinal para garantir unicidade. Casos com várias trocas ficam sem taxa,
+mesmo quando poderiam ter uma solução única. O retorno por cotas continua
+independente, sobre os ativos investidos.

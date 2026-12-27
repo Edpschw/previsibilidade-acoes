@@ -108,6 +108,25 @@ class CarteiraNoSupabase(unittest.TestCase):
 
         a, b = self.criar_conta(), self.criar_conta()
 
+        # O caixa é separado das operações, isolado por titular e versão.
+        caixa = "/rest/v1/caixa_carteira"
+        versao = "ab234567-0000-4000-8000-000000000001"
+        nova = "ab234567-0000-4000-8000-000000000002"
+        doc = {"ajustes": {}, "mov": [{"tipo": "saldo", "valor": 1000, "data": "2025-01-02"}]}
+        linha = {"user_id": a["id"], "revisao": versao, "extrato": doc}
+        self.assertIn(chamar("GET", caixa)[0], (401, 403))
+        self.assertIn(chamar("POST", caixa, linha, b["token"])[0], (401, 403))
+        self.assertEqual(chamar("POST", caixa, linha, a["token"])[0], 201)
+        self.assertEqual(chamar("GET", caixa, token=b["token"]), (200, []))
+        cond = caixa + "?revisao=eq." + versao
+        for conta, n in [(b, 0), (a, 1), (a, 0)]:
+            st, itens = chamar("PATCH", cond, {"revisao": nova}, conta["token"], "return=representation")
+            self.assertEqual(st, 200)
+            self.assertEqual(len(itens), n)
+        self.assertEqual(chamar("DELETE", caixa+"?user_id=eq."+a["id"], token=b["token"],
+                                prefer="return=representation"), (200, []))
+        self.assertEqual(chamar("GET", caixa, token=a["token"])[1][0]["extrato"], doc)
+
         # A grava em lote, como o site (columns + select) e lê em ordem
         lote = [
             {"ticker": "PETR4", "tipo": "compra", "data": "2024-03-01", "quantidade": 100, "preco": 38.5, "custos": 4.9},

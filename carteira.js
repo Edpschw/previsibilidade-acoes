@@ -1013,6 +1013,7 @@
       '<section class="cartao" id="cart-previa" tabindex="-1" hidden></section>' +
       '<section class="cartao cart-conta" id="cart-conta" aria-live="polite"></section>' +
       '<div id="cart-msg" class="cart-msg" role="status" hidden></div>' +
+      '<section class="cartao cart-caixa" id="cart-caixa" hidden></section>' +
       '<div id="cart-resumo"><section class="cartao"><p class="mudo">' + esc(L("Carregando a carteira…", "Loading the portfolio…")) + "</p></section></div>" +
       '<section class="cartao cart-dre" id="cart-dre" hidden></section>' +
       '<section class="cartao cart-novo" id="cart-novo"></section>' +
@@ -1682,8 +1683,8 @@
         '<button type="button" class="link" data-acao="csv">' + L("Importar CSV","Import CSV") +
         '</button><input type="file" id="cart-importar" accept=".csv,text/csv,text/plain" hidden>' +
         (lista.length ? (ui.confirmar === "tudo" ?
-          '<button type="button" class="link perigo" data-acao="apagar-tudo-sim">' + esc(L("Confirmar: apagar todos os " + lista.length + " lançamentos", "Confirm: delete all " + lista.length + " entries")) + '</button> <button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
-          '<button type="button" class="link perigo" data-acao="apagar-tudo">' + esc(L("Apagar todos", "Delete all")) + "</button>") : "") +
+          '<button type="button" class="link perigo" data-acao="apagar-tudo-sim">' + esc(L("Confirmar: apagar todos os " + lista.length + " lançamentos de ativos e manter o caixa", "Confirm: delete all " + lista.length + " trades and keep the ledger")) + '</button> <button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
+          '<button type="button" class="link perigo" data-acao="apagar-tudo">' + esc(L("Apagar compras e vendas", "Delete trades")) + "</button>") : "") +
         "</div>" +
         '<p class="mudo cart-nota">' + esc(L("CSV: data;tipo;ticker;quantidade;preco;custos (compra ou venda; data aaaa-mm-dd ou dd/mm/aaaa; título do Tesouro pelo nome, como Tesouro IPCA+ 2035, ou pelo código da exportação).",
           "CSV: date,type,ticker,quantity,price,costs (buy or sell; date yyyy-mm-dd; Tesouro bonds by name, like Tesouro IPCA+ 2035, or by the code in the export).")) + "</p>";
@@ -1912,7 +1913,7 @@
     desenharForm();
     armazem().then(function (a) {
       if (minha !== rodada) return null;
-      estado.api = a.api; estado.origem = a.tipo;
+      estado.api = a.api; estado.origem = a.tipo; estado.erroConta = a.erroConta;
       conta.desenhada = a.tipo === "conta" ? conta.usuario.id : null;
       if (a.tipo === "conta") estado.locais = local.ler().length;
       if (a.erroConta) mostrarMsg(L("Não deu para falar com o servidor da conta; mostrando os lançamentos deste navegador.", "Couldn't reach the account server; showing the entries in this browser."), "erro");
@@ -1937,6 +1938,15 @@
       Object.assign(estado,consolidar(estado.lista,estado.series,estado.I,usd));
       estado.ultimoPregao = estado.diaria.datas.at(-1) || (window.DADOS && window.DADOS.cotacoes_em);
       ligarImportacao();
+      const uidCaixa = estado.origem === "conta" ? conta.usuario?.id : null;
+      const painelCaixa = el("cart-caixa");
+      if (window.RealTermsCaixa && !estado.erroConta && (estado.origem==="local" || uidCaixa)) {
+        const fimCaixa = window.DADOS.cotacoes_em || estado.ultimoPregao;
+        window.RealTermsCaixa.montar(painelCaixa,{X,uid:uidCaixa,sb:conta.sb,lista:estado.lista,
+          series:estado.series,indices:estado.I,fim:fimCaixa,usd,exportar,
+          vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});
+        painelCaixa.hidden=false;
+      }
       if (estado.semTaxa) {
         el("cart-resumo").innerHTML = '<section class="cartao"><p class="des-cobertura">' +
           esc(L("PTAX indisponível em ", "PTAX unavailable on ") + X.data(estado.semTaxa) +

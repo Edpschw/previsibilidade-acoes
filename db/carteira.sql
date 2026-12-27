@@ -107,3 +107,23 @@ end
 $$;
 revoke all on function public.desfazer_importacao(uuid[], jsonb) from public, anon;
 grant execute on function public.desfazer_importacao(uuid[], jsonb) to authenticated;
+
+-- Caixa opcional. O navegador informa o titular para impedir gravação em outra sessão.
+create table if not exists public.caixa_carteira (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  revisao uuid not null,
+  extrato jsonb not null check (
+    jsonb_typeof(extrato) = 'object'
+    and extrato ? 'mov' and jsonb_typeof(extrato->'mov') = 'array'
+    and jsonb_array_length(extrato->'mov') between 1 and 5000
+    and extrato ? 'ajustes' and jsonb_typeof(extrato->'ajustes') = 'object'
+    and octet_length(extrato::text) <= 1500000
+  )
+);
+alter table public.caixa_carteira enable row level security;
+revoke all on public.caixa_carteira from public, anon, authenticated;
+grant select, insert, delete on public.caixa_carteira to authenticated;
+grant update (extrato,revisao) on public.caixa_carteira to authenticated;
+drop policy if exists "caixa do titular" on public.caixa_carteira;
+create policy "caixa do titular" on public.caixa_carteira for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
