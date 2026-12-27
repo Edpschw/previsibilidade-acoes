@@ -703,6 +703,13 @@
   function remoto(sb, uid) {
     function dados(r) { if (r.error) throw r.error; return r.data; }
     return {
+      podeDesfazer: async function () {
+        // O lote vazio é rejeitado antes de qualquer alteração.
+        try {
+          const r = await sb.rpc("desfazer_importacao", {ids:[], esperado:{}});
+          return r.error?.message === "lote_invalido";
+        } catch { return false; }
+      },
       listar: function () {
         var todos = [], pagina = 1000;   // o Supabase devolve no máximo 1.000 linhas por vez
         function parte(de) {
@@ -1503,7 +1510,7 @@
       var percentual = function(v) { return v == null ? null : v * 100; };
       var linhas = rent ? [
         { nome:L("Carteira","Portfolio"), cor:"--c1", v:d.cotas.map(percentual) },
-        { nome:window.RealTermsReferencias.nomeCdi(usd,en), cor:"--c3", v:d.referencia.map(percentual) }
+        { nome:d.ibov ? (usd?"Ibovespa · US$":"Ibovespa · R$") : window.RealTermsReferencias.nomeCdi(usd,en), cor:"--c3", v:d.referencia.map(percentual) }
       ] : [
         { nome:L("Patrimônio","Value"), cor:"--c1", v:d.valor },
         { nome:L("Custo","Cost"), cor:"--muted", v:d.custo, tracejada:true }

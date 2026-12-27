@@ -139,6 +139,7 @@
       const aceitas = new Set(), series = Object.create(null);
       area.textContent = L("Conferindo operações…","Checking trades…");
       focar();
+      const podeDesfazer = !api.podeDesfazer || await api.podeDesfazer();
       const tickers = new Set(itens.filter(l => !validar(l.x)).map(l => l.x.ticker));
       await Promise.all(Array.from(tickers, async t => {
         try { series[t] = await carregar(t); } catch (_) { /* sinalizado por linha */ }
@@ -154,6 +155,7 @@
         area.innerHTML = `<h2>${L("Prévia da importação","Import preview")}</h2>
           <p>${esc(nome)} → ${rotulo} · R$</p>
           ${conferirOrigem ? "<p>"+L("A cópia deste navegador será mantida.","The browser copy will be kept.")+"</p>" : ""}
+          ${podeDesfazer ? "" : '<p class="des-cobertura">'+L("Não é possível desfazer o lote nesta conta agora. Confira as linhas antes de confirmar.","Batch undo is currently unavailable for this account. Check the rows before confirming.")+'</p>'}
           <p role="status">${p.bons.length} ${L("para importar","to import")} · ${inval} ${L("com erro","invalid")} ·
           ${repeticoes} ${repeticoes === 1 ? L("possível repetição","possible duplicate") : L("possíveis repetições","possible duplicates")}</p>
           <div class="tabela-wrap cart-tabela" tabindex="0" role="region" aria-label="${L("Linhas do lote","Batch rows")}">
@@ -184,7 +186,7 @@
           try {
             const novos = await alterar(api,antes,() => vigente() && (!conferirOrigem || conferirOrigem()),() => api.criar(p.bons));
             if (novos.length !== p.bons.length) throw new Error("interrompida");
-            ultimo = {destino,nome,ids:novos.map(x=>x.id),depois:retrato(anterior.concat(novos))};
+            ultimo = podeDesfazer ? {destino,nome,ids:novos.map(x=>x.id),depois:retrato(anterior.concat(novos))} : null;
             finalizar(nome + " · " + qtd(novos.length) + (novos.length === 1 ? L(" importado."," imported.") : L(" importados."," imported.")),"ok");
           } catch(e) { falha(e); }
         };

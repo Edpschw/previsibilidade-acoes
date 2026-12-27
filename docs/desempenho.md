@@ -41,3 +41,16 @@ Para desfazer na conta, aplique a atualização de db/carteira.sql antes do novo
 ## Verificação
 
 Para executar os casos fixos e conferir a base gerada, rode `python3 -m unittest discover -s tests -p 'test_desempenho.py'`. O teste da base compara os saldos e a composição mensal e reconstrói o CDI diretamente das séries compactas em cinco janelas e duas moedas. Os casos fixos incluem o pregão de 23/12/2026 e a diferença de unidade que alterava o sinal da comparação em ABEV3 e BBSE3.
+
+## Ibovespa
+Em Desempenho, selecione Ibovespa e informe os pontos das duas datas indicadas.
+Para a curva, use CSV diário com cabeçalho opcional data;fechamento e datas
+AAAA-MM-DD ou DD/MM/AAAA. Use 125000 ou 125.000,00 para cento e vinte e cinco mil.
+A carga substitui a série em memória. Os campos manuais atualizam apenas as duas datas.
+Recarregar a página apaga os pontos. Nenhum arquivo é enviado.
+O retorno é a razão entre fechamentos menos um. Em dólar, divide-se cada
+fechamento pela PTAX correspondente antes da razão. Sem os extremos, o
+respectivo mês ou período fica em branco. A curva exige a série completa.
+
+A reversão de lotes na conta depende da função desfazer_importacao de db/carteira.sql.
+Se a função estiver indisponível, a prévia avisa antes da confirmação.

@@ -95,3 +95,19 @@ for (const retorno of [0.12904131125892726,0.1364672767200492]) {
   assert.ok(retorno < R.cdi(indices,dia,fim,false));
 }
 console.log("ok · desempenho por período");
+
+{
+  const pontos = D.lerIbov("data;fechamento\n29/12/2023;100.000,00\n2024-03-01;110000");
+  const parcial = D.compararIbov(janela("inicio"),pontos,ind,false);
+  perto(parcial.indice,0.1);
+  perto(parcial.diferenca,parcial.retorno-0.1);
+  assert.ok(parcial.referencia.every(v=>v===null));
+  assert.equal(parcial.meses[1].indice,null);
+  const mapa = D.lerIbov("date,close\n"+datas.map((data,k)=>data+","+(100+2*k)).join("\n"));
+  const usd = D.compararIbov(janela("inicio"),mapa,ind,true);
+  perto(usd.indice,0);
+  perto(usd.referencia[2],0.04);
+  perto(usd.meses[1].indice,0.04);
+  for (const linha of ["2024-02-30;10","2024-01-02;10","2024-01-03;0","2024-01-04;-1"])
+    assert.throws(()=>D.lerIbov("2024-01-02;1\n"+linha));
+}
