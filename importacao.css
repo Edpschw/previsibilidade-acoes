@@ -34,3 +34,11 @@
   #cart-previa td:last-child { grid-column:1/-1; }
   #cart-previa td label { padding:6px 0; }
 }
+
+.cart-central { min-width:0; scroll-margin-top:calc(var(--topo-h, 80px) + 18px); }
+.cart-central h2 { margin:0; font-size:20px; }
+.cart-relatorios { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); gap:16px; margin:16px 0; }
+.cart-relatorios>div { padding-left:12px; border-left:2px solid var(--accent); font-size:14px; line-height:1.5; }
+.cart-relatorios strong { display:block; }
+#cart-leitura:not(:empty),.cart-central .cart-caixa:not([hidden]) { margin-top:16px; border-top:1px solid var(--border); padding-top:14px; }
+.cart-central h3 { margin:0; font-size:17px; }

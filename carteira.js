@@ -1020,13 +1020,22 @@
       L("Ver exemplo fictício","View fictional example") + "</button></div>" +
       '<p class="mudo">' + L("Acompanhe ações, títulos do Tesouro e " + Object.keys(fundos).length + " FIIs com rendimentos conferidos desde janeiro de 2026. Registre preços e custos em R$, inclusive na visão em dólares.",
         "Track stocks, Brazilian Treasury bonds and " + Object.keys(fundos).length + " FIIs with verified distributions from January 2026. Enter prices and fees in BRL, even in the USD view.") + "</p></section>" +
-      '<p class="mudo cart-nota">'+L("Excel B3 · Na Área do Investidor, exporte Negociação em .xlsx. Selecione o arquivo para conferir compras e vendas antes de salvar. O arquivo fica neste dispositivo.","B3 Excel · Export Negociação as .xlsx from the Investor Area. Select it to review trades before saving. The file stays on this device.")+"</p>"+
+      '<section class="cartao cart-central" aria-labelledby="cart-central-titulo">' +
+      '<h2 id="cart-central-titulo">'+L("Central de importação","Import center")+'</h2>'+
+      '<p class="mudo">'+L("Escolha um Excel da B3 ou um CSV de operações. O arquivo fica neste dispositivo e o tipo é identificado pelas colunas.","Choose a B3 workbook or a trade CSV. Files stay on this device. Columns identify the report type.")+'</p>'+
+      '<div class="cart-relatorios">'+
+      '<div><strong>'+L("Negociação","Trades")+'</strong>'+L("Revise compras, vendas e custos antes de salvar.","Review trades and fees before saving.")+'</div>'+
+      '<div><strong>'+L("Posição","Holdings")+'</strong>'+L("Confira quantidades por ativo sem alterar a carteira.","Check quantities without changing holdings.")+'</div>'+
+      '<div><strong>'+L("Movimentação","Activity")+'</strong>'+L("Compare proventos com a agenda sem alterar o caixa.","Check payouts against the calendar without changing cash.")+'</div></div>'+
+      '<button type="button" class="botao" data-acao="csv" id="cart-escolher" disabled>'+L("Escolher arquivo","Choose file")+'</button>'+
+      '<input type="file" id="cart-importar" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>'+
+      '<div role="status" id="cart-leitura"></div>'+
+      '<section class="cart-caixa" id="cart-conciliar" hidden></section>' +
+      '<section class="cart-caixa" id="cart-proventos-b3" hidden></section></section>' +
       '<section class="cartao" id="cart-exemplo" tabindex="-1" hidden></section>' +
       '<section class="cartao" id="cart-previa" tabindex="-1" hidden></section>' +
       '<section class="cartao cart-conta" id="cart-conta" aria-live="polite"></section>' +
       '<div id="cart-msg" class="cart-msg" role="status" hidden></div>' +
-      '<section class="cartao cart-caixa" id="cart-conciliar" hidden></section>' +
-      '<section class="cartao cart-caixa" id="cart-proventos-b3" hidden></section>' +
       '<section class="cartao cart-caixa" id="cart-estrategias" hidden></section>' +
       '<section class="cartao cart-caixa" id="cart-caixa" hidden></section>' +
       '<div id="cart-resumo"><section class="cartao"><p class="mudo">' + esc(L("Carregando a carteira…", "Loading the portfolio…")) + "</p></section></div>" +
@@ -1700,15 +1709,13 @@
         '<div class="cart-arquivo">' +
         (lista.length ? '<button type="button" class="link" data-acao="exportar">' + esc(L("Exportar CSV", "Export CSV")) + "</button>" : "") +
         '<button type="button" class="link" data-acao="csv">' + L("Importar Excel B3 ou CSV","Import B3 Excel or CSV") +
-        '</button><input type="file" id="cart-importar" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>' +
+        '</button>' +
         (lista.length ? (ui.confirmar === "tudo" ?
           '<button type="button" class="link perigo" data-acao="apagar-tudo-sim">' + esc(L("Confirmar: apagar todos os " + lista.length + " lançamentos de ativos e manter o caixa", "Confirm: delete all " + lista.length + " trades and keep the ledger")) + '</button> <button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
           '<button type="button" class="link perigo" data-acao="apagar-tudo">' + esc(L("Apagar compras e vendas", "Delete trades")) + "</button>") : "") +
         "</div>" +
         '<p class="mudo cart-nota">' + esc(L("CSV: data;tipo;ticker;quantidade;preco;custos (compra ou venda; data aaaa-mm-dd ou dd/mm/aaaa; título do Tesouro pelo nome, como Tesouro IPCA+ 2035, ou pelo código da exportação).",
           "CSV: date,type,ticker,quantity,price,costs (buy or sell; date yyyy-mm-dd; Tesouro bonds by name, like Tesouro IPCA+ 2035, or by the code in the export).")) + "</p>";
-      var inp = el("cart-importar");
-      if (inp) inp.addEventListener("change", function () { if (inp.files && inp.files[0]) importar(inp.files[0]); inp.value = ""; });
     }
 
     function exportar() {
@@ -1719,7 +1726,7 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     }
-    var abrirPrevia;
+    var abrirPrevia,conferencia;
     function ligarImportacao() {
       var destino = estado.origem === "conta" ? conta.usuario.id : "local";
       const dia=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
@@ -1742,7 +1749,9 @@
           el("cart-msg").scrollIntoView({block:"center"});
         }
       });
-      el("cart-csv").disabled = false;
+      el("cart-csv").disabled = el("cart-escolher").disabled = false;
+      const inp=el("cart-importar");
+      inp.onchange=()=>{if(inp.files[0]) importar(inp.files[0]);inp.value="";};
       if(destino!=="local"){
         const b=document.createElement("button");
         b.className="link";b.type="button";
@@ -1761,18 +1770,36 @@
     }
     let lendo=0;
     async function importar(arquivo) {
+      if(!abrirPrevia?.cancelar()) return;
       const pedido=++lendo;
+      const aviso=el("cart-leitura");
+      for(const id of ["cart-conciliar","cart-proventos-b3"]){
+        el(id).hidden=true;el(id).replaceChildren();
+      }
+      aviso.textContent="";
+      aviso.closest("section").scrollIntoView({block:"start"});
       if(/\.xlsx$/i.test(arquivo.name)){
+        aviso.textContent=L("Identificando relatório…","Identifying report…");
         const mensagens={
-          formula:L("A aba contém fórmulas. Use o relatório original sem fórmulas.","Formulas detected. Use the original report without formulas."),
-          limite:L("Use até 8 MB e 5.000 negócios. Divida o período.","Use up to 8 MB and 5,000 trades. Split the date range."),
-          ambiguo:L("Há mais de uma aba de negociação. Envie uma por vez.","Multiple trading sheets. Use one at a time.")
+          formula:L("Use o relatório original sem fórmulas.","Use the original report without formulas."),
+          limite:L("Use até 8 MB e 5.000 linhas por aba.","Use up to 8 MB and 5,000 rows per sheet."),
+          ambiguo:L("Confira se há relatórios misturados ou colunas repetidas. Use um relatório por arquivo.","Check for mixed reports or duplicate columns. Use one report per file."),
+          valor:L("Há valor de operação ausente ou inválido.","Missing or invalid transaction amount."),
+          data:L("Confira as datas do relatório e o último pregão disponível.","Check report dates and the latest available trading day."),
+          duplicada:L("Mesmo ativo e conta repetidos. Confira a divisão da custódia.","Repeated asset and account. Check custody splits."),
+          saldo:L("Confira códigos e quantidades inteiras da posição.","Check symbols and whole units in holdings."),
+          lado:L("Não foi possível distinguir crédito e débito.","Could not identify credit or debit.")
         };
         try{
-          const itens=await window.RealTermsExcel.ler(arquivo);
-          if(minha===rodada&&pedido===lendo) await abrirPrevia(itens,"Excel B3");
+          const {tipo,dados}=await window.RealTermsExcel.ler(arquivo);
+          if(minha!==rodada||pedido!==lendo) return;
+          aviso.textContent="";
+          if(tipo==="negociacao") await abrirPrevia(dados,"Excel B3");
+          else if(!conferencia?.vigente()) aviso.textContent=L("Reabra a carteira e tente novamente.","Reopen your portfolio and try again.");
+          else if(tipo==="posicao") window.RealTermsExcel.montar(el("cart-conciliar"),conferencia,dados);
+          else window.RealTermsProventosB3.montar(el("cart-proventos-b3"),conferencia,dados);
         }catch(e){
-          if(minha===rodada&&pedido===lendo) mostrarMsg(mensagens[e.message]||L("Use o Excel de Negociação da B3 (.xlsx) com data, tipo, mercado, código, quantidade e preço. Para Posição ou Movimentação, use os painéis de conferência da B3.","Use B3 Negociação (.xlsx) with date, side, market, symbol, quantity and price. For Posição or Movimentação, use the B3 reconciliation panels."),"erro");
+          if(minha===rodada&&pedido===lendo) aviso.textContent=mensagens[e.message]||L("Não reconhecemos a planilha. Use o Excel original de Negociação, Posição ou Movimentação da B3.","Unrecognized workbook. Use a B3 Negociação, Posição or Movimentação export.");
         }
         return;
       }
@@ -2001,10 +2028,8 @@
       const painelCaixa = el("cart-caixa");
       if (window.RealTermsCaixa && !estado.erroConta && (estado.origem==="local" || uidCaixa)) {
         const fimCaixa = window.DADOS.cotacoes_em || estado.ultimoPregao;
-        const conferencia={X,lista:estado.lista,series:estado.series,conhecidos:CONHECIDOS,fim:fimCaixa,
+        conferencia={X,lista:estado.lista,series:estado.series,conhecidos:CONHECIDOS,fim:fimCaixa,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa};
-        window.RealTermsExcel.montar(el("cart-conciliar"),conferencia);
-        window.RealTermsProventosB3.montar(el("cart-proventos-b3"),conferencia);
         window.RealTermsCaixa.montar(painelCaixa,{X,uid:uidCaixa,sb:conta.sb,lista:estado.lista,
           series:estado.series,indices:estado.I,fim:fimCaixa,usd,exportar,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});

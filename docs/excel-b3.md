@@ -1,4 +1,21 @@
-# Negociações da B3 em Excel
+# Central de importação
+
+Em Carteira, selecione um arquivo por vez. Os três relatórios XLSX da B3
+usam a mesma entrada. A identificação depende das colunas das abas visíveis,
+independentemente do nome do arquivo. Para posição, mantenha os nomes das
+abas de ações e fundos. Relatórios de tipos diferentes no mesmo arquivo
+são recusados. O CSV continua reservado a operações. Selecionar outro
+arquivo substitui a prévia sem confirmar o lote.
+
+Para validar uma exportação real anonimizada, preserve os cabeçalhos,
+tipos das células e abas. Remova dados pessoais, substitua contas e
+instituições por identificadores fictícios distintos e confira os metadados.
+Em um perfil local separado, compare os negócios e custos com a planilha,
+as quantidades totais por ativo e os créditos por data e tipo. Confira se
+uma segunda leitura marca repetições e se as conferências preservam o caixa.
+Não adicione extratos reais ao repositório.
+
+## Negociações da B3 em Excel
 
 Na Área do Investidor, exporte o relatório de Negociação em XLSX. Em Carteira,
 escolha Importar Excel B3 ou CSV. O navegador descompacta o arquivo e lê os
@@ -53,7 +70,7 @@ necessários. A decisão de contratar exige orçamento e autorização separados
 
 ## Conferência de posições
 
-Em Carteira, abra **Conferir posição da B3** e selecione o relatório de
+Em Carteira, abra a **Central de importação** e selecione o relatório de
 Posição em XLSX. A conferência é local e independente da importação e da
 pesquisa. Não cria transações, não altera custos e não envia dados da
 planilha ao servidor. O painel lê as abas visíveis de ações e fundos
@@ -73,7 +90,7 @@ podem explicar diferenças. O resultado não comprova custo ou rentabilidade.
 
 ## Conferência de proventos
 
-Em Carteira, abra **Conferir proventos da B3** e selecione o relatório de
+Em Carteira, abra a **Central de importação** e selecione o relatório de
 Movimentação em XLSX. A aba deve conter Entrada/Saída, Data, Movimentação,
 Produto e Valor da Operação. O produto deve começar pelo ticker. A comparação
 inicial usa as datas extremas das linhas até o fechamento disponível.

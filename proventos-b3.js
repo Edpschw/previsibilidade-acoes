@@ -93,7 +93,7 @@
     linhas.sort((a,b)=>Math.max(b.recebido,b.previsto)-Math.max(a.recebido,a.previsto)||b.dia.localeCompare(a.dia)||a.t.localeCompare(b.t));
     return {linhas,recebido,previsto,pendentes,semFonte:[...semFonte]};
   }
-  function montar(c,{X,lista,series,fim,vigente}){
+  function montar(c,{X,lista,series,fim,vigente},rel){
     const {L,esc}=X;
     const formato=X.nf(2),din=v=>v==null?"–":"R$ "+formato.format(v/100);
     const rot={dividendo:L("Dividendo","Dividend"),jcp:L("JCP","Interest on equity"),rendimento:L("Rendimento","Income")};
@@ -107,23 +107,22 @@
       ambiguo:L("Use uma única aba de movimentações, sem colunas repetidas.","Use one activity sheet with no duplicate columns."),
       formula:L("Use a aba original sem fórmulas.","Use the original sheet without formulas."),
       limite:L("Reduza o período. Limite de 8 MB e 5.000 movimentos.","Shorten the period. Limit of 8 MB and 5,000 entries.")};
+    if(rel.inicio>fim) throw Error("data");
     c.hidden=false;
-    c.innerHTML=`<details><summary>${L("Conferir proventos da B3","Reconcile B3 payouts")}</summary>
-      <p class="mudo">${L("Escolha o Excel de Movimentação da B3. A conferência local compara dividendos, JCP e rendimentos em reais com a agenda da carteira. Não altera lançamentos, caixa ou rentabilidade.","Choose the B3 Movimentação workbook. This local check compares dividends, interest on equity and income in BRL with your portfolio calendar. Trades, cash and performance stay unchanged.")}</p>
+    c.innerHTML=`<h3>${L("Conferir proventos da B3","Reconcile B3 payouts")}</h3>
+      <p class="mudo">${L("A conferência local compara dividendos, JCP e rendimentos em reais com a agenda da carteira. Não altera lançamentos, caixa ou rentabilidade.","This local check compares dividends, interest on equity and income in BRL with your portfolio calendar. Trades, cash and performance stay unchanged.")}</p>
       <form class="cx-form">
-        <label>${L("Movimentação (.xlsx)","Activity (.xlsx)")}<input required type="file" accept=".xlsx"></label>
         <label>${L("De","From")}<input type="date" required min="1990-01-01" max="${fim}"></label>
         <label>${L("Até","Through")}<input type="date" required min="1990-01-01" max="${fim}"></label>
         <button disabled class="botao" type="submit">${L("Comparar proventos","Compare payouts")}</button>
         <button class="link" type="reset">${L("Limpar","Clear")}</button>
       </form>
-      <p class="mudo" data-periodo></p><p role="status"></p><div class="b3-resultado"></div></details>`;
-    const form=c.querySelector("form"),[arquivo,de,ate,botao]=form.elements;
+      <p class="mudo" data-periodo></p><p role="status"></p><div class="b3-resultado"></div>`;
+    const form=c.querySelector("form"),[de,ate,botao]=form.elements;
     const aviso=c.querySelector("[role=status]"),area=c.querySelector(".b3-resultado"),periodo=c.querySelector("[data-periodo]");
-    let rel=null,pedido=0,agenda;
+    let agenda;
     function apagar(){aviso.textContent="";area.replaceChildren();}
-    function limpar(){pedido++;rel=null;botao.disabled=true;de.value=ate.value=periodo.textContent="";apagar();}
-    form.onreset=limpar;
+    form.onreset=()=>{c.hidden=true;c.replaceChildren();document.getElementById("cart-csv").focus();};
     de.oninput=ate.oninput=apagar;
     function erro(e){
       apagar();
@@ -153,22 +152,10 @@
       }catch(e){erro(e);}
     }
     form.onsubmit=e=>{e.preventDefault();mostrar();};
-    arquivo.onchange=async()=>{
-      limpar();
-      const f=arquivo.files[0],n=pedido;
-      if(!f) return;
-      aviso.textContent=L("Lendo extrato…","Reading statement…");
-      try{
-        const dados=await window.RealTermsExcel.ler(f,false,extrair);
-        if(n!==pedido||!vigente()) return;
-        if(dados.inicio>fim) throw Error("data");
-        rel=dados;
-        de.value=rel.inicio;ate.value=rel.fim>fim?fim:rel.fim;
-        periodo.textContent=L("Período sugerido pelas datas do arquivo, limitado a ","Suggested period based on file dates, capped at ")+X.data(fim)+L(". Ajuste para o intervalo completo exportado.",". Adjust to the full exported interval.");
-        botao.disabled=false;
-        mostrar();
-      }catch(e){if(n===pedido&&vigente()) erro(e);}
-    };
+    de.value=rel.inicio;ate.value=rel.fim>fim?fim:rel.fim;
+    periodo.textContent=L("Período sugerido pelas datas do arquivo, limitado a ","Suggested period based on file dates, capped at ")+X.data(fim)+L(". Ajuste para o intervalo completo exportado.",". Adjust to the full exported interval.");
+    botao.disabled=false;
+    mostrar();
   }
   window.RealTermsProventosB3={extrair,comparar,montar};
 })();

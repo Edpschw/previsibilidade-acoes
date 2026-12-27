@@ -112,7 +112,21 @@
   }
   const elementos=(e,n)=>Array.from(e.getElementsByTagNameNS("*",n));
   const textoCel=e=>elementos(e,"t").map(t=>t.textContent).join("");
-  async function ler(arquivo,conferencia=false,extrair=converter){
+  // Identificar pelo conteúdo, sem depender do nome escolhido ao baixar.
+  function identificar(linhas){
+    const tipos=new Set();
+    for(const [n,cel] of linhas){
+      if(n>21) break;
+      const c=cel.map(v=>norm(v).replace(/\s*\/\s*/g,"/"));
+      const tem=grupo=>grupo.some(k=>c.includes(k));
+      if(["data","tipo","mercado","ticker","quantidade","preco"].every(k=>tem(aliases[k]))) tipos.add("negociacao");
+      if(["entrada/saida","data","movimentacao","produto","valor da operacao"].every(k=>c.includes(k))) tipos.add("movimentacao");
+      if(c.includes("produto")&&tem(aliases.ticker)&&tem(["instituicao","corretora"])&&tem(["quantidade","quantidade total","qtd. total"])) tipos.add("posicao");
+    }
+    exigir(tipos.size<=1,"ambiguo");
+    return [...tipos][0];
+  }
+  async function ler(arquivo){
     exigir(arquivo.size<=8e6,"limite");
     const abrir=zip(await arquivo.arrayBuffer());
     const livro=await abrir("xl/workbook.xml"),rel=await abrir("xl/_rels/workbook.xml.rels");
@@ -121,12 +135,10 @@
     exigir(folhas.length<=12,"limite");
     const ref=await abrir("xl/sharedStrings.xml");
     const textos=ref?elementos(ref,"si").map(textoCel):[];
-    let itens;
+    let itens,tipo,abaInvalida=false;
     const foto={saldos:new Map(),dia:null,abas:0,ignoradas:0};
     for(const folha of folhas){
-      if(conferencia&&!/^(acoes|acao|fiis?|fundos?( imobiliarios?| de investimento(s)?( imobiliarios?)?)?)( - .*| \(.*\))?$/.test(norm(folha.getAttribute("name")))){
-        foto.ignoradas++;continue;
-      }
+      const custodia=/^(acoes|acao|fiis?|fundos?( imobiliarios?| de investimento(s)?( imobiliarios?)?)?)( - .*| \(.*\))?$/.test(norm(folha.getAttribute("name")));
       const id=folha.getAttribute("r:id")||folha.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
       const r=elementos(rel,"Relationship").find(r=>r.getAttribute("Id")===id);
       const alvo=r?.getAttribute("Target")||"";
@@ -149,7 +161,14 @@
         }
         linhas.push([n,cel]);
       }
-      if(conferencia){
+      const detectado=identificar(linhas);
+      if(!detectado&&custodia&&linhas.some(([,cel])=>cel.some(v=>norm(v)))) abaInvalida=true;
+      if(!detectado || (detectado==="posicao"&&!custodia)){
+        foto.ignoradas++;continue;
+      }
+      exigir(!tipo||tipo===detectado,"ambiguo");
+      tipo=detectado;
+      if(tipo==="posicao"){
         exigir(!elementos(doc,"f").length,"formula");
         if(!linhas.some(([,cel])=>cel.some(v=>norm(v)))){foto.ignoradas++;continue;}
         const parte=posicoes(linhas);
@@ -163,14 +182,15 @@
         }
         continue;
       }
-      let lote;
-      try{lote=extrair(linhas);}catch(e){if(e.message==="layout") continue;throw e;}
+
       exigir(!elementos(doc,"f").length,"formula");
       exigir(!itens,"ambiguo");
-      itens=lote;
+      itens=tipo==="negociacao"?converter(linhas):window.RealTermsProventosB3.extrair(linhas);
     }
-    if(conferencia){exigir(foto.abas,"layout");return foto;}
-    exigir(itens,"layout");return itens;
+    exigir(tipo!=="posicao"||!abaInvalida,"layout");
+    if(tipo==="posicao"&&foto.abas) itens=foto;
+    exigir(itens,"layout");
+    return {tipo,dados:itens};
   }
   // A custódia é só uma referência para leitura. Não gerar negócios nem
   // transportar contas ou nomes das instituições para o resultado.
@@ -245,53 +265,26 @@
     return resultado.sort((a,b)=>Math.abs(b.dif||0)-Math.abs(a.dif||0)||
       Math.max(b.b3,b.site)-Math.max(a.b3,a.site)||a.t.localeCompare(b.t));
   }
-  function montar(c,op){
+  function montar(c,op,foto){
     const {X,lista,series,conhecidos,fim,vigente}=op,{L,esc}=X;
     const nomes={igual:L("Confere","Match"),diverge:L("Divergência","Mismatch"),fora:L("Fora da cobertura","Outside coverage"),
       parcial:L("Revisar histórico","Review history"),soB3:L("Só no arquivo","File only"),soSite:L("Só na carteira","Portfolio only")};
-    const msg={
-      duplicada:L("Mesmo ativo e conta repetidos. Confira a divisão da custódia antes de comparar.","Repeated asset and account. Check custody splits before comparing."),
-      data:L("Confira a data de referência. Use uma única data até ","Check the report date. Use a single date through ")+X.data(fim)+".",
-      saldo:L("Confira códigos e quantidades. Use saldos totais inteiros, sem posições vendidas.","Check symbols and quantities. Use whole units without short positions."),
-      formula:L("Use a planilha original sem fórmulas.","Use the original workbook without formulas."),
-      ambiguo:L("Há colunas ou posições ambíguas entre as abas. Confira o arquivo.","Ambiguous columns or positions across sheets. Review the file."),
-      limite:L("Arquivo acima do limite. Use até 8 MB e 5.000 linhas por aba.","File too large. Use up to 8 MB and 5,000 rows per sheet.")
-    };
+    exigir(!foto.dia||foto.dia<=fim&&foto.dia>="1990-01-01","data");
     c.hidden=false;
-    c.innerHTML=`<details><summary>${L("Conferir posição da B3","Reconcile B3 holdings")}</summary>
-      <p class="mudo">${L("Escolha o Excel de Posição da Área do Investidor. Confira ações e FIIs de todas as instituições. A leitura é local e não altera seus lançamentos.","Select the Posição workbook from Área do Investidor. Compare stocks and FIIs across institutions. Files stay on this device and your trades stay unchanged.")}</p>
+    c.innerHTML=`<h3>${L("Conferir posição da B3","Reconcile B3 holdings")}</h3>
+      <p class="mudo">${L("Confira ações e FIIs de todas as instituições. A leitura é local e não altera seus lançamentos.","Compare stocks and FIIs across institutions. Files stay on this device and your trades stay unchanged.")}</p>
       <form class="cx-form">
-      <label>${L("Posição da B3 (.xlsx)","B3 holdings (.xlsx)")}<input required type="file" accept=".xlsx"></label>
       <label>${L("Data da posição","Holdings date")}<input required type="date" min="1990-01-01" max="${fim}"></label>
       <button type="submit" class="botao" disabled>${L("Comparar quantidades","Compare quantities")}</button>
       <button type="reset" class="link">${L("Limpar","Clear")}</button></form>
-      <p role="status"></p><div class="b3-resultado"></div></details>`;
-    const form=c.querySelector("form"),[arquivo,dia,botao]=form.elements;
+      <p role="status"></p><div class="b3-resultado"></div>`;
+    const form=c.querySelector("form"),[dia,botao]=form.elements;
     const aviso=c.querySelector("[role=status]"),area=c.querySelector(".b3-resultado");
-    let foto=null,pedido=0;
-    function limpar(){
-      pedido++;foto=null;botao.disabled=true;dia.value="";dia.readOnly=false;
-      area.replaceChildren();aviso.textContent="";
-    }
-    form.onreset=limpar;
+    form.onreset=()=>{c.hidden=true;c.replaceChildren();document.getElementById("cart-csv").focus();};
     dia.oninput=()=>{area.replaceChildren();aviso.textContent="";};
-    arquivo.onchange=async()=>{
-      limpar();
-      const f=arquivo.files[0],n=pedido;
-      if(!f) return;
-      aviso.textContent=L("Lendo posição…","Reading holdings…");
-      try{
-        const dados=await ler(f,true);
-        if(n!==pedido||!vigente()) return;
-        exigir(!dados.dia||dados.dia<=fim&&dados.dia>="1990-01-01","data");
-        foto=dados;
-        if(foto.dia){dia.value=foto.dia;dia.readOnly=true;}
-        botao.disabled=false;
-        aviso.textContent=foto.dia?L("Data encontrada na planilha.","Date found in the workbook."):L("Informe a data de referência do relatório.","Enter the report date.");
-      }catch(e){
-        if(n===pedido&&vigente()) aviso.textContent=msg[e.message]||L("Use o relatório Posição com Produto, Instituição, Código de Negociação e Quantidade nas abas de ações ou fundos.","Use the Posição report with Produto, Instituição, Código de Negociação and Quantidade on stock or fund sheets.");
-      }
-    };
+    if(foto.dia){dia.value=foto.dia;dia.readOnly=true;}
+    botao.disabled=false;
+    aviso.textContent=foto.dia?L("Data encontrada na planilha.","Date found in the workbook."):L("Informe a data de referência do relatório.","Enter the report date.");
     form.onsubmit=e=>{
       e.preventDefault();
       if(!foto||!vigente()) return;
@@ -307,6 +300,7 @@
       <tbody>${linhas.map(x=>`<tr><td>${esc(x.t)}</td><td class="num">${valor(x.b3)}</td><td class="num">${valor(x.site)}</td>
       <td class="num">${x.dif>0?"+":""}${valor(x.dif)}</td><td>${nomes[x.estado]}</td></tr>`).join("")}</tbody></table></div>`;
     };
+    if(foto.dia) form.requestSubmit();
   }
-  window.RealTermsExcel={ler,converter,custo,posicoes,comparar,montar,norm,numero,data};
+  window.RealTermsExcel={ler,identificar,converter,custo,posicoes,comparar,montar,norm,numero,data};
 })();

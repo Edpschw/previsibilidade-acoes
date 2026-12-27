@@ -103,3 +103,10 @@ const semData={...ag,pagos:[],pendentes:[{t:"PETR4",com:inicio,pag:fim,tipo:"div
 assert.equal(cruza(extrato(credito(2)),semData).linhas[0].estado,"revisar");
 assert.equal(cruza(extrato(credito(2)),semData).previsto,0);
 console.log("OK · proventos, JCP bruto e líquido, débitos, parcelas e datas incertas");
+
+assert.equal(B.identificar([[1,cab]]),"negociacao");
+assert.equal(B.identificar([[1,["Relatório"]],[3,col]]),"posicao");
+assert.equal(B.identificar([[1,cabMov]]),"movimentacao");
+assert.equal(B.identificar([[1,["Produto","Quantidade"]]]),undefined);
+assert.throws(()=>B.identificar([[1,cab],[2,cabMov]]),/ambiguo/);
+console.log("OK · identificação de relatórios e rejeição de cabeçalhos mistos");

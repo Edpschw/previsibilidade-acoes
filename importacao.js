@@ -238,6 +238,11 @@
       desenhar();
     }
     fechar();
+    abrir.cancelar=()=>{
+      if(ocupado||!vigente()) return false;
+      fechar();
+      return true;
+    };
     return abrir;
   }
   window.RealTermsImportacao = {prever,retrato,alterar,reverter,ligar,limpar};
