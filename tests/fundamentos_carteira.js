@@ -35,10 +35,31 @@ const ptax={d0:"2025-01-02",dd:[1,3,1],v:[5,6,7,8]};
 perto(F.media(ptax,"2025-01-06"),6);
 assert.equal(F.media(ptax,"2025-09-30"),null);
 assert.equal(F.media({...ptax,v:[5,0,7,8]},"2025-01-06"),null);
-const resultado=itr.empresas.PETR4;
-if(resultado?.receita) {
-  for (const fim of [resultado.antes,resultado.fim]) {
-    const taxa=F.media(window.INDICES.ptax,fim);
-    if(taxa!=null) assert.ok(Number.isFinite(taxa)&&taxa>0);
+const metade=Math.floor(dados.empresas.length/2);
+const grupos=F.listas(dados.empresas,dados.empresas.slice(0,metade).flatMap(e=>e.tickers),()=>true);
+assert.equal(grupos.carteira.length,metade);
+assert.equal(grupos.favoritos.length,dados.empresas.length-metade);
+const todas=Object.values(grupos).flat();
+assert.equal(new Set(todas.map(x=>x.e.cnpj)).size,dados.empresas.length);
+let n=0,semMargem=0;
+for(const {e} of todas) {
+  const r=itr.empresas[e.ticker];
+  if(!r) continue;
+  const taxas=[r.antes,r.fim].map(fim=>F.media(window.INDICES.ptax,fim));
+  for(const chave of ["receita","lucro_liquido","margem"]) {
+    const br=F.metrica(r,chave),us=F.metrica(r,chave,taxas);
+    if(chave==="margem") {
+      assert.deepEqual(br,us);
+      if(r.receita?.some(v=>v<=0)) {
+        assert.equal(br.mudanca,null);
+        semMargem++;
+      }
+    } else if(r[chave]) {
+      perto(br.atual,r[chave][1]);
+      if(taxas[1]) perto(us.atual,br.atual/taxas[1]);
+      else assert.equal(us.atual,null);
+    }
+    n+=2;
   }
 }
+console.log(n,"combinações, empresas sem margem por receita não positiva",semMargem);

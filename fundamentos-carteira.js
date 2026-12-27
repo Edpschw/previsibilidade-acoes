@@ -81,10 +81,14 @@
         const cor=mudanca>0?"pos":mudanca<0?"neg":"";
         const variacao=mudanca==null?"–":(mudanca>0?"+":"")+(margem?X.nf(2).format(100*mudanca)+L(" p.p."," pp"):X.pct(mudanca,2));
         const aviso=prod.alerta(e)?`<a class="neg" href="#/qualidade/${e.ticker}">${L("Revisão","Review")}</a>`:"";
+        const motivo=!r ? "" : margem && r.receita?.some(v=>v<=0) ?
+          L("Margem exige receita positiva","Margin requires positive revenue") :
+          antes==null || atual==null ? L("Dados incompletos","Incomplete data") :
+          !margem && antes<=0 ? L("Base anterior sem valor positivo","Nonpositive prior value") : "";
         const datas=r?X.data(r.antes)+" → "+X.data(r.fim):L("Sem períodos comparáveis","No comparable periods");
         return `<div class="dre-item"><div><b>${codigos.map(t=>`<a href="#/${t}">${esc(t)}</a>`).join(" / ")}</b> ${aviso}
           <small>${esc(X.nomeCurto(e.nome))}</small></div>
-          <div><span>${fmt(antes)} → ${fmt(atual)}</span><small>${datas}</small></div>
+          <div><span>${fmt(antes)} → ${fmt(atual)}</span><small>${datas}</small>${motivo?"<small>"+motivo+"</small>":""}</div>
           <strong class="${cor}">${variacao}</strong></div>`;
       }
       lista.innerHTML=`<p class="mudo">${vista==="favoritos"?L("Empresas favoritas fora da carteira. Não entram no saldo nem no retorno.","Watchlist companies outside the portfolio. Excluded from value and returns."):L("Empresas com posição aberta.","Companies with open positions.")}</p>
