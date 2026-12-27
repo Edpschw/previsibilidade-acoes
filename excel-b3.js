@@ -126,6 +126,7 @@
     exigir(tipos.size<=1,"ambiguo");
     return [...tipos][0];
   }
+  const abaCustodia=nome=>/^(acoes|acao|fiis?|fundos?( imobiliarios?| de investimento(s)?( imobiliarios?)?)?)( - .*| \(.*\))?$/.test(norm(nome).replace(/^posicao\s*[-–]\s*/,""));
   async function ler(arquivo){
     exigir(arquivo.size<=8e6,"limite");
     const abrir=zip(await arquivo.arrayBuffer());
@@ -138,7 +139,7 @@
     let itens,tipo,abaInvalida=false;
     const foto={saldos:new Map(),dia:null,abas:0,ignoradas:0};
     for(const folha of folhas){
-      const custodia=/^(acoes|acao|fiis?|fundos?( imobiliarios?| de investimento(s)?( imobiliarios?)?)?)( - .*| \(.*\))?$/.test(norm(folha.getAttribute("name")));
+      const custodia=abaCustodia(folha.getAttribute("name"));
       const id=folha.getAttribute("r:id")||folha.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
       const r=elementos(rel,"Relationship").find(r=>r.getAttribute("Id")===id);
       const alvo=r?.getAttribute("Target")||"";
@@ -197,8 +198,11 @@
   function posicoes(linhas){
     const saldos=new Map(),vistos=new Set();
     let mapa,dia=null;
-    for(const [n,cel] of linhas){
-      if(!cel.some(v=>norm(v))) continue;
+    // Algumas exportações da B3 trazem o total financeiro abaixo de
+    // “Total”, ambos isolados na coluna Valor Atualizado no fim da aba.
+    const registros=linhas.filter(([,cel])=>cel.some(v=>norm(v)));
+    const isolado=(cel,i)=>cel.every((v,j)=>j===i||!norm(v));
+    for(const [n,cel] of registros){
       if(!mapa){
         const campos=cel.map(norm);
         if(campos.some(c=>aliases.tipo.includes(c)||aliases.data.includes(c)||c==="movimentacao")) throw Error("layout");
@@ -210,7 +214,16 @@
         const t=indice(aliases.ticker),q=indice(["quantidade","quantidade total","qtd. total"]);
         const inst=indice(["instituicao","corretora"]),conta=indice(["conta","conta de investimento"]);
         const ref=indice(["data da posicao","data de posicao","data de referencia","data base","data-base"]);
-        if(t>=0&&q>=0&&inst>=0&&campos.includes("produto")) mapa={t,q,inst,conta,ref};
+        if(t>=0&&q>=0&&inst>=0&&campos.includes("produto")){
+          mapa={t,q,inst,conta,ref};
+          const i=campos.indexOf("valor atualizado");
+          if(i>=0&&registros.length>=3){
+            const titulo=registros.at(-2)[1],valor=registros.at(-1)[1];
+            if(norm(titulo[i])==="total"&&isolado(titulo,i)&&isolado(valor,i)&&Number.isFinite(numero(valor[i]))){
+              registros.splice(-2);
+            }
+          }
+        }
         else exigir(n<=20,"layout");
         continue;
       }
@@ -272,7 +285,7 @@
     exigir(!foto.dia||foto.dia<=fim&&foto.dia>="1990-01-01","data");
     c.hidden=false;
     c.innerHTML=`<h3>${L("Conferir posição da B3","Reconcile B3 holdings")}</h3>
-      <p class="mudo">${L("Confira ações e FIIs de todas as instituições. A leitura é local e não altera seus lançamentos.","Compare stocks and FIIs across institutions. Files stay on this device and your trades stay unchanged.")}</p>
+      <p class="mudo">${L("Confira ações e FIIs de todas as instituições. ETFs, renda fixa, Tesouro e resumos de proventos ficam fora desta comparação. A leitura é local e não altera seus lançamentos.","Compare stocks and FIIs across institutions. ETFs, fixed income, Treasury bonds and payout summaries are excluded. Files stay on this device and your trades stay unchanged.")}</p>
       <form class="cx-form">
       <label>${L("Data da posição","Holdings date")}<input required type="date" min="1990-01-01" max="${fim}"></label>
       <button type="submit" class="botao" disabled>${L("Comparar quantidades","Compare quantities")}</button>
@@ -284,7 +297,8 @@
     dia.oninput=()=>{area.replaceChildren();aviso.textContent="";};
     if(foto.dia){dia.value=foto.dia;dia.readOnly=true;}
     botao.disabled=false;
-    aviso.textContent=foto.dia?L("Data encontrada na planilha.","Date found in the workbook."):L("Informe a data de referência do relatório.","Enter the report date.");
+    aviso.textContent=L("Abas lidas","Sheets read")+" "+foto.abas+" · "+L("Ignoradas","Skipped")+" "+foto.ignoradas+
+      " · "+L("Informe a data de referência do relatório.","Enter the report date.");
     form.onsubmit=e=>{
       e.preventDefault();
       if(!foto||!vigente()) return;
@@ -302,5 +316,5 @@
     };
     if(foto.dia) form.requestSubmit();
   }
-  window.RealTermsExcel={ler,identificar,converter,custo,posicoes,comparar,montar,norm,numero,data};
+  window.RealTermsExcel={ler,abaCustodia,identificar,converter,custo,posicoes,comparar,montar,norm,numero,data};
 })();

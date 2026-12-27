@@ -110,3 +110,14 @@ assert.equal(B.identificar([[1,cabMov]]),"movimentacao");
 assert.equal(B.identificar([[1,["Produto","Quantidade"]]]),undefined);
 assert.throws(()=>B.identificar([[1,cab],[2,cabMov]]),/ambiguo/);
 console.log("OK · identificação de relatórios e rejeição de cabeçalhos mistos");
+
+// Relatório consolidado com total financeiro vertical e abas de outras classes.
+assert(B.abaCustodia("Posição - Ações"));
+assert(B.abaCustodia("Posição - Fundo de Investimento"));
+assert(B.abaCustodia("Ações"));
+for(const aba of ["Posição - ETF","Posição - Renda Fixa","Posição - Tesouro Direto","Proventos Recebidos"]) assert(!B.abaCustodia(aba));
+const planilha=[[1,[...col,"Valor Atualizado"]],[2,linha(1,12)],[3,[]],[4,[,,,,,,,"Total"]],[5,[,,,,,,,450]]];
+assert.equal(B.posicoes(planilha).saldos.get("PETR4"),12);
+assert.throws(()=>B.posicoes(planilha.slice(0,-1)),/saldo/);
+assert.throws(()=>B.posicoes([...planilha.slice(0,-1),[5,["Outro",,,,,,,450]]]),/saldo/);
+console.log("OK · posição consolidada, seleção de abas e total vertical");

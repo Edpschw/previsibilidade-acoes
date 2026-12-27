@@ -74,7 +74,9 @@ Em Carteira, abra a **Central de importação** e selecione o relatório de
 Posição em XLSX. A conferência é local e independente da importação e da
 pesquisa. Não cria transações, não altera custos e não envia dados da
 planilha ao servidor. O painel lê as abas visíveis de ações e fundos
-compatíveis. Exige Produto, Instituição, Código de Negociação e Quantidade.
+compatíveis, inclusive com o prefixo “Posição - ”. O total financeiro em
+duas linhas no fim da coluna Valor Atualizado não é uma posição. As abas
+de ETF, renda fixa, Tesouro e resumo de proventos não entram. Exige Produto, Instituição, Código de Negociação e Quantidade.
 Usa a quantidade total, sem somar novamente as disponíveis e indisponíveis.
 Um ticker pode aparecer em várias contas. Repetições na mesma instituição e
 conta ou em mais de uma aba exigem revisão. Posições vendidas e fracionárias
