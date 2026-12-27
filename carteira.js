@@ -1781,6 +1781,7 @@
       if(/\.xlsx$/i.test(arquivo.name)){
         aviso.textContent=L("Identificando relatório…","Identifying report…");
         const mensagens={
+          resumo:L("Este é o resumo de negociações. Para importar, escolha o Excel detalhado da B3 com a coluna Data do Negócio e uma linha por operação. Nenhum lançamento foi salvo.","This is a trading summary. Choose the detailed B3 workbook with a Data do Negócio column and one row per trade. No trades were saved."),
           formula:L("Use o relatório original sem fórmulas.","Use the original report without formulas."),
           limite:L("Use até 8 MB e 5.000 linhas por aba.","Use up to 8 MB and 5,000 rows per sheet."),
           ambiguo:L("Confira se há relatórios misturados ou colunas repetidas. Use um relatório por arquivo.","Check for mixed reports or duplicate columns. Use one report per file."),

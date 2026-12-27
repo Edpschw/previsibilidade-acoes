@@ -17,7 +17,11 @@ Não adicione extratos reais ao repositório.
 
 ## Negociações da B3 em Excel
 
-Na Área do Investidor, exporte o relatório de Negociação em XLSX. Em Carteira,
+Na Área do Investidor, exporte o relatório detalhado de Negociação em XLSX
+com Data do Negócio e uma linha por operação. A aba Negociação - Resumo
+contém totais e preços médios por período. Se vier sozinha, a central pede
+o arquivo detalhado. Se acompanhar os negócios, é ignorada para evitar
+contagem dupla. Em Carteira,
 escolha Importar Excel B3 ou CSV. O navegador descompacta o arquivo e lê os
 dados das operações. A planilha, instituição e outras colunas ficam de fora do
 lote. O site pode baixar séries públicas dos códigos cobertos para a prévia.

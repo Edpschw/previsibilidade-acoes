@@ -121,3 +121,9 @@ assert.equal(B.posicoes(planilha).saldos.get("PETR4"),12);
 assert.throws(()=>B.posicoes(planilha.slice(0,-1)),/saldo/);
 assert.throws(()=>B.posicoes([...planilha.slice(0,-1),[5,["Outro",,,,,,,450]]]),/saldo/);
 console.log("OK · posição consolidada, seleção de abas e total vertical");
+
+const resumoB3=["Código de Negociação","Período (Inicial)","Período (Final)","Instituição","Quantidade (Compra)","Quantidade (Venda)","Quantidade (Líquida)","Preço Médio (Compra)","Preço Médio (Venda)"];
+assert.equal(B.identificar([[1,resumoB3]]),"resumo");
+assert.throws(()=>B.converter([[1,resumoB3],[2,["TEST3","01/01/2026","31/01/2026","Teste",10,3,7,20,21]]]),/layout/);
+assert.throws(()=>B.identificar([[1,resumoB3],[2,cab]]),/ambiguo/);
+console.log("OK · resumo de negociações não gera operações");

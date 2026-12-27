@@ -120,6 +120,7 @@
       const c=cel.map(v=>norm(v).replace(/\s*\/\s*/g,"/"));
       const tem=grupo=>grupo.some(k=>c.includes(k));
       if(["data","tipo","mercado","ticker","quantidade","preco"].every(k=>tem(aliases[k]))) tipos.add("negociacao");
+      if(tem(aliases.ticker)&&["periodo (inicial)","periodo (final)","quantidade (compra)","quantidade (venda)"].every(k=>c.includes(k))) tipos.add("resumo");
       if(["entrada/saida","data","movimentacao","produto","valor da operacao"].every(k=>c.includes(k))) tipos.add("movimentacao");
       if(c.includes("produto")&&tem(aliases.ticker)&&tem(["instituicao","corretora"])&&tem(["quantidade","quantidade total","qtd. total"])) tipos.add("posicao");
     }
@@ -136,7 +137,7 @@
     exigir(folhas.length<=12,"limite");
     const ref=await abrir("xl/sharedStrings.xml");
     const textos=ref?elementos(ref,"si").map(textoCel):[];
-    let itens,tipo,abaInvalida=false;
+    let itens,tipo,abaInvalida=false,resumo=false;
     const foto={saldos:new Map(),dia:null,abas:0,ignoradas:0};
     for(const folha of folhas){
       const custodia=abaCustodia(folha.getAttribute("name"));
@@ -163,6 +164,8 @@
         linhas.push([n,cel]);
       }
       const detectado=identificar(linhas);
+      // Uma aba de totais pode acompanhar os negócios detalhados.
+      if(detectado==="resumo"){resumo=true;foto.ignoradas++;continue;}
       if(!detectado&&custodia&&linhas.some(([,cel])=>cel.some(v=>norm(v)))) abaInvalida=true;
       if(!detectado || (detectado==="posicao"&&!custodia)){
         foto.ignoradas++;continue;
@@ -190,7 +193,7 @@
     }
     exigir(tipo!=="posicao"||!abaInvalida,"layout");
     if(tipo==="posicao"&&foto.abas) itens=foto;
-    exigir(itens,"layout");
+    exigir(itens,!tipo&&resumo?"resumo":"layout");
     return {tipo,dados:itens};
   }
   // A custódia é só uma referência para leitura. Não gerar negócios nem
