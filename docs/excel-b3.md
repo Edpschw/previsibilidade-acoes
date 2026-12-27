@@ -3,7 +3,7 @@
 Em Carteira, selecione um arquivo por vez. Os três relatórios XLSX da B3
 usam a mesma entrada. A identificação depende das colunas das abas visíveis,
 independentemente do nome do arquivo. Para posição, mantenha os nomes das
-abas de ações e fundos. Relatórios de tipos diferentes no mesmo arquivo
+abas de ações, ETFs e fundos. Relatórios de tipos diferentes no mesmo arquivo
 são recusados. O CSV continua reservado a operações. Selecionar outro
 arquivo substitui a prévia sem confirmar o lote.
 
@@ -34,7 +34,7 @@ A leitura exige uma única folha visível compatível com Data do Negócio, Tipo
 de Movimentação, Mercado, Código de Negociação, Quantidade e Preço. Valor,
 quando presente, confere o produto com tolerância de um centavo. Custos ou
 Taxas são opcionais no arquivo. Aceitamos o calendário de 1900, texto
-dd/mm/aaaa ou ISO, negócios à vista e fracionários de ações e FIIs cobertos.
+dd/mm/aaaa ou ISO, negócios à vista e fracionários de ações, ETFs e FIIs cobertos.
 Operações com F final em mercado fracionário voltam ao ticker da posição.
 Não converter saldos de Posição, eventos de Movimentação, derivativos ou
 Tesouro em compras. Limites de 8 MB, 5.000 negócios e 24 MB descompactados
@@ -77,10 +77,10 @@ necessários. A decisão de contratar exige orçamento e autorização separados
 Em Carteira, abra a **Central de importação** e selecione o relatório de
 Posição em XLSX. A conferência é local e independente da importação e da
 pesquisa. Não cria transações, não altera custos e não envia dados da
-planilha ao servidor. O painel lê as abas visíveis de ações e fundos
+planilha ao servidor. O painel lê as abas visíveis de ações, ETFs e fundos
 compatíveis, inclusive com o prefixo “Posição - ”. O total financeiro em
 duas linhas no fim da coluna Valor Atualizado não é uma posição. As abas
-de ETF, renda fixa, Tesouro e resumo de proventos não entram. Exige Produto, Instituição, Código de Negociação e Quantidade.
+de renda fixa, Tesouro e resumo de proventos não entram. Exige Produto, Instituição, Código de Negociação e Quantidade.
 Usa a quantidade total, sem somar novamente as disponíveis e indisponíveis.
 Um ticker pode aparecer em várias contas. Repetições na mesma instituição e
 conta ou em mais de uma aba exigem revisão. Posições vendidas e fracionárias
@@ -119,3 +119,21 @@ A conferência não grava dados, não baixa direitos e não modifica o retorno.
 O teste de referência usa o formato ilustrado no
 [exemplo público de Movimentação](https://github.com/JulioCesar82/gerar-IR-de-renda-variavel/blob/main/documentation/example-b3-files/movimentacao-exemplo.json).
 Execute `node tests/excel_b3.js` e `node tests/agenda_carteira.js`.
+
+## Cobertura adicional da carteira
+
+O arquivo data/historico/_carteira.js tem apenas séries públicas, separadas
+do ranking e das páginas de empresas. Cotações à vista da B3 com fator de
+cotação, incluindo BDI 14 e 58. BOVA11 e IVVB11 começam em 2024. As ações
+começam em 2020. AZUL4 e GOLL4 terminam no último negócio do código em 2025.
+Não se presume conversão em novos papéis. Se restar saldo, a posição fica
+marcada como histórica e o valor usa o último fechamento disponível.
+
+BTOW3 é consolidado em AMER3. VVAR3 e VIIA3 são consolidados em BHIA3.
+A prévia Excel mostra as substituições. Os negócios conservam preços e
+quantidades originais. Os grupamentos entram na data do evento. Não há
+ajuste automático de frações vendidas em leilão. A série inicial usa
+as cotações COTAHIST de 2020 a 2026, a costura e os eventos da revisão
+ec801a07 do histórico público de AMER3 e BHIA3. Os preços adicionais são
+atualizados por scripts/series_carteira.py no processamento diário. Eventos
+societários e novos proventos desses ativos precisam de revisão separada.

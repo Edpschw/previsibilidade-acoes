@@ -47,6 +47,8 @@
       const tipo=norm(get("tipo"));
       let ticker=String(get("ticker")??"").trim().toUpperCase();
       if(fracao) ticker=ticker.replace(/(\d)F$/,"$1");
+      const original=ticker;
+      ticker=window.RealTermsCarteira.codigoAtual(ticker);
       const x={ticker,tipo:["compra","c"].includes(tipo)?"compra":["venda","v"].includes(tipo)?"venda":"",
         data:data(get("data")),quantidade:numero(get("quantidade"),true),preco:numero(get("preco")),
         custos:norm(get("custos"))?custo(get("custos")):null};
@@ -56,7 +58,7 @@
       else if(!Number.isSafeInteger(x.quantidade)) falha="quantidade";
       else if(norm(get("total"))&&!(Math.abs(numero(get("total"))-x.preco*x.quantidade)<=0.010001)) falha="total";
       else if(x.custos!==null&&!Number.isFinite(x.custos)) falha="custos";
-      out.push({linha,x,falha,excel:true,pendente:x.custos===null});
+      out.push({linha,x,falha,original:original===ticker?null:original,excel:true,pendente:x.custos===null});
       exigir(out.length<=5000,"limite");
     }
     exigir(out.length,"layout");
@@ -127,7 +129,7 @@
     exigir(tipos.size<=1,"ambiguo");
     return [...tipos][0];
   }
-  const abaCustodia=nome=>/^(acoes|acao|fiis?|fundos?( imobiliarios?| de investimento(s)?( imobiliarios?)?)?)( - .*| \(.*\))?$/.test(norm(nome).replace(/^posicao\s*[-–]\s*/,""));
+  const abaCustodia=nome=>/^(etfs?|acoes|acao|fiis?|fundos?( imobiliarios?| de investimento(s)?( imobiliarios?)?)?)( - .*| \(.*\))?$/.test(norm(nome).replace(/^posicao\s*[-–]\s*/,""));
   async function ler(arquivo){
     exigir(arquivo.size<=8e6,"limite");
     const abrir=zip(await arquivo.arrayBuffer());
@@ -230,7 +232,7 @@
         else exigir(n<=20,"layout");
         continue;
       }
-      const t=String(cel[mapa.t]??"").trim().toUpperCase();
+      const t=window.RealTermsCarteira.codigoAtual(String(cel[mapa.t]??"").trim().toUpperCase());
       if(!t&&/^total( geral)?$/.test(norm(cel[0]))) continue;
       const q=numero(cel[mapa.q],true);
       exigir(/^[A-Z0-9]{4}\d{1,2}$/.test(t)&&Number.isSafeInteger(q)&&q>=0&&q<=1e10,"saldo");
@@ -262,10 +264,10 @@
       let site=null,estado,dif=null;
       if(!Object.hasOwn(conhecidos,t)) estado="fora";
       else if(!ops) estado="soB3";
-      else if(!s||!s.datas.length||s.datas.at(-1)<dia||ops.some(x=>x.data<s.datas[0])) estado="parcial";
+      else if(!s||!s.datas.length||ops.some(x=>x.data<s.datas[0])) estado="parcial";
       else{
         const p=C.posicao(s,ops,{ate:dia,recusarExcesso:true});
-        if(p.avisos.length||!Number.isFinite(p.qtd)) estado="parcial";
+        if((s.datas.at(-1)<dia&&(!s.encerrado||p.qtd>1e-8))||p.avisos.length||!Number.isFinite(p.qtd)) estado="parcial";
         else{
           site=p.qtd;
           if(b3===null) estado="soSite";
@@ -288,7 +290,7 @@
     exigir(!foto.dia||foto.dia<=fim&&foto.dia>="1990-01-01","data");
     c.hidden=false;
     c.innerHTML=`<h3>${L("Conferir posição da B3","Reconcile B3 holdings")}</h3>
-      <p class="mudo">${L("Confira ações e FIIs de todas as instituições. ETFs, renda fixa, Tesouro e resumos de proventos ficam fora desta comparação. A leitura é local e não altera seus lançamentos.","Compare stocks and FIIs across institutions. ETFs, fixed income, Treasury bonds and payout summaries are excluded. Files stay on this device and your trades stay unchanged.")}</p>
+      <p class="mudo">${L("Confira ações, ETFs e FIIs de todas as instituições. Renda fixa, Tesouro e resumos de proventos ficam fora desta comparação. A leitura é local e não altera seus lançamentos.","Compare stocks, ETFs and FIIs across institutions. Fixed income, Treasury bonds and payout summaries are excluded. Files stay on this device and your trades stay unchanged.")}</p>
       <form class="cx-form">
       <label>${L("Data da posição","Holdings date")}<input required type="date" min="1990-01-01" max="${fim}"></label>
       <button type="submit" class="botao" disabled>${L("Comparar quantidades","Compare quantities")}</button>

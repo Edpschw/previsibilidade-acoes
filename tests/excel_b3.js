@@ -115,7 +115,8 @@ console.log("OK · identificação de relatórios e rejeição de cabeçalhos mi
 assert(B.abaCustodia("Posição - Ações"));
 assert(B.abaCustodia("Posição - Fundo de Investimento"));
 assert(B.abaCustodia("Ações"));
-for(const aba of ["Posição - ETF","Posição - Renda Fixa","Posição - Tesouro Direto","Proventos Recebidos"]) assert(!B.abaCustodia(aba));
+assert(B.abaCustodia("Posição - ETF"));
+for(const aba of ["Posição - Renda Fixa","Posição - Tesouro Direto","Proventos Recebidos"]) assert(!B.abaCustodia(aba));
 const planilha=[[1,[...col,"Valor Atualizado"]],[2,linha(1,12)],[3,[]],[4,[,,,,,,,"Total"]],[5,[,,,,,,,450]]];
 assert.equal(B.posicoes(planilha).saldos.get("PETR4"),12);
 assert.throws(()=>B.posicoes(planilha.slice(0,-1)),/saldo/);
@@ -127,3 +128,33 @@ assert.equal(B.identificar([[1,resumoB3]]),"resumo");
 assert.throws(()=>B.converter([[1,resumoB3],[2,["TEST3","01/01/2026","31/01/2026","Teste",10,3,7,20,21]]]),/layout/);
 assert.throws(()=>B.identificar([[1,resumoB3],[2,cab]]),/ambiguo/);
 console.log("OK · resumo de negociações não gera operações");
+
+// Histórico adicional da carteira. Nenhuma transação real é necessária.
+require("../data/historico/_carteira.js");
+const adicionais=C.extrasCarteira();
+for(const t of ["BOVA11","IVVB11","AMER3","BHIA3","AZUL4","GOLL4"]){
+  const h=adicionais[t];
+  assert(h.extra);
+  assert.equal(h.precos.length,h.datas.length);
+  assert(h.precos.every(p=>p>0&&Number.isFinite(p)));
+  assert(h.datas.every((d,i)=>i===0||d>h.datas[i-1]));
+  assert.equal(C.problema({...a.x,ticker:t,data:h.datas.at(-1)},adicionais),"");
+  assert.equal(C.problema({...a.x,ticker:t,data:"2018-01-01"},adicionais),"serieExtra");
+}
+for(const [antes,atual,q] of [["VVAR3","BHIA3",25],["VIIA3","BHIA3",25],["BTOW3","AMER3",100]]){
+  const item=lote(outra(5,antes))[0];
+  assert.equal(item.original,antes);
+  assert.equal(item.x.ticker,atual);
+  const compra={...item.x,data:"2021-03-01",quantidade:q,custos:0};
+  const venda={...compra,tipo:"venda",data:"2024-12-02",quantidade:1};
+  const p=C.posicao(adicionais[atual],[compra,venda],{recusarExcesso:true});
+  assert.equal(p.avisos.length,0);
+  assert.equal(p.qtd,0);
+}
+const antiga={...a.x,ticker:"GOLL4",data:"2024-06-03",custos:0};
+assert(adicionais.GOLL4.datas.includes(antiga.data));
+assert.equal(C.problema({...antiga,data:"2026-01-05"},adicionais),"serieExtra");
+assert(C.consolidar([antiga],adicionais,null,false).carteira.avisos.some(x=>x.tipo==="historicoEncerrado"));
+assert.equal(pos(linha(1,3,"BOVA11")).saldos.get("BOVA11"),3);
+assert.equal(pos(linha(1,3,"VVAR3")).saldos.get("BHIA3"),3);
+console.log("OK · ETFs, mudanças de código, grupamentos e séries encerradas");

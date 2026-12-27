@@ -9,13 +9,13 @@
     // Um mesmo negócio reimportado do Excel pode ter recebido custos na primeira prévia.
     const identidade=itens[0]?.excel ? x=>assinatura({...x,custos:0}) : assinatura;
     const vistos = new Set(anteriores.map(identidade)), grupos = new Map(), C = window.RealTermsCarteira;
-    const linhas = itens.map(({linha,x,falha,pendente}) => {
+    const linhas = itens.map(({linha,x,falha,pendente,original}) => {
       const problema=falha || validar(x) || (!series[x.ticker] ? "historico" : "");
       const chave = identidade(x), repetida = !problema && vistos.has(chave);
       const conferir=pendente && !problema && (!repetida || aceitas.has(linha));
       const erro=problema || (conferir && x.custos==null ? "ausente" : "");
       if (!erro) vistos.add(chave);
-      const l = {linha,x,erro,repetida,pendente:conferir,selecionada:!erro && (!repetida || aceitas.has(linha))};
+      const l = {linha,x,original,erro,repetida,pendente:conferir,selecionada:!erro && (!repetida || aceitas.has(linha))};
       if (l.selecionada) {
         if (!grupos.has(x.ticker)) grupos.set(x.ticker, []);
         grupos.get(x.ticker).push(l);
@@ -177,7 +177,7 @@
             const valor = (x,fmt=preco) => Number.isFinite(x) ? fmt.format(x) : "–";
             const opcao = l.repetida ? `<label><input type="checkbox" data-linha="${l.linha}" ${aceitas.has(l.linha)?"checked":""}>
               ${L("Incluir repetição","Include duplicate")} #${l.linha}</label>` : "";
-            return `<tr><td>${l.linha}</td><td>${esc(x.data)} · ${esc(tipo)} · ${esc(x.ticker)}</td>
+            return `<tr><td>${l.linha}</td><td>${esc(x.data)} · ${esc(tipo)} · ${l.original?esc(l.original)+" → ":""}${esc(x.ticker)}</td>
               <td data-campo="${cab[2]}">${valor(x.quantidade,numero)}</td><td data-campo="${cab[3]}">${valor(x.preco)}</td><td data-campo="${cab[4]}">${l.pendente?`<input class="b3-custo" inputmode="decimal" aria-label="${cab[4]} #${l.linha}" data-custo="${l.linha}" placeholder="–" value="${x.custos??""}">`:valor(x.custos)}</td>
               <td>${opcao}${l.erro ? '<span class="neg">'+esc(avisos[l.erro])+'</span>' : opcao ? "" : L("Válida","Valid")}</td></tr>`;
           }).join("")}</tbody></table></div>

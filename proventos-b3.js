@@ -36,8 +36,9 @@
       const lado=norm(get("entrada/saida"));
       const debito=["debito","saida","d"].includes(lado);
       if(!debito&&!["credito","entrada","c"].includes(lado)) throw Error("lado");
-      const t=String(get("produto")??"").trim().toUpperCase().match(/^([A-Z0-9]{4}\d{1,2})(?=\s|[-–—]|$)/)?.[1];
+      let t=String(get("produto")??"").trim().toUpperCase().match(/^([A-Z0-9]{4}\d{1,2})(?=\s|[-–—]|$)/)?.[1];
       if(!t){ignoradas++;continue;}
+      t=window.RealTermsCarteira.codigoAtual(t);
       let valor=get("valor da operacao");
       if(debito&&typeof valor==="string") valor=valor.replace(/^\s*-\s*/,"");
       const v=numero(valor),centavos=cents(debito?Math.abs(v):v);

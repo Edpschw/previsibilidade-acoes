@@ -610,6 +610,11 @@ def main():
     import dividendos
     from versionar import versionar
     dividendos.gravar(base)
+    try:
+        import series_carteira
+        series_carteira.atualizar()
+    except Exception as erro:
+        print(f"::warning::Mantidas séries adicionais da carteira. {erro}")
     versionar()
 
     # A Carteira continua disponível se a estatística da B3 atrasar.
