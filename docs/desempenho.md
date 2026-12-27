@@ -151,3 +151,19 @@ para o patrimônio final. A função agrupa por data e exige uma única troca
 de sinal para garantir unicidade. Casos com várias trocas ficam sem taxa,
 mesmo quando poderiam ter uma solução única. O retorno por cotas continua
 independente, sobre os ativos investidos.
+
+## Carteiras por estratégia
+
+O painel divide as posições abertas por quantidade. A carteira padrão fica
+com o saldo livre. Os grupos têm nome, instituição e meta opcional em pontos
+base. Os pesos usam o valor investido com preço, sem caixa ou direitos.
+O arredondamento acumulado preserva o total em centavos. Uma transferência
+reclassifica a posição atual sem lançar compra, venda, saque ou aporte.
+Custos, proventos, TIR e comparação por cotas são consolidados.
+
+A quantidade reservada é fixa. Novas compras ficam na padrão. Depois de
+vendas, eventos ou correções, reveja a divisão. Se a quantidade não bastar,
+o painel suspende os pesos e permite devolver o ativo à padrão. A divisão
+não é um histórico de custódia. O CSV das operações não transporta os grupos.
+Sem login, a chave é realterms-estrategias-v1. Com login, a tabela
+estrategias_carteira usa a versão da leitura para rejeitar conflitos.

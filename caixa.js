@@ -111,26 +111,25 @@
     const taxa=tir(doc.mov,r.fim,r.patrimonio,fx);
     return taxa==null?{erro:"tir"}:{taxa};
   }
-  function armazenamento(sb,uid) {
-    const chave="realterms-caixa-v1";
+  function armazenamento(sb,uid,tabela="caixa_carteira",chave="realterms-caixa-v1",checar=validar) {
     let revisao=null;
     async function ler() {
       let linha;
       if(uid) {
-        const r=await sb.from("caixa_carteira").select("extrato,revisao").eq("user_id",uid).maybeSingle();
+        const r=await sb.from(tabela).select("extrato,revisao").eq("user_id",uid).maybeSingle();
         if(r.error) throw r.error;
         linha=r.data;
       } else linha=JSON.parse(window.localStorage.getItem(chave)||"null");
-      if(linha && (!linha.revisao||!validar(linha.extrato))) throw Error("invalido");
+      if(linha && (!linha.revisao||!checar(linha.extrato))) throw Error("invalido");
       revisao=linha?.revisao??null;
       return linha?.extrato??null;
     }
     async function salvar(doc) {
-      if(doc && !validar(doc)) throw Error("invalido");
+      if(doc && !checar(doc)) throw Error("invalido");
       const nova=doc?window.crypto.randomUUID():null;
       const linha={extrato:doc,revisao:nova};
       if(uid) {
-        const t=sb.from("caixa_carteira");
+        const t=sb.from(tabela);
         const q=revisao ? (doc?t.update(linha):t.delete()).eq("user_id",uid).eq("revisao",revisao)
           :t.insert({...linha,user_id:uid});
         const r=await q.select("revisao");

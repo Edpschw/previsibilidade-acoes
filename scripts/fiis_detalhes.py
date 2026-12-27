@@ -874,6 +874,13 @@ def escrever_fundo(t, corpo):
                                    f"(window.FII=window.FII||{{}})[{json.dumps(t)}]={js};\n", encoding="utf-8")
 
 
+def para_carteira(corpo):
+    """Só a janela com preços diários preservados, sem estimar eventos."""
+    return {**{k: corpo[k] for k in ("cnpj", "isin")},
+            "rd": [r for r in corpo["rd"] if r[0] >= "2026-01-01"],
+            "ev": [e for e in corpo["ev"] if not e.get("data") or e["data"] >= "2026-01-01"]}
+
+
 def escrever_lista(dados):
     js = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
     SAIDA_LISTA.write_text("// Gerado por scripts/fiis_detalhes.py — não edite à mão.\nwindow.FIIS_DET=" + js + ";\n", encoding="utf-8")
@@ -1098,6 +1105,7 @@ def main():
             "credito": {"ref": ref_atv[:10], "lista": credito[:15], "n": len(credito), "total": sum(x[2] for x in credito)} if ref_atv else None,
             "outros_fundos": {"ref": ref_atv[:10], "lista": outros_fundos[:10], "n": len(outros_fundos), "total": sum(x[1] for x in outros_fundos)} if ref_atv else None,
         }
+        reg["carteira"] = para_carteira(corpo)
         escrever_fundo(cod, corpo)
 
     escrever_lista({

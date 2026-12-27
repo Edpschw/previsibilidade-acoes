@@ -79,6 +79,8 @@
         '<div class="fii-periodos">' + [1, 3, 6, 12, 0].map(m =>
           '<button type="button" data-prazo="' + m + '">' + (m ? m + "M" : L("Tudo", "All")) + '</button>').join("") +
         '</div><div id="fii-grafico" aria-live="polite"></div>' +
+        '<p class="mudo">'+L("O gráfico mostra apenas preços, sem rendimentos.","The chart shows prices only, excluding distributions.")+" "+
+        (window.RealTermsCarteira?.fundosCarteira?.()[f.ticker]?'<a href="#/carteira">'+L("Disponível na carteira desde janeiro de 2026.","Available in portfolios from January 2026.")+'</a>':L("Sem cobertura de retorno total na carteira.","No portfolio total return coverage."))+"</p>"+
         (f.quebra ? '<p>' + L("Série limitada por mudança brusca de preço em ", "Series limited by a price jump on ") + data(f.quebra) + '.</p>' : "") +
         comparar(f.ticker) + '</div></section><div id="fii-detalhes" class="fii-detalhes"></div><section class="fii-pagina">' + fontes + '</section>';
       if (D12) D12.secoes(app.querySelector("#fii-detalhes"), f);

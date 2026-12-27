@@ -78,7 +78,7 @@ def montar(registros, anterior=None):
     fim = max(r[0] for r in atuais.values())
     if fim < anterior.get("cotacoes_em", ""):
         raise ValueError("As cotações recuariam. Última versão preservada.")
-    inicio = (date.fromisoformat(fim) - timedelta(days=395)).isoformat()
+    inicio = min("2026-01-01", (date.fromisoformat(fim) - timedelta(days=395)).isoformat())
     fundos = []
     for t, (dia, nome, preco, volume, isin) in sorted(atuais.items()):
         if dia != fim:

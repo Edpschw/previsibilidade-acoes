@@ -628,6 +628,7 @@
     if (!x || (x.tipo !== "compra" && x.tipo !== "venda")) return "tipo";
     if (!conhecidos || !conhecidos[x.ticker]) return "ticker";
     if (!dataValida(x.data) || x.data < "1990-01-01") return "data";
+    if (conhecidos[x.ticker].fii && (!conhecidos[x.ticker].datas.includes(x.data)||!Number.isInteger(x.quantidade))) return "fii";
     if (hoje && x.data > hoje) return "data_futura";
     if (conhecidos[x.ticker].titulo && x.data >= conhecidos[x.ticker].venc) return "vencido";
     if (!(x.quantidade > 0) || x.quantidade > 1e10) return "quantidade";
@@ -873,7 +874,13 @@
     return carregarScript("data/historico/tesouro/" + codigo + ".js?v=" + versao(), function () { return !!(window.TITULOS && window.TITULOS[codigo]); });
   }
   /** o histórico decodificado de uma ação ou de um título, carregando o arquivo se preciso */
+  let cacheFundos;
+  function fundosCarteira(){
+    if(!cacheFundos) cacheFundos=window.RealTermsEstrategias?.fundos(window.FIIS,window.FIIS_DET,window.DADOS?.cotacoes_em)||{};
+    return cacheFundos;
+  }
   function carregarSerie(tk) {
+    if(fundosCarteira()[tk]) return Promise.resolve(fundosCarteira()[tk]);
     if (ehTitulo(tk)) return carregarTitulo(tk).then(function () { return decodificarTitulo(window.TITULOS[tk]); });
     return carregarHist(tk).then(function () { return decodificar(window.HIST[tk]); });
   }
@@ -905,6 +912,8 @@
     var hoje = hojeLocal();
     var CONHECIDOS = {}, TICKERS = [], PELO_NOME = {};
     X.EMPRESAS.forEach(function (e) { e.tickers.forEach(function (t) { CONHECIDOS[t] = e; TICKERS.push({ t: t, e: e }); }); });
+    const fundos=fundosCarteira();
+    for(const [t,e] of Object.entries(fundos)){CONHECIDOS[t]=e;TICKERS.push({t,e});}
     function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
     // títulos do Tesouro: entram na lista (e nos nomes que o campo aceita) quando o arquivo chega
     var comTitulos = false;
@@ -945,6 +954,7 @@
     /** "ações" ou "títulos" (no singular para 1), para os textos */
     function unidades(tk, n) {
       var um = Math.abs(n - 1) < 1e-9;
+      if(fundos[tk]) return um?L("cota","unit"):L("cotas","units");
       return ehTitulo(tk) ? (um ? L("título", "bond") : L("títulos", "bonds")) : (um ? L("ação", "share") : L("ações", "shares"));
     }
     /** taxa de compra como o Tesouro mostra: "IPCA + 7,53%", "14,36%" ou "Selic + 0,05%" */
@@ -975,7 +985,8 @@
     }
     var ERROS = {
       tipo: L("Escolha compra ou venda.", "Choose buy or sell."),
-      ticker: L("Escolha um ativo da lista: as ações do Ibovespa, que o site acompanha, ou um título do Tesouro Direto.", "Pick an asset from the list: the Ibovespa stocks the site covers or a Tesouro Direto bond."),
+      ticker: L("Escolha uma ação, FII habilitado ou título do Tesouro da lista.","Choose a listed stock, eligible FII or Treasury bond."),
+      fii: L("Use cotas inteiras e um pregão disponível desde janeiro de 2026.","Use whole units and a covered trading day from January 2026 onward."),
       data: L("Data inválida.", "Invalid date."),
       data_futura: L("A data não pode ser depois de hoje.", "The date can't be in the future."),
       vencido: L("O título já tinha vencido nessa data: no vencimento, o Tesouro resgata tudo sozinho.", "The bond had already matured on that date: at maturity, the Tesouro redeems it automatically."),
@@ -1007,12 +1018,13 @@
       '<button type="button" class="botao sec" id="cart-csv" data-acao="csv" disabled>' + L("Importar CSV","Import CSV") + "</button>" +
       '<button type="button" class="link" data-acao="exemplo" aria-expanded="false" aria-controls="cart-exemplo">' +
       L("Ver exemplo fictício","View fictional example") + "</button></div>" +
-      '<p class="mudo">' + L("Acompanhe ações e títulos do Tesouro. Registre preços e custos em R$, inclusive na visão em dólares.",
-        "Track stocks and Brazilian Treasury bonds. Enter prices and fees in BRL, even in the USD view.") + "</p></section>" +
+      '<p class="mudo">' + L("Acompanhe ações, títulos do Tesouro e " + Object.keys(fundos).length + " FIIs com rendimentos conferidos desde janeiro de 2026. Registre preços e custos em R$, inclusive na visão em dólares.",
+        "Track stocks, Brazilian Treasury bonds and " + Object.keys(fundos).length + " FIIs with verified distributions from January 2026. Enter prices and fees in BRL, even in the USD view.") + "</p></section>" +
       '<section class="cartao" id="cart-exemplo" tabindex="-1" hidden></section>' +
       '<section class="cartao" id="cart-previa" tabindex="-1" hidden></section>' +
       '<section class="cartao cart-conta" id="cart-conta" aria-live="polite"></section>' +
       '<div id="cart-msg" class="cart-msg" role="status" hidden></div>' +
+      '<section class="cartao cart-caixa" id="cart-estrategias" hidden></section>' +
       '<section class="cartao cart-caixa" id="cart-caixa" hidden></section>' +
       '<div id="cart-resumo"><section class="cartao"><p class="mudo">' + esc(L("Carregando a carteira…", "Loading the portfolio…")) + "</p></section></div>" +
       '<section class="cartao cart-dre" id="cart-dre" hidden></section>' +
@@ -1099,7 +1111,7 @@
         '<button type="button" data-valor="compra" aria-pressed="' + (tipo === "compra") + '">' + esc(L("Compra", "Buy")) + "</button>" +
         '<button type="button" data-valor="venda" aria-pressed="' + (tipo === "venda") + '">' + esc(L("Venda", "Sell")) + "</button></div></div>" +
         '<label class="cart-campo cart-campo-ticker"><span class="sim-rot">' + esc(L("Ativo", "Asset")) + "</span>" +
-        '<input id="cart-ticker" type="text" spellcheck="false" placeholder="' + esc(L("PETR4 ou Tesouro IPCA+ 2035", "PETR4 or Tesouro IPCA+ 2035")) + '" value="' + (x ? esc(textoCampo(x.ticker)) : "") + '" role="combobox" aria-expanded="false" aria-controls="cart-sug">' +
+        '<input id="cart-ticker" type="text" spellcheck="false" placeholder="' + esc(L("PETR4, HGLG11 ou Tesouro IPCA+ 2035", "PETR4, HGLG11 or Tesouro IPCA+ 2035")) + '" value="' + (x ? esc(textoCampo(x.ticker)) : "") + '" role="combobox" aria-expanded="false" aria-controls="cart-sug">' +
         '<ul id="cart-sug" class="sugestoes" role="listbox" hidden></ul></label>' +
         '<label class="cart-campo"><span class="sim-rot">' + esc(L("Data", "Date")) + '</span><input type="date" id="cart-data" max="' + hoje + '" value="' + (x ? v("data") : "") + '"></label>' +
         '<label class="cart-campo"><span class="sim-rot" id="cart-rot-qtd"></span><input type="number" id="cart-qtd" min="0" step="any" inputmode="decimal" value="' + v("quantidade") + '"></label>' +
@@ -1126,6 +1138,9 @@
     function rotulosForm() {
       var rq = el("cart-rot-qtd"), rp = el("cart-rot-preco");
       if (!rq || !rp) return;
+      if(fundos[lerForm().ticker]){
+        rq.textContent=L("Quantidade de cotas","Units");rp.textContent=L("Preço por cota (R$)","Price per unit (R$)");return;
+      }
       var t = ehTitulo(lerForm().ticker);
       rq.textContent = t ? L("Quantidade de títulos", "Number of bonds") : L("Quantidade", "Shares");
       rp.textContent = t ? L("Preço por título (R$)", "Price per bond (R$)") : L("Preço por ação (R$)", "Price per share (R$)");
@@ -1289,6 +1304,7 @@
     function desenharPregao(c,d,parcial,preferencias) {
       const dia = impactos(d,t=>{
         if (ehTitulo(t)) return "Tesouro Direto";
+        if(fundos[t]) return L("Fundos imobiliários","Real estate funds");
         const e = X.POR_TICKER[t];
         return e ? X.grupoSetor(e).curto[en?1:0] : L("Outros","Other");
       });
@@ -1340,8 +1356,8 @@
       var c = el("cart-resumo"), cart = estado.carteira, t = cart.total;
       if (!estado.lista.length) {
         c.innerHTML = '<section class="cartao vazio cart-vazio"><p>' + esc(L("Nenhum lançamento ainda.", "No entries yet.")) + "</p><p>" +
-          esc(L("Comece pela primeira compra no formulário abaixo: ação, data, quantidade e preço. O site sugere o fechamento do dia.",
-            "Start with your first purchase in the form below: stock, date, number of shares and price. The site suggests that day's close.")) + "</p></section>";
+          esc(L("Comece pela primeira compra no formulário abaixo: ativo, data, quantidade e preço. O site sugere o fechamento do dia.",
+            "Start with your first purchase in the form below: asset, date, quantity and price. The site suggests that day's close.")) + "</p></section>";
         return;
       }
       var semSerie = !estado.diaria.datas.length;
@@ -1365,7 +1381,7 @@
         '<p class="mudo sim-sub">' + esc(soT ? L("Até os preços do Tesouro de ", "Up to the Tesouro prices of ") : L("Até o fechamento de ", "Up to the close of ")) + esc(X.data(estado.ultimoPregao)) +
         (usd ? esc(L(", em dólares pela PTAX de cada dia.", ", in US dollars at each day's PTAX rate.")) : ".") + "</p>" +
         cobertura + (avaliavel ? '<div class="sim-kpis">' +
-        kpi(temT ? L("Patrimônio", "Holdings value") : L("Patrimônio em ações", "Holdings value"), din(t.valor), "", esc(L("custo ", "cost ") + din(t.custo))) +
+        kpi(temT || cart.posicoes.some(p=>fundos[p.t]) ? L("Patrimônio", "Holdings value") : L("Patrimônio em ações", "Holdings value"), din(t.valor), "", esc(L("custo ", "cost ") + din(t.custo))) +
         kpi(L("Valorização", "Price gain"), sinal(t.valorizacao, din), classe(t.valorizacao), esc(pct(t.valorizacaoPct) + L(" sobre o custo", " on cost"))) +
         kpi(soT ? L("Lucro nas vendas e resgates", "Realized gain") : L("Lucro nas vendas", "Realized gain"), sinal(t.realizado, din), classe(t.realizado),
           esc(soT ? L("líquido de IR e custódia", "net of tax and custody") : temT ? L("pelo preço médio; títulos, líquido de IR e custódia", "at average cost; bonds net of tax and custody") : L("pelo preço médio", "at average cost"))) +
@@ -1432,7 +1448,7 @@
         if (a.tipo === "defasado") return "<li>" + esc(nome + L(" usa a última cotação disponível de ", " uses the last available price from ") + X.data(a.data) + ".") + "</li>";
         if (a.tipo === "sem_historico") return "<li>" + esc(CONHECIDOS[a.t] || ehTitulo(a.t) ?
           L("Não foi possível carregar o histórico de ", "Could not load history for ") + nome + L(". Tente novamente.", ". Please retry.") :
-          nome + L(" está fora do conjunto de ações acompanhadas.", " is outside the covered stocks.")) + "</li>";
+          nome + L(" está fora da cobertura atual. Sem retorno total.", " is outside current coverage. Total return unavailable.")) + "</li>";
         return "";
       }).filter(function (li,i,lista) { return lista.indexOf(li) === i; }).join("") + "</ul>";
     }
@@ -1472,7 +1488,7 @@
       var linhas = [];
       p.eventos.forEach(function (ev) { linhas.push({ d: ev.data, html: "<span>" + esc(nomeEvento(ev)) + '</span><span class="mudo">' + esc(L("quantidade ajustada", "shares adjusted")) + "</span>" }); });
       p.proventos.forEach(function (x) {
-        linhas.push({ d: x.com, html: "<span>" + esc(nomeProvento(x.tipo)) + " · " + esc(qtd(x.quantidade)) + L(" ações × ", " shares × ") + esc(reais(x.porAcao)) + "</span>" +
+        linhas.push({ d: x.com, html: "<span>" + esc(nomeProvento(x.tipo)) + " · " + esc(qtd(x.quantidade)) + (fundos[p.t]?L(" cotas × "," units × "):L(" ações × ", " shares × ")) + esc(reais(x.porAcao)) + "</span>" +
           '<span class="num">' + din(x.liquido) + (x.ir > 0.005 ? ' <small class="mudo">' + esc(L("líquido", "net")) + "</small>" : "") + "</span>" +
           '<span class="mudo">' + esc(window.RealTermsAgendaCarteira.dataIncerta(estado.series[p.t],x) ? L("data a conferir ","unverified date ")+X.data(x.pag) : x.pago ? L("pago em ", "paid on ") + X.data(x.pag) : x.pag ? L("a receber em ", "to be paid on ") + X.data(x.pag) : L("a receber", "to be paid")) + "</span>" });
       });
@@ -1544,7 +1560,7 @@
     function textoMarca(m) { return (m.tipo === "compra" ? L("C ", "B ") : L("V ", "S ")) + qtd(m.quantidade); }
 
     function graficoAcao(LC, quadro, p, s) {
-      var G = window.RealTermsGraficos, dd = G && G.diario ? G.diario(p.t) : null;
+      var G = window.RealTermsGraficos, dd = !s.fii && G && G.diario ? G.diario(p.t) : null;
       var datas = dd ? dd.datas : s.datas, vals = dd ? dd.aj : s.precos, fx = estado.fx;
       var ini = ui.desde === "tudo" ? "" : iso(Date.parse(p.inicio) - 92 * 864e5);
       var pts = [];
@@ -1924,7 +1940,7 @@
       estado.lista = lista;
       var tks = {}, nada = function () { return null; };
       lista.forEach(function (x) { tks[x.ticker] = 1; });
-      var acoes = Object.keys(tks).filter(function (t) { return !ehTitulo(t) && CONHECIDOS[t]; }), titulos = Object.keys(tks).filter(ehTitulo);
+      var acoes = Object.keys(tks).filter(function (t) { return !ehTitulo(t) && !fundos[t] && CONHECIDOS[t]; }), titulos = Object.keys(tks).filter(ehTitulo);
       return Promise.all([carregarHist("_indices").catch(nada), listaTitulos, carregarHist("_ibov").catch(nada),carregarHist("_resultados").catch(nada)]
         .concat(acoes.map(function (n) { return carregarHist(n).catch(nada); }))
         .concat(titulos.map(function (n) { return carregarTitulo(n).catch(nada); })));
@@ -1933,6 +1949,7 @@
       estado.I = window.INDICES || null;
       estado.lista.forEach(function (x) {
         if (ehTitulo(x.ticker)) { if (window.TITULOS && window.TITULOS[x.ticker]) estado.series[x.ticker] = decodificarTitulo(window.TITULOS[x.ticker]); }
+        else if (fundos[x.ticker]) estado.series[x.ticker]=fundos[x.ticker];
         else if (window.HIST && window.HIST[x.ticker]) estado.series[x.ticker] = decodificar(window.HIST[x.ticker]);
       });
       Object.assign(estado,consolidar(estado.lista,estado.series,estado.I,usd));
@@ -1946,6 +1963,9 @@
           series:estado.series,indices:estado.I,fim:fimCaixa,usd,exportar,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});
         painelCaixa.hidden=false;
+        if(!estado.semTaxa) window.RealTermsEstrategias?.montar(el("cart-estrategias"),{
+          X,uid:uidCaixa,sb:conta.sb,cart:estado.carteira,usd,rotulo,
+          vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});
       }
       if (estado.semTaxa) {
         el("cart-resumo").innerHTML = '<section class="cartao"><p class="des-cobertura">' +
@@ -1957,7 +1977,7 @@
         return;
       }
       desenharResumo();
-      window.RealTermsFundamentos.montar(el("cart-dre"),{X,abertos:estado.carteira.posicoes.map(p=>p.t),preferencias:ui});
+      window.RealTermsFundamentos.montar(el("cart-dre"),{X,abertos:estado.carteira.posicoes.filter(p=>!fundos[p.t]).map(p=>p.t),preferencias:ui});
       desenharLista();
       if (compraDireta) irCompra(compraDireta);
     }).catch(function (e) {
@@ -1978,7 +1998,7 @@
   }
 
   window.RealTermsCarteira = {
-    carregarSerie: carregarSerie, carregarListaTitulos: carregarListaTitulos,
+    fundosCarteira, carregarSerie: carregarSerie, carregarListaTitulos: carregarListaTitulos,
     render: render, transacoes: transacoes, marcadores: marcadores, ordenar: ordenar,
     // para os testes (tests/carteira_contas.js)
     decodificar: decodificar, posicao: posicao, quantidadeEm: quantidadeEm, calcular: calcular, consolidar: consolidar, diaria: diaria, impactos: impactos, anual: anual,

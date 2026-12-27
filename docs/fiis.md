@@ -70,3 +70,18 @@ Em 14/12/2026, VP por cota, soma dos rendimentos de 12 meses, P/VP e cotistas de
 ## Ampliação das fontes
 
 Os rendimentos e a vacância já entram pela seção acima. O gráfico da ficha e o comparador ainda usam só a variação do preço: o retorno total com os rendimentos reinvestidos depende de levar o histórico de `data/fiis/<CÓDIGO>.js` para essas contas.
+
+## FIIs na Carteira
+
+A ficha continua mostrando a variação de preço. A Carteira usa os preços
+diários desde janeiro de 2026 e exige correspondência de CNPJ e ISIN,
+calendário completo da cesta, fechamento atual e nenhuma quebra ou variação
+diária superior a 25% em módulo. A janela é preservada no processamento.
+Exigimos ao menos 12 rendimentos conciliados na conferência das fontes,
+sem divergências, e um por mês completo na janela, com valor confirmado
+pela B3 e Fundos.NET, data-com e pagamento válido em até 62 dias.
+O código fb comprova concordância de valores. A data de pagamento segue
+a consolidação descrita acima. Amortizações e eventos de quantidade na
+janela impedem a inclusão. Aceitam-se apenas cotas inteiras em pregões
+cobertos. A falta de cobertura retira o fundo das opções e deixa a
+posição existente sem série, com alerta de cobertura parcial.

@@ -127,3 +127,24 @@ grant update (extrato,revisao) on public.caixa_carteira to authenticated;
 drop policy if exists "caixa do titular" on public.caixa_carteira;
 create policy "caixa do titular" on public.caixa_carteira for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- Divisão das posições em estratégias, sem alterar as transações nem o caixa.
+create table if not exists public.estrategias_carteira (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  revisao uuid not null,
+  extrato jsonb not null check (
+    jsonb_typeof(extrato) = 'object'
+    and extrato ? 'grupos' and jsonb_typeof(extrato->'grupos') = 'array'
+    and jsonb_array_length(extrato->'grupos') between 1 and 50
+    and extrato ? 'partes' and jsonb_typeof(extrato->'partes') = 'array'
+    and jsonb_array_length(extrato->'partes') <= 5000
+    and octet_length(extrato::text) <= 1000000
+  )
+);
+alter table public.estrategias_carteira enable row level security;
+revoke all on public.estrategias_carteira from public, anon, authenticated;
+grant select, insert, delete on public.estrategias_carteira to authenticated;
+grant update (extrato,revisao) on public.estrategias_carteira to authenticated;
+drop policy if exists "estratégias do titular" on public.estrategias_carteira;
+create policy "estratégias do titular" on public.estrategias_carteira for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
