@@ -1420,13 +1420,14 @@
             "Start with your first purchase in the form below: asset, date, quantity and price. The site suggests that day's close.")) + "</p></section>";
         return;
       }
+      const precosParciais=Object.values(estado.series).some(s=>s?.catalogo);
       var semSerie = !estado.diaria.datas.length;
       var avaliavel = !semSerie || !t.parcial;
       var cobertura = "";
       if (t.parcial) {
         var faltantes = cart.posicoes.concat(cart.encerradas).filter(function (p) { return p.semHistorico; });
         var texto = L("Cobertura parcial. ", "Partial coverage. ");
-        if(Object.values(estado.series).some(s=>s?.catalogo)) texto+=L("O retorno dos ativos com só preço não inclui proventos nem ajustes societários. ","Price-only returns exclude payouts and corporate actions. ");
+        if(precosParciais) texto+=L("O retorno dos ativos com só preço não inclui proventos nem ajustes societários. ","Price-only returns exclude payouts and corporate actions. ");
         if (faltantes.length) {
           texto += L("Posições cotadas ", "Priced holdings ") + (semSerie ? "–" : din(t.valor)) +
             L(" · Sem preço, ao custo ", " · Unpriced, at cost ") + din(t.semPreco) + " (" +
@@ -1446,9 +1447,9 @@
         kpi(L("Valorização", "Price gain"), sinal(t.valorizacao, din), classe(t.valorizacao), esc(pct(t.valorizacaoPct) + L(" sobre o custo", " on cost"))) +
         kpi(soT ? L("Lucro nas vendas e resgates", "Realized gain") : L("Lucro nas vendas", "Realized gain"), sinal(t.realizado, din), classe(t.realizado),
           esc(soT ? L("líquido de IR e custódia", "net of tax and custody") : temT ? L("pelo preço médio; títulos, líquido de IR e custódia", "at average cost; bonds net of tax and custody") : L("pelo preço médio", "at average cost"))) +
-        kpi(soT ? L("Juros", "Coupons") : temT ? L("Proventos e juros", "Payouts and coupons") : L("Proventos", "Payouts"), din(t.semCambioProvento ? null : t.proventos + t.aReceber), "",
-          esc(t.semCambioProvento ? L("Falta PTAX", "Missing PTAX") : (t.aReceber > 0.005 ? din(t.aReceber) + L(" previstos", " expected") : L("direitos acumulados", "accrued entitlements")) + (t.ir > 0.005 ? (temT ? L(" · IR retido ", " · tax withheld ") : L(" · IR do JCP ", " · JCP tax ")) + din(t.ir) : ""))) +
-        kpi(L("Resultado total", "Total result"), sinal(t.resultado, din), classe(t.resultado), esc(t.semCambioProvento ? L("Falta PTAX", "Missing PTAX") : pct(t.resultadoPct) + L(" sobre o total comprado", " on total bought"))) +
+        kpi(soT ? L("Juros", "Coupons") : temT ? L("Proventos e juros", "Payouts and coupons") : L("Proventos", "Payouts"), din(t.semCambioProvento || (precosParciais && !(t.proventos + t.aReceber)) ? null : t.proventos + t.aReceber), "",
+          esc(t.semCambioProvento ? L("Falta PTAX", "Missing PTAX") : precosParciais ? L("cobertura parcial","partial coverage") : (t.aReceber > 0.005 ? din(t.aReceber) + L(" previstos", " expected") : L("direitos acumulados", "accrued entitlements")) + (t.ir > 0.005 ? (temT ? L(" · IR retido ", " · tax withheld ") : L(" · IR do JCP ", " · JCP tax ")) + din(t.ir) : ""))) +
+        kpi(precosParciais ? L("Resultado parcial","Partial result") : L("Resultado total", "Total result"), sinal(t.resultado, din), classe(t.resultado), esc(t.semCambioProvento ? L("Falta PTAX", "Missing PTAX") : pct(t.resultadoPct) + L(" sobre o total comprado", " on total bought"))) +
         "</div>" : "") +
         (temT && t.irTitulos + t.custodia > 0.005 ? '<p class="mudo cart-nota cart-impostos">' + esc(L("Tesouro Direto: ", "Tesouro Direto: ") + din(t.irTitulos) + L(" de IR e IOF e ", " in income tax and IOF and ") +
           din(t.custodia) + L(" de custódia da B3, já descontados dos juros, das vendas e dos resgates.", " in B3 custody, already deducted from coupons, sales and redemptions.")) + "</p>" : "") +
@@ -1471,7 +1472,7 @@
           '<div class="tabela-wrap cart-tabela"><table><thead><tr><th>' + esc(L("Ativo", "Asset")) + "</th><th>" + esc(L("Comprado", "Bought")) + "</th><th>" + esc(temT ? L("Vendido e resgatado", "Sold and redeemed") : L("Vendido", "Sold")) + "</th><th>" + esc(L("Proventos", "Payouts")) + "</th><th>" + esc(L("Resultado", "Result")) + "</th></tr></thead><tbody>" +
           cart.encerradas.map(function (p) {
             return '<tr data-sel="' + esc(p.t) + '"' + (p.t === ui.sel ? ' class="sel"' : "") + "><td>" + tkHtml(p.t) + "</td>" +
-              '<td class="num">' + din(p.comprado) + '</td><td class="num">' + din(p.vendido) + '</td><td class="num">' + din(p.semCambioProvento ? null : p.proventosRecebidos + p.aReceber) + "</td>" +
+              '<td class="num">' + din(p.comprado) + '</td><td class="num">' + din(p.vendido) + '</td><td class="num">' + din(p.semCambioProvento || estado.series[p.t]?.catalogo ? null : p.proventosRecebidos + p.aReceber) + "</td>" +
               '<td class="num ' + classe(p.resultado) + '">' + sinal(p.resultado, din) + "</td></tr>";
           }).join("") + "</tbody></table></div></section>";
       }
@@ -1490,7 +1491,7 @@
       return '<tr data-sel="' + esc(p.t) + '"' + (p.t === ui.sel ? ' class="sel"' : "") + ' tabindex="0"><td>' + tkHtml(p.t) + "</td>" +
         '<td class="num">' + qtd(p.qtd) + '</td><td class="num">' + din(p.pm) + '</td><td class="num">' + (p.preco == null ? "–" : din(p.preco)) + '</td><td class="num">' + din(p.valor) + "</td>" +
         '<td class="num ' + classe(p.valorizacao) + '">' + sinal(p.valorizacao, din) + '<small class="cart-sub">' + pct(p.valorizacaoPct) + "</small></td>" +
-        '<td class="num">' + din(p.semCambioProvento ? null : p.proventosRecebidos + p.aReceber) + '</td><td class="num ' + classe(p.resultado) + '">' + sinal(p.resultado, din) + "</td>" +
+        '<td class="num">' + din(p.semCambioProvento || estado.series[p.t]?.catalogo ? null : p.proventosRecebidos + p.aReceber) + '</td><td class="num ' + classe(p.resultado) + '">' + sinal(p.resultado, din) + "</td>" +
         '<td class="num">' + (p.peso == null ? "–" : X.pct(p.peso, 1)) + "</td></tr>";
     }
     function avisosHtml() {
