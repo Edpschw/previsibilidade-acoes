@@ -26,6 +26,11 @@ for (const {ticker} of dados.empresas) {
       assert.ok(usd && !ptax.get(semTaxa),ticker+" PTAX");
       continue;
     }
+    const dia=C.impactos(diaria,()=>"Setor");
+    const ultimo=D.periodo(diaria,{modo:"livre",inicio:diaria.datas.at(-1),fim:diaria.datas.at(-1)},I,usd);
+    assert.ok(dia && Math.abs(dia.resultado-ultimo.ganho)<1e-7,ticker+" · impacto");
+    assert.ok(Math.abs(dia.retorno-ultimo.retorno)<1e-7,ticker+" · retorno diário");
+    assert.equal(dia.ativos[0].peso,1);
     for (const modo of ["inicio","1m","3m","ano","12m"]) {
       const p = D.periodo(diaria,{modo},I,usd);
       const perto = (v,esperado) => assert.ok(Number.isFinite(v) && Math.abs(v-esperado)<1e-7,

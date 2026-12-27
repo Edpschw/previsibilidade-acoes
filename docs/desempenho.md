@@ -61,3 +61,17 @@ o mesmo painel com filtros independentes dos lançamentos reais. Nenhum dado do 
 
 A reversão de lotes na conta depende da função desfazer_importacao de db/carteira.sql.
 Se a função estiver indisponível, a prévia avisa antes da confirmação.
+
+## Último pregão
+
+A janela é sempre o último dia disponível da carteira, independente do intervalo
+do gráfico. O impacto de cada ativo é o valor final menos o anterior, menos as
+compras, mais vendas, resgates e distribuições líquidas reconhecidas no dia.
+A soma precisa bater com o resultado da janela de um dia a meio centavo.
+Em dólares, cada saldo usa sua própria PTAX. O peso é a parcela do saldo final.
+Sem saldo, o peso fica em branco. O painel mantém as posições vendidas no dia.
+
+Os setores seguem o agrupamento do Ranking. O Tesouro Direto forma um grupo
+separado. As linhas estão em ordem de impacto decrescente. As barras usam o
+maior impacto absoluto da vista como escala. O filtro Perdas destaca a maior
+perda e mantém no cabeçalho o resultado da carteira inteira.

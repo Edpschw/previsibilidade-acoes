@@ -125,4 +125,34 @@ for (const retorno of [0.12904131125892726,0.1364672767200492]) {
     assert.ok(ausente.referencia.every(x=>x===null));
   }
 }
-console.log("ok · desempenho por período");
+
+// Impacto por ativo no último fechamento, inclusive uma venda que zerou a posição.
+{
+  const papel = (t,precos,pv=[],ev=[]) => ({t,datas:datas.slice(0,2),precos,pv,ev});
+  const ativos = [
+    {s:papel("PETR3",[20,9],[[datas[0],1,"jcp",datas[4]]],[[datas[1],2,"desdobramento"]]),
+     lancs:[compra(datas[0],10,20,"PETR3")]},
+    {s:papel("PETR4",[10,13]),lancs:[compra(datas[0],10,10,"PETR4"),
+      {...compra(datas[1],10,13,"PETR4"),tipo:"venda",custos:2}]},
+    {s:papel("TEST3",[10,10]),lancs:[{...compra(datas[1],10,10),custos:1}]}
+  ];
+  const dia=C.diaria(ativos);
+  const resumo=C.impactos(dia,t=>t.startsWith("PETR")?"Petróleo":"Outro");
+  perto(resumo.resultado,15.5);
+  perto(resumo.retorno,15.5/401);
+  assert.deepEqual(resumo.ativos.map(x=>x.t),["PETR4","TEST3","PETR3"]);
+  perto(resumo.ativos[0].peso,0);
+  perto(resumo.ativos[0].ganho,28);
+  perto(resumo.ativos[2].ganho,-11.5);
+  perto(resumo.setores[0].ganho,16.5);
+  perto(resumo.setores[0].peso,180/280);
+  perto(resumo.setores[1].peso,100/280);
+  const usd=C.diaria(ativos,{fx:d=>d===datas[0]?5:6});
+  const emDolar=C.impactos(usd,()=>"Todos");
+  perto(emDolar.resultado,(280-101+128+8.5)/6-300/5);
+  perto(emDolar.setores[0].ganho,emDolar.resultado);
+  const primeiro=C.diaria([ativos[2]]);
+  perto(C.impactos(primeiro,()=>"Outro").resultado,-1);
+  assert.equal(C.impactos(C.diaria([]),()=>"Outro"),null);
+}
+console.log("ok · desempenho por período e impactos por ativo e setor");

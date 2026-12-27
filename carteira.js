@@ -328,13 +328,28 @@
     porAcao.forEach(function (dias) { dias.forEach(function (x) { marca[x.d] = 1; }); });
     var datas = Object.keys(marca).sort(), ptr = porAcao.map(function () { return -1; });
     var out = { datas: datas, valor: [], custo: [], cota: [], entradas: [], saidas: [], distribuicoes: [] }, cota = 1, vAnt = 0;
-    datas.forEach(function (d) {
+    // Guarda apenas as duas últimas marcações para explicar o resultado do pregão.
+    var anteriores = [];
+    out.ultimo = [];
+    datas.forEach(function (d, indice) {
       var V = 0, C = 0, E = 0, S = 0, P = 0, taxa = fx(d);
       porAcao.forEach(function (dias, j) {
-        var p = ptr[j];
-        while (p + 1 < dias.length && dias[p + 1].d <= d) { p++; E += dias[p].entra; S += dias[p].sai; P += dias[p].dist; }
+        var p = ptr[j], entrada = 0, saida = 0, renda = 0;
+        while (p + 1 < dias.length && dias[p + 1].d <= d) {
+          p++; entrada += dias[p].entra; saida += dias[p].sai; renda += dias[p].dist;
+        }
         ptr[j] = p;
-        if (p >= 0) { V += dias[p].qtd * dias[p].preco / taxa; C += dias[p].custo; }
+        if (p < 0) return;
+        E += entrada; S += saida; P += renda;
+        var valor = dias[p].qtd * dias[p].preco / taxa;
+        V += valor; C += dias[p].custo;
+        if (indice === datas.length - 2) anteriores[j] = valor;
+        if (indice === datas.length - 1) {
+          var antes = anteriores[j] ?? 0;
+          if (antes || valor || entrada || saida || renda) {
+            out.ultimo.push({t:validos[j].s.t, valor:valor, ganho:valor-antes-entrada+saida+renda});
+          }
+        }
       });
       var base = vAnt + E;
       if (base > EPS) cota = Math.max(0, cota * (1 + (V - vAnt - E + S + P) / base));
@@ -343,6 +358,28 @@
       vAnt = V;
     });
     return out;
+  }
+
+  function impactos(d, grupo) {
+    if (!d?.ultimo?.length) return null;
+    const saldo = d.valor.at(-1), anterior = d.valor.at(-2) ?? 0;
+    const base = anterior + d.entradas.at(-1);
+    const resultado = saldo - base + d.saidas.at(-1) + d.distribuicoes.at(-1);
+    const setores = new Map();
+    for (const x of d.ultimo) {
+      const t = grupo(x.t);
+      if (!setores.has(t)) setores.set(t,{t,valor:0,ganho:0});
+      const setor = setores.get(t);
+      setor.valor += x.valor;
+      setor.ganho += x.ganho;
+    }
+    const ordenarLinhas = lista => lista.map(x=>({...x,peso:saldo>EPS ? x.valor/saldo : null}))
+      .sort((a,b)=>b.ganho-a.ganho || b.valor-a.valor || a.t.localeCompare(b.t));
+    const ativos = ordenarLinhas(d.ultimo);
+    if (!Number.isFinite(resultado) || ativos.some(x=>!Number.isFinite(x.ganho)) ||
+        Math.abs(ativos.reduce((v,x)=>v+x.ganho,0)-resultado)>0.005) return null;
+    return {data:d.datas.at(-1), resultado, retorno:base>EPS ? resultado/base : null,
+      ativos, setores:ordenarLinhas([...setores.values()])};
   }
 
   /** Marcas do gráfico de uma ação: uma por pregão e tipo, com a soma das quantidades. A data vai para o primeiro
@@ -1238,6 +1275,56 @@
     function kpi(rot, valor, cls, sub) {
       return '<div class="sim-kpi"><span class="sim-kpi-rot">' + esc(rot) + '</span><b class="' + (cls || "") + '">' + valor + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</div>";
     }
+    function desenharPregao(c,d,parcial,preferencias) {
+      const dia = impactos(d,t=>{
+        if (ehTitulo(t)) return "Tesouro Direto";
+        const e = X.POR_TICKER[t];
+        return e ? X.grupoSetor(e).curto[en?1:0] : L("Outros","Other");
+      });
+      c.hidden = !dia;
+      if (!dia) return;
+      const opcao = (id,rot) => '<button type="button" data-vista="'+id+'">'+rot+'</button>';
+      const perdas = dia.ativos.filter(x=>x.ganho < -0.005);
+      c.innerHTML = `<div class="cart-titulo"><h2>${L("Último pregão","Last trading day")} <span class="mudo">${X.data(dia.data)}</span></h2>
+        <strong class="${classe(dia.resultado)}">${sinal(dia.resultado,din)} · ${pct(dia.retorno)}</strong></div>
+        ${parcial ? '<p class="des-cobertura">'+L("Cobertura parcial. O resultado considera apenas os dados disponíveis.","Partial coverage. Results reflect available data only.")+'</p>' : ""}
+        <div class="des-periodos" role="group" aria-label="${L("Impacto no resultado","Contribution to profit")}">
+          ${opcao("ativos",L("Ativos","Assets"))}${opcao("setores",L("Setores","Sectors"))}
+          ${perdas.length ? opcao("perdas",L("Perdas","Losses")+" ("+perdas.length+")") : ""}</div>
+        <div class="dia-lista" aria-live="polite"></div>
+        <details><summary>${L("Como ler o resultado","How to read this result")}</summary>
+        <p>${L("O impacto é a mudança no valor da posição, menos compras, mais vendas e proventos líquidos reconhecidos no dia. Os custos entram nas operações. O peso usa o saldo no fechamento. Uma venda total pode gerar resultado com peso zero.",
+        "Impact is the change in the position value minus purchases plus sales and net payouts recognized that day. Trades include fees. Weights use closing values. A fully sold asset can contribute with zero closing weight.")}</p></details>`;
+      const lista = c.querySelector(".dia-lista");
+      let vista = preferencias.vistaDia || "ativos", expandida = false;
+      if (vista==="perdas" && !perdas.length) vista="ativos";
+      function atualizar() {
+        c.querySelectorAll("[data-vista]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.vista===vista)));
+        const linhas = vista==="perdas" ? perdas : dia[vista];
+        const limite = linhas.reduce((v,x)=>Math.max(v,Math.abs(x.ganho)),0) || 1;
+        const nome = x=>vista==="setores" ? x.t : rotulo(x.t);
+        const pior = perdas.at(-1);
+        lista.innerHTML = (vista==="perdas" ? '<p>'+L("Maior perda","Largest loss")+" · "+esc(nome(pior))+" · "+sinal(pior.ganho,din)+"</p>" : "") +
+          `<div class="dia-linha mudo"><span>${vista==="setores"?L("Setor","Sector"):L("Ativo","Asset")}</span><span>${L("Peso","Weight")}</span><span>${L("Impacto","Impact")}</span></div>` +
+          linhas.slice(0,expandida ? linhas.length : 5).map(x=>
+            `<div class="dia-linha"><b>${esc(nome(x))}</b><span>${x.peso==null?"–":X.pct(x.peso,1)}</span>
+              <strong class="${classe(x.ganho)}">${sinal(x.ganho,din)}</strong>
+              <i aria-hidden="true" class="${classe(x.ganho)}" style="width:${100*Math.abs(x.ganho)/limite}%"></i></div>`).join("") +
+          (linhas.length>5 ? '<button type="button" class="link" data-expandir aria-expanded="'+expandida+'">'+
+            (expandida ? L("Mostrar menos","Show less") : L("Mostrar todos","Show all")+" ("+linhas.length+")")+'</button>' : "");
+      }
+      c.onclick = ev=>{
+        const b = ev.target.closest("button");
+        if (b?.dataset.vista) { preferencias.vistaDia=vista=b.dataset.vista; expandida=false; atualizar(); }
+        else if (b?.hasAttribute("data-expandir")) {
+          expandida=!expandida;
+          atualizar();
+          lista.querySelector("[data-expandir]").focus({preventScroll:true});
+        }
+      };
+      atualizar();
+    }
+
     function desenharResumo() {
       var c = el("cart-resumo"), cart = estado.carteira, t = cart.total;
       if (!estado.lista.length) {
@@ -1278,6 +1365,7 @@
         (temT && t.irTitulos + t.custodia > 0.005 ? '<p class="mudo cart-nota cart-impostos">' + esc(L("Tesouro Direto: ", "Tesouro Direto: ") + din(t.irTitulos) + L(" de IR e IOF e ", " in income tax and IOF and ") +
           din(t.custodia) + L(" de custódia da B3, já descontados dos juros, das vendas e dos resgates.", " in B3 custody, already deducted from coupons, sales and redemptions.")) + "</p>" : "") +
         avisosHtml() + "</section>";
+      html += '<section class="cartao cart-dia" id="cart-dia" hidden></section>';
       html += '<section class="cartao" id="cart-evolucao"></section>';
       // posições
       html += '<section class="cartao"><div class="cart-titulo"><h2>' + esc(L("Posições", "Holdings")) + ' <span class="mudo">' + cart.posicoes.length + "</span></h2>" +
@@ -1300,6 +1388,7 @@
       }
       c.innerHTML = html;
       desenharAcao();
+      desenharPregao(el("cart-dia"),estado.diaria,t.parcial,ui);
       desenharEvolucao(el("cart-evolucao"), estado.diaria, estado.I, ui, cobertura);
     }
     function linhaPosicao(p) {
@@ -1660,11 +1749,14 @@
         c.innerHTML = "<h2>" + L("Exemplo fictício · 10 PETR4","Fictional example · 10 PETR4") + "</h2><p>" +
           L("Compra em ","Purchased on ") + X.data(x.data) + " · R$ " + X.nf(2).format(x.preco) +
           L(" por ação. Nada foi salvo."," per share. Nothing was saved.") + "</p>" +
-          '<div class="cart-demo"></div>' +
+          '<div class="cart-dia" hidden></div><div class="cart-demo"></div>' +
           '<button type="button" class="link" data-acao="exemplo">' + L("Descartar exemplo","Dismiss example") + "</button>";
         var demo = c.querySelector(".cart-demo");
         if (ex.semTaxa) demo.textContent = L("Sem PTAX. Consulte em R$.","PTAX unavailable. Switch to BRL.");
-        else soltarExemplo = desenharEvolucao(demo, ex.diaria, window.INDICES, painelExemplo, "");
+        else {
+          desenharPregao(c.querySelector(".cart-dia"),ex.diaria,ex.carteira.total.parcial,painelExemplo);
+          soltarExemplo = desenharEvolucao(demo, ex.diaria, window.INDICES, painelExemplo, "");
+        }
         if (!restaurar) c.focus();
       } catch (_) {
         if (pedido === pedidoExemplo) c.textContent = L("Exemplo indisponível.","Example unavailable.");
@@ -1864,7 +1956,7 @@
     carregarSerie: carregarSerie, carregarListaTitulos: carregarListaTitulos,
     render: render, transacoes: transacoes, marcadores: marcadores, ordenar: ordenar,
     // para os testes (tests/carteira_contas.js)
-    decodificar: decodificar, posicao: posicao, quantidadeEm: quantidadeEm, calcular: calcular, consolidar: consolidar, diaria: diaria, anual: anual,
+    decodificar: decodificar, posicao: posicao, quantidadeEm: quantidadeEm, calcular: calcular, consolidar: consolidar, diaria: diaria, impactos: impactos, anual: anual,
     ehTitulo: ehTitulo, decodificarTitulo: decodificarTitulo, posicaoTitulo: posicaoTitulo, totalSelic: totalSelic,
     problema: problema, csv: csv, lerCsv: lerCsv, lerNumero: lerNumero, dataValida: dataValida, cambio: cambio, cdiEm: cdiEm,
     local: local, remoto: remoto, conta: CONTA, supabaseJs: SUPABASE_JS, chaveSessao: CHAVE_SESSAO,

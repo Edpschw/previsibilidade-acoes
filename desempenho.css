@@ -35,3 +35,14 @@
   .des-datas input { min-width:0; max-width:100%; }
 }
 .des-ibov { margin:8px 0; }
+
+/* O impacto é monetário. A largura das barras compara magnitudes na vista selecionada. */
+.cart-dia .cart-titulo strong { font-size:clamp(17px,2vw,22px); font-variant-numeric:tabular-nums; }
+.cart-dia .dia-lista { margin:12px 0; }
+.cart-dia .dia-linha { display:grid; grid-template-columns:minmax(0,1fr) 18% 35%; column-gap:8px; position:relative; padding:9px 0; border-bottom:1px solid var(--border); font-size:14px; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.cart-dia .dia-linha>:first-child { text-align:left; }
+.cart-dia .dia-linha i { position:absolute; left:0; bottom:-1px; height:3px; border-radius:2px; background:currentColor; }
+.cart-dia details { font-size:13px; color:var(--muted); }
+.cart-dia summary { color:var(--accent); cursor:pointer; }
+.cart-dia .link { margin-top:10px; }
+#cart-exemplo .cart-dia { margin:20px 0; padding:16px 0; border-block:1px solid var(--border); }
