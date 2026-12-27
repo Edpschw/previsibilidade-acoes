@@ -148,3 +148,24 @@ grant update (extrato,revisao) on public.estrategias_carteira to authenticated;
 drop policy if exists "estratégias do titular" on public.estrategias_carteira;
 create policy "estratégias do titular" on public.estrategias_carteira for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- Pesquisa voluntária, uma resposta por dia e conta.
+create table if not exists public.pesquisa_excel (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  dia date not null default ((now() at time zone 'America/Sao_Paulo')::date),
+  interesse boolean not null,
+  primary key(user_id,dia)
+);
+alter table public.pesquisa_excel enable row level security;
+revoke all on public.pesquisa_excel from public, anon, authenticated;
+grant select, delete on public.pesquisa_excel to authenticated;
+grant insert (interesse) on public.pesquisa_excel to authenticated;
+drop policy if exists "consultar resposta" on public.pesquisa_excel;
+create policy "consultar resposta" on public.pesquisa_excel for select to authenticated
+  using ((select auth.uid())=user_id);
+drop policy if exists "retirar resposta" on public.pesquisa_excel;
+create policy "retirar resposta" on public.pesquisa_excel for delete to authenticated
+  using ((select auth.uid())=user_id);
+drop policy if exists "participar uma vez por dia" on public.pesquisa_excel;
+create policy "participar uma vez por dia" on public.pesquisa_excel for insert to authenticated
+  with check ((select auth.uid())=user_id and dia between date '2026-12-27' and date '2027-01-25');

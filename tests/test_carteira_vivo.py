@@ -145,6 +145,23 @@ class CarteiraNoSupabase(unittest.TestCase):
                                 prefer="return=representation"), (200, []))
         self.assertEqual(chamar("GET", estrategias, token=a["token"])[1][0]["extrato"], doc)
 
+        pesquisa = "/rest/v1/pesquisa_excel"
+        self.assertIn(chamar("GET", pesquisa)[0], (401, 403))
+        self.assertIn(chamar("POST", pesquisa, {"user_id":a["id"],"interesse":True}, b["token"])[0], (401,403))
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        dia = datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat()
+        ativo = "2026-12-27" <= dia <= "2027-01-25"
+        st = chamar("POST", pesquisa, {"interesse":True}, a["token"])[0]
+        self.assertEqual(st, 201 if ativo else 403)
+        if ativo:
+            self.assertEqual(chamar("POST", pesquisa, {"interesse":True}, a["token"])[0],409)
+            self.assertEqual(chamar("GET", pesquisa, token=b["token"]), (200, []))
+            self.assertEqual(chamar("DELETE", pesquisa+"?user_id=eq."+a["id"],token=b["token"],prefer="return=representation"), (200, []))
+            self.assertEqual(len(chamar("GET", pesquisa, token=a["token"])[1]),1)
+            self.assertEqual(chamar("DELETE", pesquisa+"?user_id=eq."+a["id"],token=a["token"])[0],204)
+            self.assertEqual(chamar("GET", pesquisa, token=a["token"]), (200, []))
+
         # A grava em lote, como o site (columns + select) e lê em ordem
         lote = [
             {"ticker": "PETR4", "tipo": "compra", "data": "2024-03-01", "quantidade": 100, "preco": 38.5, "custos": 4.9},

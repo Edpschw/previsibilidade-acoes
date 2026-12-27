@@ -1015,11 +1015,12 @@
       '<section class="mapa-cab sim-cab cart-entrada"><span class="olho"><span class="capitulo">' + simbolo + "</span>" + esc(L("Carteira", "Portfolio")) + "</span>" +
       "<h1>" + esc(L("Sua carteira", "Your portfolio")) + "</h1>" +
       '<div class="cart-atalhos"><button type="button" class="botao" data-acao="comprar">' + L("Registrar compra","Record purchase") + "</button>" +
-      '<button type="button" class="botao sec" id="cart-csv" data-acao="csv" disabled>' + L("Importar CSV","Import CSV") + "</button>" +
+      '<button type="button" class="botao sec" id="cart-csv" data-acao="csv" disabled>' + L("Importar Excel B3 ou CSV","Import B3 Excel or CSV") + "</button>" +
       '<button type="button" class="link" data-acao="exemplo" aria-expanded="false" aria-controls="cart-exemplo">' +
       L("Ver exemplo fictício","View fictional example") + "</button></div>" +
       '<p class="mudo">' + L("Acompanhe ações, títulos do Tesouro e " + Object.keys(fundos).length + " FIIs com rendimentos conferidos desde janeiro de 2026. Registre preços e custos em R$, inclusive na visão em dólares.",
         "Track stocks, Brazilian Treasury bonds and " + Object.keys(fundos).length + " FIIs with verified distributions from January 2026. Enter prices and fees in BRL, even in the USD view.") + "</p></section>" +
+      '<p class="mudo cart-nota">'+L("Excel B3 · Na Área do Investidor, exporte Negociação em .xlsx. Selecione o arquivo para conferir compras e vendas antes de salvar. O arquivo fica neste dispositivo.","B3 Excel · Export Negociação as .xlsx from the Investor Area. Select it to review trades before saving. The file stays on this device.")+"</p>"+
       '<section class="cartao" id="cart-exemplo" tabindex="-1" hidden></section>' +
       '<section class="cartao" id="cart-previa" tabindex="-1" hidden></section>' +
       '<section class="cartao cart-conta" id="cart-conta" aria-live="polite"></section>' +
@@ -1696,8 +1697,8 @@
           }).join("") + "</tbody></table></div>" : "") +
         '<div class="cart-arquivo">' +
         (lista.length ? '<button type="button" class="link" data-acao="exportar">' + esc(L("Exportar CSV", "Export CSV")) + "</button>" : "") +
-        '<button type="button" class="link" data-acao="csv">' + L("Importar CSV","Import CSV") +
-        '</button><input type="file" id="cart-importar" accept=".csv,text/csv,text/plain" hidden>' +
+        '<button type="button" class="link" data-acao="csv">' + L("Importar Excel B3 ou CSV","Import B3 Excel or CSV") +
+        '</button><input type="file" id="cart-importar" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>' +
         (lista.length ? (ui.confirmar === "tudo" ?
           '<button type="button" class="link perigo" data-acao="apagar-tudo-sim">' + esc(L("Confirmar: apagar todos os " + lista.length + " lançamentos de ativos e manter o caixa", "Confirm: delete all " + lista.length + " trades and keep the ledger")) + '</button> <button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
           '<button type="button" class="link perigo" data-acao="apagar-tudo">' + esc(L("Apagar compras e vendas", "Delete trades")) + "</button>") : "") +
@@ -1719,7 +1720,14 @@
     var abrirPrevia;
     function ligarImportacao() {
       var destino = estado.origem === "conta" ? conta.usuario.id : "local";
+      const dia=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
+      const piloto=destino!=="local"&&dia>="2026-12-27"&&dia<="2027-01-25";
       abrirPrevia = window.RealTermsImportacao.ligar({
+        pesquisa:piloto?async interesse=>{
+          const r=await conta.sb.from("pesquisa_excel").insert({interesse});
+          if(r.error && r.error.code!=="23505") throw r.error;
+          return !r.error;
+        }:null,
         X:X, area:el("cart-previa"), entrada:el("cart-csv"), destino:destino, anterior:estado.lista,
         api:estado.api, limite:MAX_LANCAMENTOS, erros:ERROS, tipo:nomeTipo,
         carregar:t => estado.series[t] || carregarSerie(t), validar:x => problema(x,CONHECIDOS,hoje),
@@ -1733,12 +1741,44 @@
         }
       });
       el("cart-csv").disabled = false;
+      if(destino!=="local"){
+        const b=document.createElement("button");
+        b.className="link";b.type="button";
+        b.textContent=L("Apagar minhas respostas à pesquisa Excel B3","Delete my B3 Excel survey responses");
+        b.onclick=async()=>{
+          if(conta.usuario?.id!==destino||!confirm(L("Apagar todas as respostas desta conta?","Delete all survey responses for this account?"))) return;
+          b.disabled=true;
+          try{
+            const r=await conta.sb.from("pesquisa_excel").delete().eq("user_id",destino);
+            if(r.error) throw r.error;
+            b.textContent=L("Respostas apagadas","Responses deleted");
+          }catch{b.disabled=false;mostrarMsg(L("Não foi possível confirmar a exclusão.","Could not confirm deletion."),"erro");}
+        };
+        el("cart-conta").append(b);
+      }
     }
-    function importar(arquivo) {
+    let lendo=0;
+    async function importar(arquivo) {
+      const pedido=++lendo;
+      if(/\.xlsx$/i.test(arquivo.name)){
+        const mensagens={
+          formula:L("A aba contém fórmulas. Use o relatório original sem fórmulas.","Formulas detected. Use the original report without formulas."),
+          limite:L("Use até 8 MB e 5.000 negócios. Divida o período.","Use up to 8 MB and 5,000 trades. Split the date range."),
+          ambiguo:L("Há mais de uma aba de negociação. Envie uma por vez.","Multiple trading sheets. Use one at a time.")
+        };
+        try{
+          const itens=await window.RealTermsExcel.ler(arquivo);
+          if(minha===rodada&&pedido===lendo) await abrirPrevia(itens,"Excel B3");
+        }catch(e){
+          if(minha===rodada&&pedido===lendo) mostrarMsg(mensagens[e.message]||L("Use o Excel de Negociação da B3 (.xlsx) com data, tipo, mercado, código, quantidade e preço. Posição e Movimentação não são aceitas.","Use B3 Negociação (.xlsx) with date, side, market, symbol, quantity and price. Position and activity reports are unsupported."),"erro");
+        }
+        return;
+      }
+      if(!/\.csv$/i.test(arquivo.name)&&!/^text\//.test(arquivo.type)){mostrarMsg(L("Escolha .xlsx ou CSV.","Choose .xlsx or CSV."),"erro");return;}
       var leitor = new FileReader();
       leitor.onerror = () => mostrarMsg(L("Não foi possível ler o CSV.","Could not read CSV."),"erro");
       leitor.onload = function () {
-        if (minha !== rodada) return;
+        if (minha !== rodada || pedido!==lendo) return;
         var itens = lerCsv(leitor.result).itens;
         itens.forEach(it => { it.x.ticker = resolver(it.x.ticker); });
         abrirPrevia(itens,"CSV");

@@ -1,0 +1,11 @@
+"""Importação de negociações da B3."""
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+
+class ExcelB3(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_movimentos(self):
+        subprocess.run(["node", str(Path(__file__).with_name("excel_b3.js"))], check=True, timeout=30)
