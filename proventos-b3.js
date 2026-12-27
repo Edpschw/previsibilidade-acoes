@@ -135,7 +135,7 @@
       try{
         if(!agenda){
           const C=window.RealTermsCarteira;
-          const cart=C.calcular(lista.filter(x=>!C.ehTitulo(x.ticker)&&x.data<=fim),series);
+          const cart=C.calcular(lista.filter(x=>!C.ehTitulo(x.ticker)&&!window.RealTermsMundo?.externo(x.ticker)&&x.data<=fim),series);
           agenda=window.RealTermsAgendaCarteira.apurar(cart,series,Object.values(window.AGENDA?.empresas||{}).flat());
         }
         const r=comparar(rel,agenda,de.value,ate.value,fim);

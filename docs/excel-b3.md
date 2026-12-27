@@ -160,3 +160,30 @@ a geração do histórico. Para reconstruir a partir dos anuais, passe os ZIPs
 COTAHIST a gerar(arquivos, fim, inicial=True) com a data de corte ISO.
 A classificação, os blocos e os limites de importação são verificados por
 node tests/catalogo_carteira.js.
+
+## Ações e ADRs nos EUA, ETFs nos EUA e criptoativos
+
+A seleção inicial de símbolos fica em scripts/mundo_carteira.py. Na carteira,
+procure pelo símbolo ou pelo nome. AAPL e VOO são registrados como USAAPL
+e USVOO. Símbolos de uma letra recebem o prefixo USA. BTC e BTC-USD usam
+BTCUSD. São diferentes dos BDRs. Os arquivos de posição e movimentação da
+B3 não conciliam operações feitas fora da B3.
+
+O formulário aceita R$ e US$. O CSV aceita a coluna opcional moeda ou
+currency (BRL por padrão, USD para os ativos externos). Preço e custos usam
+a mesma moeda. Os registros e as exportações são em reais. A quantidade
+aceita seis casas decimais. O valor em dólares é convertido pela PTAX da
+base do projeto na data, ou pela última anterior em até cinco dias corridos.
+O site mostra o dia efetivo da taxa. Sem taxa, não há conversão. Custos são
+arredondados para centavos e preços para seis casas na conversão.
+
+Preços diários em dólar do Yahoo Finance (chart, close e splits) a partir
+de 2024 conforme disponibilidade. A base original do preço anterior a
+cada split é recomposta antes de aplicar o fator na quantidade. Fechamentos
+dos EUA usam o calendário de Nova York, e cripto usa UTC, inclusive fins de
+semana. O processamento em dias úteis incorpora dias já concluídos, não
+cotações em tempo real. O histórico anterior fica disponível quando uma
+consulta falha. O catálogo mostra a última data por ativo.
+Retorno parcial sem dividendos, staking, taxas não lançadas nem impostos.
+Preços em dólar são convertidos na data de avaliação de cada posição.
+Testes em tests/mundo_carteira.js.

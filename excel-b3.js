@@ -255,7 +255,7 @@
     exigir(C.dataValida(dia)&&dia>="1990-01-01"&&dia<=fim&&(!foto.dia||dia===foto.dia),"data");
     const grupos=new Map(),resultado=[];
     for(const x of lista){
-      if(C.ehTitulo(x.ticker)||x.data>dia) continue;
+      if(C.ehTitulo(x.ticker)||window.RealTermsMundo?.externo(x.ticker)||x.data>dia) continue;
       if(!grupos.has(x.ticker)) grupos.set(x.ticker,[]);
       grupos.get(x.ticker).push(x);
     }

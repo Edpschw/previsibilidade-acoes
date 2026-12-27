@@ -636,6 +636,13 @@ def main():
                                        encoding="utf-8")
     print(f"  CDI hoje {ind.get('cdi_aa')}, IPCA 12m {ind.get('ipca_12m')} (até {ind.get('ipca_ate')})")
 
+    try:
+        import mundo_carteira
+        mundo_carteira.atualizar()
+        versionar()
+    except Exception as erro:
+        print(f"::warning::Falha ao atualizar cotações em dólar. {erro}")
+
     # taxas do Tesouro Direto para a aba Tesouro (scripts/tesouro.py): se a fonte falhar, fica o arquivo anterior
     # e o resto do histórico sai do mesmo jeito
     print("Taxas do Tesouro Direto (Tesouro Transparente)…")

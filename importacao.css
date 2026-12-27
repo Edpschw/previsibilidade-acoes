@@ -51,3 +51,5 @@
 .cart-opcoes button:is(:hover,:focus-visible) { background:var(--accent-soft); border-color:var(--accent); }
 .cart-opcoes strong { color:var(--accent); }
 .cart-opcoes small { color:var(--muted); }
+#cart-divisa:not([hidden]) { display:grid; gap:6px; }
+#cart-moeda { font:inherit; padding:8px 10px; background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:9px; }

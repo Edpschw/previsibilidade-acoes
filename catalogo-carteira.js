@@ -3,12 +3,14 @@
   "use strict";
   const classes={acao:["Ações","Stocks"],etf:["ETFs","ETFs"],fii:["FIIs","Real estate funds"],
     bdr:["BDRs","BDRs"],fiagro:["Fiagros","Fiagros"],fundo:["Outras cotas","Other funds"],
-    tesouro:["Tesouro Direto","Brazilian Treasury"]};
+    tesouro:["Tesouro Direto","Brazilian Treasury"],eua:["Ações e ADRs nos EUA","US stocks and ADRs"],
+    etfusa:["ETFs nos EUA","US ETFs"],cripto:["Criptoativos","Crypto assets"]};
   const rotulo=(g,L)=>L(...classes[g]);
-  const unidades=g=>["etf","fii","fiagro","fundo"].includes(g);
+  const unidades=g=>["etf","fii","fiagro","fundo","etfusa","cripto"].includes(g);
   const dados=window.CATALOGO_B3;
   const cache=Object.create(null);
   function incluir(conhecidos,lista){
+    window.RealTermsMundo?.incluir(conhecidos,lista);
     if(!dados) return;
     for(const [t,[nome,grupo,,fim,volume]] of Object.entries(dados.ativos)){
       if(conhecidos[t]||!classes[grupo]||window.RealTermsCarteira.codigoAtual(t)!==t) continue;
@@ -34,7 +36,7 @@
     area.innerHTML=`<details><summary>${L("Explorar por classe","Browse by asset class")} · ${lista.length} ${L("códigos","symbols")}</summary>
       <div class="cart-filtros"><label>${L("Classe de investimento","Asset class")}<select>${grupos.map(([g,itens])=>`<option value="${g}">${rotulo(g,L)} (${itens.length})</option>`).join("")}</select></label>
       <label>${L("Buscar por nome ou código","Search by name or symbol")}<input type="search" autocomplete="off"></label></div>
-      <p class="mudo">${L("Cotações da B3 desde 2024, conforme disponibilidade. Nos ativos marcados como “Só preço”, proventos e eventos societários não foram conferidos. O retorno é parcial.","B3 prices from 2024 where available. Price-only assets lack verified payouts and corporate actions. Returns are partial.")}</p>
+      <p class="mudo">${L("Cotações desde 2024, conforme disponibilidade. Nos EUA e em cripto, os preços de referência são em dólar. Nos ativos marcados como “Só preço”, proventos e eventos societários não foram conferidos. O retorno é parcial.","Prices from 2024 where available. US and crypto quotes are in USD. Price-only assets lack verified payouts and corporate actions. Returns are partial.")}</p>
       <div class="cart-opcoes"></div><button type="button" class="link" hidden>${L("Mostrar mais","Show more")}</button></details>`;
     const sel=area.querySelector("select"),campo=area.querySelector("input"),saida=area.querySelector(".cart-opcoes"),mais=area.querySelector("button");
     const normal=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
@@ -47,7 +49,7 @@
           (b.e.liquidez||0)-(a.e.liquidez||0)||a.t.localeCompare(b.t));
       saida.innerHTML=itens.slice(0,limite).map(({t,e})=>{
         const data=e.fim||e.datas?.at(-1);
-        const info=[e.catalogo?L("Só preço","Price only"):"",data?X.data(data):""].filter(Boolean).join(" · ");
+        const info=[e.externo?"USD":"",e.catalogo?L("Só preço","Price only"):"",data?X.data(data):""].filter(Boolean).join(" · ");
         return `<button type="button" data-papel="${esc(t)}"><strong>${esc(t)}</strong><span>${esc(e.nome)}</span><small>${esc(info)}</small></button>`;
       }).join("")||L("Nenhum ativo encontrado.","No matching asset.");
       mais.hidden=itens.length<=limite;
