@@ -9,3 +9,7 @@ class ExcelB3(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node não instalado")
     def test_movimentos(self):
         subprocess.run(["node", str(Path(__file__).with_name("excel_b3.js"))], check=True, timeout=30)
+
+    @unittest.skipUnless(shutil.which("node"), "Node não instalado")
+    def test_catalogo(self):
+        subprocess.run(["node", str(Path(__file__).with_name("catalogo_carteira.js"))], check=True, timeout=30)

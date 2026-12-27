@@ -184,6 +184,7 @@
     r.proventosRecebidos = r.recebido.dividendo + r.recebido.jcp + r.recebido.outros;
     r.resultado = r.valorizacao + r.realizado + r.proventosRecebidos + r.aReceber;
     if (r.semCambioProvento) r.resultado = r.proventosRecebidos = null;
+    if (s?.catalogo) r.avisos.push({tipo:"soPreco"});
     if (!s) r.avisos.push({ tipo: "sem_historico" });
     else if (r.inicio < s.datas[0]) r.avisos.push({ tipo: "antes_do_historico", data: s.datas[0] });
     return r;
@@ -273,7 +274,7 @@
     op.dataConversao = d.datas.at(-1);
     var cart = calcular(efetivos,series,op);
     cart.posicoes.forEach(function(p) {
-      const extra=series[p.t]?.extra;
+      const extra=series[p.t]?.extra||series[p.t]?.catalogo;
       if(extra&&series[p.t].encerrado) avisos.push({t:p.t,tipo:"historicoEncerrado",data:p.dataPreco});
       else if (p.dataPreco && (p.dataPreco < op.dataConversao || (extra&&p.dataPreco<window.DADOS?.cotacoes_em))) avisos.push({t:p.t,tipo:"defasado",data:p.dataPreco});
     });
@@ -630,6 +631,7 @@
     if (!x || (x.tipo !== "compra" && x.tipo !== "venda")) return "tipo";
     if (!conhecidos || !conhecidos[x.ticker]) return "ticker";
     if (!dataValida(x.data) || x.data < "1990-01-01") return "data";
+    if (conhecidos[x.ticker].catalogo && (!Number.isInteger(x.quantidade)||x.data>conhecidos[x.ticker].fim)) return "serieExtra";
     if (conhecidos[x.ticker].extra && (!conhecidos[x.ticker].datas.includes(x.data)||!Number.isInteger(x.quantidade))) return "serieExtra";
     if (conhecidos[x.ticker].fii && (!conhecidos[x.ticker].datas.includes(x.data)||!Number.isInteger(x.quantidade))) return "fii";
     if (hoje && x.data > hoje) return "data_futura";
@@ -903,6 +905,8 @@
   function carregarSerie(tk) {
     if(extrasCarteira()[tk]) return Promise.resolve(extrasCarteira()[tk]);
     if(fundosCarteira()[tk]) return Promise.resolve(fundosCarteira()[tk]);
+    if(Object.hasOwn(window.CATALOGO_B3?.ativos||{},tk)&&!window.DADOS?.empresas?.some(e=>e.tickers.includes(tk)))
+      return window.RealTermsCatalogo.carregar(tk,carregarScript,window.RealTermsCarteira);
     if (ehTitulo(tk)) return carregarTitulo(tk).then(function () { return decodificarTitulo(window.TITULOS[tk]); });
     return carregarHist(tk).then(function () { return decodificar(window.HIST[tk]); });
   }
@@ -938,6 +942,9 @@
     for(const [t,e] of Object.entries(extras)){CONHECIDOS[t]=e;TICKERS.push({t,e});}
     const fundos=fundosCarteira();
     for(const [t,e] of Object.entries(fundos)){CONHECIDOS[t]=e;TICKERS.push({t,e});}
+    const catalogo=window.RealTermsCatalogo;
+    catalogo?.incluir(CONHECIDOS,TICKERS);
+    const cota=t=>fundos[t]||extras[t]?.etf||catalogo?.unidades(CONHECIDOS[t]?.grupo);
     function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
     // títulos do Tesouro: entram na lista (e nos nomes que o campo aceita) quando o arquivo chega
     var comTitulos = false;
@@ -972,6 +979,7 @@
     function nomeDe(tk) {
       if (ehTitulo(tk)) { var i = infoTitulo(tk); return i ? "Tesouro · " + vencTexto(i) : "Tesouro Direto"; }
       if(extras[tk]) return extras[tk].nome;
+      if(CONHECIDOS[tk]?.catalogo) return CONHECIDOS[tk].nome+" · "+L("Só preço","Price only");
       return CONHECIDOS[tk] ? X.nomeCurto(CONHECIDOS[tk].nome) : "";
     }
     function tkHtml(tk) {
@@ -980,7 +988,7 @@
     /** "ações" ou "títulos" (no singular para 1), para os textos */
     function unidades(tk, n) {
       var um = Math.abs(n - 1) < 1e-9;
-      if(fundos[tk]||extras[tk]?.etf) return um?L("cota","unit"):L("cotas","units");
+      if(cota(tk)) return um?L("cota","unit"):L("cotas","units");
       return ehTitulo(tk) ? (um ? L("título", "bond") : L("títulos", "bonds")) : (um ? L("ação", "share") : L("ações", "shares"));
     }
     /** taxa de compra como o Tesouro mostra: "IPCA + 7,53%", "14,36%" ou "Selic + 0,05%" */
@@ -1011,7 +1019,7 @@
     }
     var ERROS = {
       tipo: L("Escolha compra ou venda.", "Choose buy or sell."),
-      ticker: L("Escolha uma ação, ETF, FII habilitado ou título do Tesouro da lista.","Choose a listed stock, ETF, eligible FII or Treasury bond."),
+      ticker: L("Escolha um ativo disponível na lista da carteira.","Choose an available asset from the portfolio list."),
       serieExtra: L("Use quantidade inteira e uma data com cotação disponível para o código.","Use whole units and a trading date covered for this symbol."),
       fii: L("Use cotas inteiras e um pregão disponível desde janeiro de 2026.","Use whole units and a covered trading day from January 2026 onward."),
       data: L("Data inválida.", "Invalid date."),
@@ -1045,8 +1053,9 @@
       '<button type="button" class="botao sec" id="cart-csv" data-acao="csv" disabled>' + L("Importar Excel B3 ou CSV","Import B3 Excel or CSV") + "</button>" +
       '<button type="button" class="link" data-acao="exemplo" aria-expanded="false" aria-controls="cart-exemplo">' +
       L("Ver exemplo fictício","View fictional example") + "</button></div>" +
-      '<p class="mudo">' + L("Acompanhe ações, ETFs, títulos do Tesouro e " + Object.keys(fundos).length + " FIIs com rendimentos conferidos desde janeiro de 2026. Registre preços e custos em R$, inclusive na visão em dólares.",
-        "Track stocks, ETFs, Brazilian Treasury bonds and " + Object.keys(fundos).length + " FIIs with verified distributions from January 2026. Enter prices and fees in BRL, even in the USD view.") + "</p></section>" +
+      '<p class="mudo">' + L("Acompanhe ações, ETFs, BDRs, Fiagros, títulos do Tesouro e " + Object.keys(fundos).length + " FIIs com rendimentos conferidos desde janeiro de 2026. Registre preços e custos em R$, inclusive na visão em dólares.",
+        "Track stocks, ETFs, BDRs, Fiagros, Brazilian Treasury bonds and " + Object.keys(fundos).length + " FIIs with verified distributions from January 2026. Enter prices and fees in BRL, even in the USD view.") + "</p></section>" +
+      '<section class="cartao cart-caixa" id="cart-catalogo"></section>'+
       '<section class="cartao cart-central" aria-labelledby="cart-central-titulo">' +
       '<h2 id="cart-central-titulo">'+L("Central de importação","Import center")+'</h2>'+
       '<p class="mudo">'+L("Escolha um Excel da B3 ou um CSV de operações. O arquivo fica neste dispositivo e o tipo é identificado pelas colunas.","Choose a B3 workbook or a trade CSV. Files stay on this device. Columns identify the report type.")+'</p>'+
@@ -1177,7 +1186,7 @@
     function rotulosForm() {
       var rq = el("cart-rot-qtd"), rp = el("cart-rot-preco");
       if (!rq || !rp) return;
-      if(fundos[lerForm().ticker]||extras[lerForm().ticker]?.etf){
+      if(cota(lerForm().ticker)){
         rq.textContent=L("Quantidade de cotas","Units");rp.textContent=L("Preço por cota (R$)","Price per unit (R$)");return;
       }
       var t = ehTitulo(lerForm().ticker);
@@ -1210,6 +1219,14 @@
     function sugerir(p) { if (precoAuto && !ui.editando) el("cart-preco").value = p == null ? "" : String(Math.round(p * 100) / 100); }
     function dicaAcao(s, x) {
       var i = desde(s.datas, x.data), partes = [];
+      if(s.catalogo){
+        partes.push(L("Só preço. Proventos e eventos não conferidos.","Price only. Payouts and corporate actions unverified."));
+        if(s.datas[i]!==x.data){
+          sugerir(null);
+          partes.push(L("Sem cotação nessa data. Histórico de ","No quote on this date. History from ")+X.data(s.datas[0])+L(" até "," through ")+X.data(s.datas.at(-1))+".");
+          return partes;
+        }
+      }
       if (i < s.datas.length && x.data >= s.datas[0]) {
         var p = s.precos[i];
         partes.push((s.datas[i] === x.data ? L("Fechamento em ", "Close on ") : L("Sem pregão nesse dia; fechamento seguinte, em ", "No trading that day; next close, on ")) + X.data(s.datas[i]) + ": " + reais(p) + ".");
@@ -1310,12 +1327,14 @@
             return;
           }
           var api = estado.api, editando = ui.editando;
-          var conferir = x.tipo === "venda" ? carregarSerie(x.ticker).then(function (s) {
+          var conferir = x.tipo === "venda" || CONHECIDOS[x.ticker].catalogo ? carregarSerie(x.ticker).then(function (s) {
+            if(s.catalogo&&!s.datas.includes(x.data)) throw new Error(ERROS.serieExtra);
+            if(x.tipo!=="venda") return;
             var outros = estado.lista.filter(function (z) { return z.ticker === x.ticker && (!editando || z.id !== editando.id); });
             var tinha = quantidadeEm(s, outros, x.data);
             if (x.quantidade > tinha + 1e-6) throw new Error(L("Venda maior que a posição: você tinha " + qtd(tinha) + " " + unidades(x.ticker, tinha) + " de " + rotulo(x.ticker) + " em " + X.data(x.data) + ".",
               "Sale larger than the position: you held " + qtd(tinha) + " " + unidades(x.ticker, tinha) + " of " + rotulo(x.ticker) + " on " + X.data(x.data) + "."));
-          }, function () { /* sem histórico: confere sem desdobramentos */ }) : Promise.resolve();
+          }, function () { if(CONHECIDOS[x.ticker].catalogo) throw new Error(ERROS.serieExtra); }) : Promise.resolve();
           return conferir.then(function () {
             return editando ? api.alterar(editando.id, x) : api.criar([x]);
           }).then(function () {
@@ -1326,7 +1345,7 @@
           });
         }).catch(function (e) {
           botao.disabled = false;
-          erro.textContent = e && e.message && /^(Venda|Sale)/.test(e.message) ? e.message : mensagemErro(e);
+          erro.textContent = e && e.message && (e.message===ERROS.serieExtra||/^(Venda|Sale)/.test(e.message)) ? e.message : mensagemErro(e);
         });
       });
     }
@@ -1343,6 +1362,7 @@
     function desenharPregao(c,d,parcial,preferencias) {
       const dia = impactos(d,t=>{
         if (ehTitulo(t)) return "Tesouro Direto";
+        if(CONHECIDOS[t]?.catalogo) return catalogo.rotulo(CONHECIDOS[t].grupo,L);
         if(extras[t]?.etf) return "ETFs";
         if(fundos[t]) return L("Fundos imobiliários","Real estate funds");
         const e = X.POR_TICKER[t];
@@ -1406,6 +1426,7 @@
       if (t.parcial) {
         var faltantes = cart.posicoes.concat(cart.encerradas).filter(function (p) { return p.semHistorico; });
         var texto = L("Cobertura parcial. ", "Partial coverage. ");
+        if(Object.values(estado.series).some(s=>s?.catalogo)) texto+=L("O retorno dos ativos com só preço não inclui proventos nem ajustes societários. ","Price-only returns exclude payouts and corporate actions. ");
         if (faltantes.length) {
           texto += L("Posições cotadas ", "Priced holdings ") + (semSerie ? "–" : din(t.valor)) +
             L(" · Sem preço, ao custo ", " · Unpriced, at cost ") + din(t.semPreco) + " (" +
@@ -1421,7 +1442,7 @@
         '<p class="mudo sim-sub">' + esc(soT ? L("Até os preços do Tesouro de ", "Up to the Tesouro prices of ") : L("Até o fechamento de ", "Up to the close of ")) + esc(X.data(estado.ultimoPregao)) +
         (usd ? esc(L(", em dólares pela PTAX de cada dia.", ", in US dollars at each day's PTAX rate.")) : ".") + "</p>" +
         cobertura + (avaliavel ? '<div class="sim-kpis">' +
-        kpi(temT || cart.posicoes.some(p=>fundos[p.t]||extras[p.t]?.etf) ? L("Patrimônio", "Holdings value") : L("Patrimônio em ações", "Holdings value"), din(t.valor), "", esc(L("custo ", "cost ") + din(t.custo))) +
+        kpi(temT || cart.posicoes.some(p=>cota(p.t)||CONHECIDOS[p.t]?.catalogo) ? L("Patrimônio", "Holdings value") : L("Patrimônio em ações", "Holdings value"), din(t.valor), "", esc(L("custo ", "cost ") + din(t.custo))) +
         kpi(L("Valorização", "Price gain"), sinal(t.valorizacao, din), classe(t.valorizacao), esc(pct(t.valorizacaoPct) + L(" sobre o custo", " on cost"))) +
         kpi(soT ? L("Lucro nas vendas e resgates", "Realized gain") : L("Lucro nas vendas", "Realized gain"), sinal(t.realizado, din), classe(t.realizado),
           esc(soT ? L("líquido de IR e custódia", "net of tax and custody") : temT ? L("pelo preço médio; títulos, líquido de IR e custódia", "at average cost; bonds net of tax and custody") : L("pelo preço médio", "at average cost"))) +
@@ -1485,6 +1506,7 @@
           L(". O total em dólares que inclui esse pagamento fica indisponível. A cota usa a data ex.", ". Totals including this payment are unavailable in USD. Returns use the ex-date.")) + "</li>";
         if (a.tipo === "antes_do_historico") return "<li>" + esc(nome + L(" tem operações anteriores à série que começa em ", " has entries before the series starts on ") + X.data(a.data) + ".") + "</li>";
         if (a.tipo === "pendente") return "<li>" + esc(nome + L(" tem lançamentos depois do último preço. Aguardando novo fechamento.", " has entries after its last quote. Waiting for a new close.")) + "</li>";
+        if (a.tipo === "soPreco") return "<li>"+esc(nome+L(" · Só preço. Confira proventos, grupamentos e desdobramentos antes de usar o resultado parcial."," · Price only. Check payouts and share splits before using partial results."))+"</li>";
         if (a.tipo === "historicoEncerrado") return "<li>"+esc(nome+L(" · Série encerrada. Valor pelo último preço de "," · Discontinued series. Valued at the last price on ")+X.data(a.data)+L(". Confira a posição na B3.",". Check holdings with B3."))+"</li>";
         if (a.tipo === "defasado") return "<li>" + esc(nome + L(" usa a última cotação disponível de ", " uses the last available price from ") + X.data(a.data) + ".") + "</li>";
         if (a.tipo === "sem_historico") return "<li>" + esc(CONHECIDOS[a.t] || ehTitulo(a.t) ?
@@ -2039,8 +2061,10 @@
       estado.lista = lista;
       var tks = {}, nada = function () { return null; };
       lista.forEach(function (x) { tks[x.ticker] = 1; });
-      var acoes = Object.keys(tks).filter(function (t) { return !ehTitulo(t) && !fundos[t] && !extras[t] && CONHECIDOS[t]; }), titulos = Object.keys(tks).filter(ehTitulo);
+      const adicionais=Object.keys(tks).filter(t=>CONHECIDOS[t]?.catalogo);
+      var acoes = Object.keys(tks).filter(function (t) { return !ehTitulo(t) && !fundos[t] && !extras[t] && !CONHECIDOS[t]?.catalogo && CONHECIDOS[t]; }), titulos = Object.keys(tks).filter(ehTitulo);
       return Promise.all([carregarHist("_indices").catch(nada), listaTitulos, carregarHist("_ibov").catch(nada),carregarHist("_resultados").catch(nada)]
+        .concat(adicionais.map(t=>carregarSerie(t).catch(nada)))
         .concat(acoes.map(function (n) { return carregarHist(n).catch(nada); }))
         .concat(titulos.map(function (n) { return carregarTitulo(n).catch(nada); })));
     }).then(function (r) {
@@ -2048,12 +2072,14 @@
       estado.I = window.INDICES || null;
       estado.lista.forEach(function (x) {
         if (ehTitulo(x.ticker)) { if (window.TITULOS && window.TITULOS[x.ticker]) estado.series[x.ticker] = decodificarTitulo(window.TITULOS[x.ticker]); }
+        else if (CONHECIDOS[x.ticker]?.catalogo) { if(catalogo.cache[x.ticker]) estado.series[x.ticker]=catalogo.cache[x.ticker]; }
         else if (extras[x.ticker]) estado.series[x.ticker]=extras[x.ticker];
         else if (fundos[x.ticker]) estado.series[x.ticker]=fundos[x.ticker];
         else if (window.HIST && window.HIST[x.ticker]) estado.series[x.ticker] = decodificar(window.HIST[x.ticker]);
       });
       Object.assign(estado,consolidar(estado.lista,estado.series,estado.I,usd));
       estado.ultimoPregao = estado.diaria.datas.at(-1) || (window.DADOS && window.DADOS.cotacoes_em);
+      catalogo?.montar(el("cart-catalogo"),TICKERS,X,irCompra);
       ligarImportacao();
       const uidCaixa = estado.origem === "conta" ? conta.usuario?.id : null;
       const painelCaixa = el("cart-caixa");
@@ -2079,7 +2105,7 @@
         return;
       }
       desenharResumo();
-      window.RealTermsFundamentos.montar(el("cart-dre"),{X,abertos:estado.carteira.posicoes.filter(p=>!fundos[p.t]&&!extras[p.t]).map(p=>p.t),preferencias:ui});
+      window.RealTermsFundamentos.montar(el("cart-dre"),{X,abertos:estado.carteira.posicoes.filter(p=>!fundos[p.t]&&!extras[p.t]&&!CONHECIDOS[p.t]?.catalogo).map(p=>p.t),preferencias:ui});
       desenharLista();
       if (compraDireta) irCompra(compraDireta);
     }).catch(function (e) {

@@ -42,3 +42,12 @@
 .cart-relatorios strong { display:block; }
 #cart-leitura:not(:empty),.cart-central .cart-caixa:not([hidden]) { margin-top:16px; border-top:1px solid var(--border); padding-top:14px; }
 .cart-central h3 { margin:0; font-size:17px; }
+#cart-catalogo:empty { display:none; }
+.cart-filtros { display:flex; flex-wrap:wrap; gap:12px; margin:18px 0 10px; }
+.cart-filtros label { display:grid; gap:5px; flex:1 1 200px; min-width:0; font-size:14px; }
+.cart-filtros :is(input,select) { background:var(--bg); color:inherit; font:inherit; padding:10px; border-radius:8px; border:1px solid var(--border); min-width:0; width:100%; }
+.cart-opcoes { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); margin:14px 0; }
+.cart-opcoes button { text-align:left; display:grid; gap:4px; padding:12px; border:1px solid var(--border); background:transparent; border-radius:9px; font:inherit; color:inherit; cursor:pointer; }
+.cart-opcoes button:is(:hover,:focus-visible) { background:var(--accent-soft); border-color:var(--accent); }
+.cart-opcoes strong { color:var(--accent); }
+.cart-opcoes small { color:var(--muted); }

@@ -10,7 +10,7 @@
     const identidade=itens[0]?.excel ? x=>assinatura({...x,custos:0}) : assinatura;
     const vistos = new Set(anteriores.map(identidade)), grupos = new Map(), C = window.RealTermsCarteira;
     const linhas = itens.map(({linha,x,falha,pendente,original}) => {
-      const problema=falha || validar(x) || (!series[x.ticker] ? "historico" : "");
+      const problema=falha || validar(x) || (!series[x.ticker] ? "historico" : series[x.ticker].catalogo&&!series[x.ticker].datas.includes(x.data) ? "serieExtra" : "");
       const chave = identidade(x), repetida = !problema && vistos.has(chave);
       const conferir=pendente && !problema && (!repetida || aceitas.has(linha));
       const erro=problema || (conferir && x.custos==null ? "ausente" : "");
@@ -167,6 +167,7 @@
           ${conferirOrigem ? "<p>"+L("A cópia deste navegador será mantida.","The browser copy will be kept.")+"</p>" : ""}
           ${podeDesfazer ? "" : '<p class="des-cobertura">'+L("Não é possível desfazer o lote nesta conta agora. Confira as linhas antes de confirmar.","Batch undo is currently unavailable for this account. Check the rows before confirming.")+'</p>'}
           ${excel?'<p>'+L("Negociações à vista e fracionárias. Confira os custos em reais por linha. Linhas inválidas ficam de fora. Repetições podem ter taxas diferentes.","Spot and odd lot trades. Check fees in BRL for each row. Invalid rows are excluded. Duplicates may have different fees.")+'</p>':""}
+          ${Object.values(series).some(s=>s?.catalogo)?'<p class="des-cobertura">'+L("Só preço indica retorno parcial. Confira eventos societários e proventos desses ativos.","Price only means partial returns. Review corporate actions and payouts for those assets.")+'</p>':""}
           ${faltam.length?'<button type="button" class="link" data-zerar>'+L("Confirmo que as linhas pendentes não tiveram custos","I confirm the pending trades had no fees")+'</button>':""}
           <p role="status">${p.bons.length} ${L("para importar","to import")} · ${inval} ${L("com erro","invalid")} ·
           ${repeticoes} ${repeticoes === 1 ? L("possível repetição","possible duplicate") : L("possíveis repetições","possible duplicates")}</p>
@@ -177,7 +178,7 @@
             const valor = (x,fmt=preco) => Number.isFinite(x) ? fmt.format(x) : "–";
             const opcao = l.repetida ? `<label><input type="checkbox" data-linha="${l.linha}" ${aceitas.has(l.linha)?"checked":""}>
               ${L("Incluir repetição","Include duplicate")} #${l.linha}</label>` : "";
-            return `<tr><td>${l.linha}</td><td>${esc(x.data)} · ${esc(tipo)} · ${l.original?esc(l.original)+" → ":""}${esc(x.ticker)}</td>
+            return `<tr><td>${l.linha}</td><td>${esc(x.data)} · ${esc(tipo)} · ${l.original?esc(l.original)+" → ":""}${esc(x.ticker)}${series[x.ticker]?.catalogo?L(" · Só preço"," · Price only"):""}</td>
               <td data-campo="${cab[2]}">${valor(x.quantidade,numero)}</td><td data-campo="${cab[3]}">${valor(x.preco)}</td><td data-campo="${cab[4]}">${l.pendente?`<input class="b3-custo" inputmode="decimal" aria-label="${cab[4]} #${l.linha}" data-custo="${l.linha}" placeholder="–" value="${x.custos??""}">`:valor(x.custos)}</td>
               <td>${opcao}${l.erro ? '<span class="neg">'+esc(avisos[l.erro])+'</span>' : opcao ? "" : L("Válida","Valid")}</td></tr>`;
           }).join("")}</tbody></table></div>

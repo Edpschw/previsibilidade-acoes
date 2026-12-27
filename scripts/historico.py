@@ -615,6 +615,11 @@ def main():
         series_carteira.atualizar()
     except Exception as erro:
         print(f"::warning::Mantidas séries adicionais da carteira. {erro}")
+    try:
+        import catalogo_carteira
+        catalogo_carteira.atualizar()
+    except Exception as erro:
+        print(f"::warning::Catálogo da carteira sem atualização. {erro}")
     versionar()
 
     # A Carteira continua disponível se a estatística da B3 atrasar.

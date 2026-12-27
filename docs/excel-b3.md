@@ -137,3 +137,26 @@ as cotações COTAHIST de 2020 a 2026, a costura e os eventos da revisão
 ec801a07 do histórico público de AMER3 e BHIA3. Os preços adicionais são
 atualizados por scripts/series_carteira.py no processamento diário. Eventos
 societários e novos proventos desses ativos precisam de revisão separada.
+
+## Catálogo por classe
+
+A Carteira inclui ações, BDRs, FIIs, ETFs, Fiagros e outras cotas do mercado
+à vista em reais. O Tesouro Direto mantém a fonte própria. O catálogo usa
+COTAHIST desde 2024 e preserva os códigos com histórico mesmo que não tenham
+negociado no último dia. A data em cada opção corresponde à última cotação
+disponível quando informada. O grupo Outras cotas inclui fundos sem
+classificação mais específica, pois o BDI 14 não identifica apenas ETFs.
+
+As séries de empresas, os FIIs com rendimentos conferidos e as séries de
+_carteira.js têm prioridade. Nas demais, a indicação Só preço sinaliza que
+o resultado ignora proventos e eventos societários. A TIR pessoal fica
+indisponível se houver cobertura parcial. O leitor exige pregão com preço
+para o código informado. Mudanças de ISIN ou classe e razões entre preços
+consecutivos fora do intervalo aberto de 0,58 a 1,75 reiniciam a série
+disponível. É um filtro de descontinuidades e não detecta todos os eventos.
+
+scripts/catalogo_carteira.py atualiza o índice e os blocos por inicial durante
+a geração do histórico. Para reconstruir a partir dos anuais, passe os ZIPs
+COTAHIST a gerar(arquivos, fim, inicial=True) com a data de corte ISO.
+A classificação, os blocos e os limites de importação são verificados por
+node tests/catalogo_carteira.js.

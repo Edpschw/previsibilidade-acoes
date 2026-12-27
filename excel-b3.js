@@ -129,7 +129,7 @@
     exigir(tipos.size<=1,"ambiguo");
     return [...tipos][0];
   }
-  const abaCustodia=nome=>/^(etfs?|acoes|acao|fiis?|fundos?( imobiliarios?| de investimento(s)?( imobiliarios?)?)?)( - .*| \(.*\))?$/.test(norm(nome).replace(/^posicao\s*[-–]\s*/,""));
+  const abaCustodia=nome=>/^(bdrs?|fiagros?|etfs?|acoes|acao|fiis?|fundos?( imobiliarios?| de investimento(s)?( imobiliarios?)?)?)( - .*| \(.*\))?$/.test(norm(nome).replace(/^posicao\s*[-–]\s*/,""));
   async function ler(arquivo){
     exigir(arquivo.size<=8e6,"limite");
     const abrir=zip(await arquivo.arrayBuffer());
@@ -290,7 +290,7 @@
     exigir(!foto.dia||foto.dia<=fim&&foto.dia>="1990-01-01","data");
     c.hidden=false;
     c.innerHTML=`<h3>${L("Conferir posição da B3","Reconcile B3 holdings")}</h3>
-      <p class="mudo">${L("Confira ações, ETFs e FIIs de todas as instituições. Renda fixa, Tesouro e resumos de proventos ficam fora desta comparação. A leitura é local e não altera seus lançamentos.","Compare stocks, ETFs and FIIs across institutions. Fixed income, Treasury bonds and payout summaries are excluded. Files stay on this device and your trades stay unchanged.")}</p>
+      <p class="mudo">${L("Confira ações, BDRs, ETFs, Fiagros e FIIs de todas as instituições. Renda fixa, Tesouro e resumos de proventos ficam fora desta comparação. A leitura é local e não altera seus lançamentos.","Compare stocks, BDRs, ETFs, Fiagros and FIIs across institutions. Fixed income, Treasury bonds and payout summaries are excluded. Files stay on this device and your trades stay unchanged.")}</p>
       <form class="cx-form">
       <label>${L("Data da posição","Holdings date")}<input required type="date" min="1990-01-01" max="${fim}"></label>
       <button type="submit" class="botao" disabled>${L("Comparar quantidades","Compare quantities")}</button>
