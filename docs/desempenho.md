@@ -75,3 +75,24 @@ Os setores seguem o agrupamento do Ranking. O Tesouro Direto forma um grupo
 separado. As linhas estão em ordem de impacto decrescente. As barras usam o
 maior impacto absoluto da vista como escala. O filtro Perdas destaca a maior
 perda e mantém no cabeçalho o resultado da carteira inteira.
+
+## Proventos por mês
+
+A agenda pessoal usa ações em aberto e encerradas. Para cada classe, o direito
+vem da quantidade no fim da data-com, já ajustada por eventos e negócios do dia.
+O primeiro pregão observado depois dela indica a data-ex. O calendário segue a
+última cotação de cada papel. Não há conexão com o extrato da corretora.
+Os juros de títulos continuam na posição de Tesouro e ficam fora desta agenda.
+
+- A receber confere cada parcela futura com a agenda pública por código, tipo,
+  valor por ação, data-com e pagamento. Uma venda posterior mantém o direito.
+- Pagos agrupa os líquidos por mês de pagamento, em ordem cronológica inversa.
+  O câmbio segue a PTAX do pagamento ou do último fechamento para valores futuros.
+- Anunciados mostra o valor por ação para datas-com futuras de posições abertas.
+- A conferir separa eventos sem data, câmbio, posição ou conciliação segura.
+  O histórico antigo pode usar data-com mais 30 dias. Na ausência de outra
+  confirmação, essa data fica fora dos totais mensais. A cada geração, pvFicha
+  registra os índices das parcelas vindas da ficha da B3 no vetor pv.
+
+Os totais mensais usam o pagamento. A cota reconhece proventos no pregão
+seguinte à data-com. Não se deve somar os dois painéis.

@@ -1275,6 +1275,11 @@
     function kpi(rot, valor, cls, sub) {
       return '<div class="sim-kpi"><span class="sim-kpi-rot">' + esc(rot) + '</span><b class="' + (cls || "") + '">' + valor + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</div>";
     }
+    function desenharRenda(c,cart,series,preferencias,fim) {
+      if (!cart.total.acoes) { c.hidden=true; return; }
+      window.RealTermsAgendaCarteira.montar(c,{X,cart,series,usd,din,qtd,nomeProvento,preferencias,fim});
+    }
+
     function desenharPregao(c,d,parcial,preferencias) {
       const dia = impactos(d,t=>{
         if (ehTitulo(t)) return "Tesouro Direto";
@@ -1359,7 +1364,7 @@
         kpi(soT ? L("Lucro nas vendas e resgates", "Realized gain") : L("Lucro nas vendas", "Realized gain"), sinal(t.realizado, din), classe(t.realizado),
           esc(soT ? L("líquido de IR e custódia", "net of tax and custody") : temT ? L("pelo preço médio; títulos, líquido de IR e custódia", "at average cost; bonds net of tax and custody") : L("pelo preço médio", "at average cost"))) +
         kpi(soT ? L("Juros", "Coupons") : temT ? L("Proventos e juros", "Payouts and coupons") : L("Proventos", "Payouts"), din(t.semCambioProvento ? null : t.proventos + t.aReceber), "",
-          esc(t.semCambioProvento ? L("Falta PTAX", "Missing PTAX") : (t.aReceber > 0.005 ? din(t.aReceber) + L(" a receber", " to be paid") : L("recebidos", "received")) + (t.ir > 0.005 ? (temT ? L(" · IR retido ", " · tax withheld ") : L(" · IR do JCP ", " · JCP tax ")) + din(t.ir) : ""))) +
+          esc(t.semCambioProvento ? L("Falta PTAX", "Missing PTAX") : (t.aReceber > 0.005 ? din(t.aReceber) + L(" previstos", " expected") : L("direitos acumulados", "accrued entitlements")) + (t.ir > 0.005 ? (temT ? L(" · IR retido ", " · tax withheld ") : L(" · IR do JCP ", " · JCP tax ")) + din(t.ir) : ""))) +
         kpi(L("Resultado total", "Total result"), sinal(t.resultado, din), classe(t.resultado), esc(t.semCambioProvento ? L("Falta PTAX", "Missing PTAX") : pct(t.resultadoPct) + L(" sobre o total comprado", " on total bought"))) +
         "</div>" : "") +
         (temT && t.irTitulos + t.custodia > 0.005 ? '<p class="mudo cart-nota cart-impostos">' + esc(L("Tesouro Direto: ", "Tesouro Direto: ") + din(t.irTitulos) + L(" de IR e IOF e ", " in income tax and IOF and ") +
@@ -1367,6 +1372,7 @@
         avisosHtml() + "</section>";
       html += '<section class="cartao cart-dia" id="cart-dia" hidden></section>';
       html += '<section class="cartao" id="cart-evolucao"></section>';
+      html += '<section class="cartao cart-renda" id="cart-renda"></section>';
       // posições
       html += '<section class="cartao"><div class="cart-titulo"><h2>' + esc(L("Posições", "Holdings")) + ' <span class="mudo">' + cart.posicoes.length + "</span></h2>" +
         '<a href="#cart-novo" class="botao botao-p" data-acao="ir-form">+ ' + esc(L("Lançamento", "Entry")) + "</a></div>" +
@@ -1388,6 +1394,7 @@
       }
       c.innerHTML = html;
       desenharAcao();
+      desenharRenda(el("cart-renda"),cart,estado.series,ui,estado.ultimoPregao);
       desenharPregao(el("cart-dia"),estado.diaria,t.parcial,ui);
       desenharEvolucao(el("cart-evolucao"), estado.diaria, estado.I, ui, cobertura);
     }
@@ -1461,7 +1468,7 @@
       p.proventos.forEach(function (x) {
         linhas.push({ d: x.com, html: "<span>" + esc(nomeProvento(x.tipo)) + " · " + esc(qtd(x.quantidade)) + L(" ações × ", " shares × ") + esc(reais(x.porAcao)) + "</span>" +
           '<span class="num">' + din(x.liquido) + (x.ir > 0.005 ? ' <small class="mudo">' + esc(L("líquido", "net")) + "</small>" : "") + "</span>" +
-          '<span class="mudo">' + esc(x.pago ? L("pago em ", "paid on ") + X.data(x.pag) : x.pag ? L("a receber em ", "to be paid on ") + X.data(x.pag) : L("a receber", "to be paid")) + "</span>" });
+          '<span class="mudo">' + esc(window.RealTermsAgendaCarteira.dataIncerta(estado.series[p.t],x) ? L("data a conferir ","unverified date ")+X.data(x.pag) : x.pago ? L("pago em ", "paid on ") + X.data(x.pag) : x.pag ? L("a receber em ", "to be paid on ") + X.data(x.pag) : L("a receber", "to be paid")) + "</span>" });
       });
       p.vendas.forEach(function (v) {
         linhas.push({ d: v.data, html: "<span>" + esc(L("Venda de ", "Sale of ") + qtd(v.quantidade)) + '</span><span class="num ' + classe(v.resultado) + '">' + sinal(v.resultado, din) + '</span><span class="mudo">' + esc(L("lucro pelo preço médio", "gain at average cost")) + "</span>" });
@@ -1749,11 +1756,12 @@
         c.innerHTML = "<h2>" + L("Exemplo fictício · 10 PETR4","Fictional example · 10 PETR4") + "</h2><p>" +
           L("Compra em ","Purchased on ") + X.data(x.data) + " · R$ " + X.nf(2).format(x.preco) +
           L(" por ação. Nada foi salvo."," per share. Nothing was saved.") + "</p>" +
-          '<div class="cart-dia" hidden></div><div class="cart-demo"></div>' +
+          '<div class="cart-dia" hidden></div><div class="cart-demo"></div><div class="cart-renda"></div>' +
           '<button type="button" class="link" data-acao="exemplo">' + L("Descartar exemplo","Dismiss example") + "</button>";
         var demo = c.querySelector(".cart-demo");
         if (ex.semTaxa) demo.textContent = L("Sem PTAX. Consulte em R$.","PTAX unavailable. Switch to BRL.");
         else {
+          desenharRenda(c.querySelector(".cart-renda"),ex.carteira,{PETR4:s},painelExemplo,ex.diaria.datas.at(-1));
           desenharPregao(c.querySelector(".cart-dia"),ex.diaria,ex.carteira.total.parcial,painelExemplo);
           soltarExemplo = desenharEvolucao(demo, ex.diaria, window.INDICES, painelExemplo, "");
         }

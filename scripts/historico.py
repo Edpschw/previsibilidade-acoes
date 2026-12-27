@@ -394,7 +394,7 @@ def juntar_proventos(da_ficha, da_pagina):
     return sorted(out)
 
 
-def proventos_do_papel(sup, pagina, t, raizes, comp, hoje):
+def proventos_do_papel(sup, pagina, t, raizes, comp, hoje, indices_ficha=None):
     """Distingue fontes ausentes (None) de uma lista consultada sem proventos ([])."""
     especie = P.ISIN_ESPECIE.get(classe(t))
     if not especie or (pagina is None and not isinstance(sup.get("cashDividends"), list)):
@@ -405,7 +405,16 @@ def proventos_do_papel(sup, pagina, t, raizes, comp, hoje):
         # Unit sem linha própria na página: soma as ações que a compõem.
         por_classe = {"ACNOR": "ON", "ACNPR": "PN", "ACNPA": "PNA", "ACNPB": "PNB"}
         hist = somar_composicao(pagina or [], comp, por_classe, hoje)
-    return juntar_proventos(ficha, hist)
+    itens = juntar_proventos(ficha, hist)
+    if indices_ficha is not None:
+        # O histórico antigo supõe 30 dias na ausência de pagamento. Identificar
+        # parcelas da ficha evita confundir uma data real com essa aproximação.
+        restantes = list(ficha)
+        for i, item in enumerate(itens):
+            if item in restantes:
+                indices_ficha.append(i)
+                restantes.remove(item)
+    return itens
 
 
 def composicao_unit(e, t):
@@ -502,12 +511,12 @@ def compactar_precos(precos):
     return {"esc": esc, "p0": ints[0], "dp": [b - a for a, b in zip(ints, ints[1:])]}
 
 
-def escrever(t, serie, eventos, provs, origem, hoje):
+def escrever(t, serie, eventos, provs, origem, hoje, indices_ficha=None):
     datas = sorted(serie)
     precos = [serie[d] for d in datas]
     corpo = {"t": t, "ate": hoje.isoformat(), **compactar_datas(datas), **compactar_precos(precos),
              "ev": [[d, round(f, 8), tipo, orig] for d, f, tipo, orig in eventos],
-             "pv": provs}
+             "pv": provs, "pvFicha": indices_ficha or []}
     if origem:
         corpo["cod"] = [list(x) for x in origem]
     js = json.dumps(corpo, ensure_ascii=False, separators=(",", ":"))
@@ -575,8 +584,9 @@ def main():
             sup = sups.get(t[:4]) or {}
             datas = sorted(serie)
             eventos = eventos_com_data(datas, [serie[d] for d in datas], sup, raizes, especies, e.get("eventos_acoes") or [])
-            provs = proventos_do_papel(sup, paginas.get(t[:4]), t, raizes, comp, hoje)
-            escrever(t, serie, eventos, provs, origem, hoje)
+            indices_ficha = []
+            provs = proventos_do_papel(sup, paginas.get(t[:4]), t, raizes, comp, hoje, indices_ficha)
+            escrever(t, serie, eventos, provs, origem, hoje, indices_ficha)
             feitos.add(t)
             n_ev += len(eventos)
             n_pv += len(provs or [])

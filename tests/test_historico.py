@@ -135,6 +135,16 @@ class Proventos(unittest.TestCase):
             ("2026-04-22", 0.31311454, "jcp", "2026-06-22"),
         ])
 
+    def test_agenda_identifica_pagamento_real_em_trinta_dias(self):
+        ficha = {"cashDividends": [{"label": "JRS CAP PROPRIO", "rate": "0,10",
+                  "lastDatePrior": "02/01/2024", "paymentDate": "01/02/2024", "isinCode": "BRPETRACNPR6"}]}
+        pagina = [{"corporateAction": "JRS CAP PROPRIO", "typeStock": "PN",
+                   "lastDatePriorEx": "01/12/2023", "valueCash": "0,20"}]
+        indices = []
+        itens = H.proventos_do_papel(ficha, pagina, "PETR4", {"PETR"}, None, date(2024, 2, 2), indices)
+        self.assertEqual([x[3] for x in itens], ["2023-12-31", "2024-02-01"])
+        self.assertEqual(indices, [1])
+
     def test_unit_sem_provento_proprio_soma_as_acoes(self):
         # BPAC11 = 1 ON + 2 PNA
         sup = {"cashDividends": [
