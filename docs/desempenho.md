@@ -34,7 +34,9 @@ A opção de copiar para a conta mantém os originais no navegador. A prévia in
 
 O botão de desfazer vale para o último lote confirmado enquanto a página continua carregada, na mesma conta e com os lançamentos inalterados. A reversão remove somente os identificadores devolvidos na confirmação. Não se grava metadado de lote no banco. Em cada confirmação e reversão o site relê a carteira e interrompe a operação se ela mudou.
 
-O navegador serializa importações entre abas quando oferece a API Web Locks. Não há transação distribuída entre aparelhos. A conta recebe blocos de 500 registros e remove grupos de até 80 IDs. Se a rede falhar, confira os registros após reconectar e refaça a prévia antes de continuar. Os blocos concluídos podem ter sido salvos. Uma interrupção ou recarga encerra a opção de desfazer.
+O navegador serializa importações entre abas quando oferece a API Web Locks. Não há transação distribuída entre aparelhos. A conta recebe blocos de 500 registros na importação. Se a rede falhar, confira os registros após reconectar e refaça a prévia antes de continuar. Os blocos concluídos podem ter sido salvos.
+
+Para desfazer na conta, aplique a atualização de db/carteira.sql antes do novo cliente. A função desfazer_importacao confere as operações e remove o lote em uma transação. Um ID ausente, repetido ou de outra conta provoca reversão integral da exclusão. Se a resposta se perder, o cliente relê a carteira. Se o lote já saiu, confirma a conclusão. Se nada mudou e houve falha de transporte, tenta novamente uma vez. Se a conexão continuar indisponível, o botão permanece para nova tentativa na página aberta. A recarga encerra a opção.
 
 ## Verificação
 

@@ -722,11 +722,12 @@
       },
       alterar: function (id, x) { return sb.from(TABELA).update(limpo(x)).eq("id", id).then(dados); },
       apagar: function (id) { return sb.from(TABELA).delete().eq("id", id).then(dados); },
-      apagarLote: async function (ids) {
-        // Limita o tamanho da URL e exclui apenas IDs devolvidos pela própria conta.
-        for (var i = 0; i < ids.length; i += 80) {
-          dados(await sb.from(TABELA).delete().eq("user_id", uid).in("id", ids.slice(i, i+80)));
-        }
+      apagarLote: async function (ids, atuais) {
+        const esperado = Object.fromEntries(atuais.map(x => [x.id,
+          [x.ticker, x.tipo, x.data, x.quantidade, x.preco, x.custos || 0]]));
+        const r = await sb.rpc("desfazer_importacao", {ids, esperado});
+        if (r.error?.message === "carteira_alterada") throw new Error("alterada");
+        if (dados(r) !== ids.length) throw new Error("reversao");
       },
       apagarTudo: function () { return sb.from(TABELA).delete().eq("user_id", uid).then(dados); },
     };

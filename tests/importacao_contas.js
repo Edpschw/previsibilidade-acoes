@@ -44,11 +44,26 @@ const pr = (itens,salvas=[],aceitas=[]) => I.prever(itens,salvas,s,new Set(aceit
   await assert.rejects(I.alterar(local,antes,()=>true,criar),/alterada/);
   assert.equal((await local.listar()).length,2);
   assert.equal(pr(outroPreco,await local.listar()).bons.length,0);
-  const chamadas = [];
-  const sb = {from:()=>({delete(){return this;},eq(c,id){assert.equal(c,"user_id");this.uid=id;return this;},
-    in(c,ids){assert.equal(c,"id");chamadas.push([this.uid,ids]);return Promise.resolve({data:[]});}})};
-  await C.remoto(sb,"um").apagarLote(["a","b"]);
-  await C.remoto(sb,"dois").apagarLote(["c"]);
-  assert.deepEqual(chamadas,[["um",["a","b"]],["dois",["c"]]]);
+  const lista=await local.listar(), ids=[lista[1].id];
+  for (const depois of [false,true]) {
+    let saldo=lista, n=0;
+    const api={listar:async()=>saldo, apagarLote:async(remover,atuais)=>{
+      assert.deepEqual(atuais,lista);
+      n++;
+      if (depois || n>1) saldo=saldo.filter(x=>!remover.includes(x.id));
+      if (n===1) throw new TypeError("offline");
+    }};
+    await I.reverter(api,{ids,depois:I.retrato(lista)},()=>true);
+    assert.equal(n,depois?1:2);
+    assert.deepEqual(saldo,[lista[0]]);
+  }
+  await assert.rejects(I.reverter(local,{ids,depois:"antigo"},()=>true),/alterada/);
+  const sb={rpc:async(nome,args)=>{
+    assert.equal(nome,"desfazer_importacao");
+    assert.deepEqual(args.ids,ids);
+    assert.equal(Object.keys(args.esperado).length,2);
+    return {data:1};
+  }};
+  await C.remoto(sb,"um").apagarLote(ids,lista);
   console.log("ok · importação, repetição, saldo, reconexão e reversão");
 })().catch(e=>{console.error(e);process.exitCode=1;});

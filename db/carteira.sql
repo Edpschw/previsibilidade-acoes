@@ -79,3 +79,31 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke all on function public.apagar_minha_conta() from public, anon;
 grant execute on function public.apagar_minha_conta() to authenticated;
+
+-- Reversão atômica com as permissões e as políticas por linha da sessão.
+create or replace function public.desfazer_importacao(ids uuid[], esperado jsonb) returns integer
+language plpgsql security invoker set search_path = '' as $$
+declare
+  atual jsonb;
+  removidas integer;
+begin
+  if auth.uid() is null or coalesce(cardinality(ids),0) not between 1 and 5000 then
+    raise exception 'lote_invalido';
+  end if;
+  -- Trava as linhas em ordem fixa e confere inclusive as outras operações.
+  select jsonb_object_agg(t.id::text, jsonb_build_array(t.ticker,t.tipo,t.data,t.quantidade,t.preco,t.custos))
+    into atual
+    from (select * from public.transacao where user_id = auth.uid() order by id for update) t;
+  if atual is null or atual is distinct from esperado then
+    raise exception 'carteira_alterada';
+  end if;
+  delete from public.transacao where user_id = auth.uid() and id = any(ids);
+  get diagnostics removidas = row_count;
+  if removidas <> cardinality(ids) then
+    raise exception 'carteira_alterada';
+  end if;
+  return removidas;
+end
+$$;
+revoke all on function public.desfazer_importacao(uuid[], jsonb) from public, anon;
+grant execute on function public.desfazer_importacao(uuid[], jsonb) to authenticated;

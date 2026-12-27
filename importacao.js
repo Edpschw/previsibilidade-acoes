@@ -41,9 +41,31 @@
     const executar = async () => {
       const atuais = await api.listar();
       if (!vigente() || retrato(atuais) !== antes) throw new Error("alterada");
-      return acao();
+      return acao(atuais);
     };
     return window.navigator?.locks ? window.navigator.locks.request("realterms-carteira-importar", executar) : executar();
+  }
+
+  // Confere o resultado antes de repetir uma solicitação sem resposta.
+  async function reverter(api,lote,vigente) {
+    return alterar(api,lote.depois,vigente,async atuais => {
+      const ids = new Set(lote.ids);
+      const semLote = atuais.filter(x => !ids.has(x.id));
+      if (!ids.size || atuais.length-semLote.length !== lote.ids.length) throw new Error("alterada");
+      for (let tentativa=0; tentativa<2; tentativa++) {
+        if (!vigente()) throw new Error("alterada");
+        try {
+          await api.apagarLote(lote.ids,atuais);
+          return;
+        } catch (e) {
+          const agora = retrato(await api.listar());
+          if (!vigente()) throw new Error("alterada");
+          if (agora === retrato(semLote)) return;
+          if (agora !== lote.depois || e.message === "alterada") throw new Error("alterada");
+          if (tentativa || e.code) throw e;
+        }
+      }
+    });
   }
 
   let ultimo = null, sequencia = 0;
@@ -94,10 +116,20 @@
           }
           ocupado = b.disabled = true;
           try {
-            await alterar(api,lote.depois,vigente,() => api.apagarLote(lote.ids));
+            await reverter(api,lote,vigente);
             ultimo = null;
             finalizar(L("Importação desfeita.","Import undone."),"ok");
-          } catch(e) { falha(e); }
+          } catch(e) {
+            if (!vigente()) return;
+            if (e.message === "alterada") { falha(e); return; }
+            ocupado = false;
+            fechar();
+            const aviso = document.createElement("p");
+            aviso.setAttribute("role","alert");
+            aviso.textContent = L("Não foi possível confirmar a reversão. Confira a conexão e tente novamente nesta página.",
+              "Could not confirm the undo. Check your connection and retry on this page.");
+            area.prepend(aviso);
+          }
         };
       }
     }
@@ -162,5 +194,5 @@
     fechar();
     return abrir;
   }
-  window.RealTermsImportacao = {prever,retrato,alterar,ligar,limpar};
+  window.RealTermsImportacao = {prever,retrato,alterar,reverter,ligar,limpar};
 })();
