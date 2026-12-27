@@ -2,7 +2,7 @@
 // Os índices são descompactados aqui de forma independente do código da interface.
 const assert = require("node:assert/strict");
 global.window = {};
-for (const nome of ["metricas", "impostos", "referencias", "carteira", "desempenho", "data/historico/_indices", "data/empresas"]) {
+for (const nome of ["metricas", "impostos", "referencias", "carteira", "desempenho", "data/historico/_indices", "data/historico/_ibov", "data/empresas"]) {
   require("../" + nome + ".js");
 }
 const {RealTermsCarteira:C, RealTermsDesempenho:D, INDICES:I, DADOS:dados} = window;
@@ -12,6 +12,7 @@ function mapa(serie) {
   const datas = [serie.d0,...serie.dd.map(n => new Date(dia += n*86400000).toISOString().slice(0,10))];
   return new Map(datas.map((d,i) => [d,(serie.i || serie.v)[i]]));
 }
+const ibov = mapa(window.IBOV);
 const cdi = mapa(I.cdi), ptax = mapa(I.ptax);
 let casos = 0;
 for (const {ticker} of dados.empresas) {
@@ -39,6 +40,13 @@ for (const {ticker} of dados.empresas) {
       } else {
         assert.equal(p.cdi,null);
       }
+      D.compararIbov(p,window.IBOV,I,usd);
+      if (ibov.has(p.base) && ibov.has(p.fim)) {
+        const fator = ibov.get(p.fim) / ibov.get(p.base);
+        perto(p.indice,fator*(usd ? ptax.get(p.base)/ptax.get(p.fim) : 1)-1);
+        perto(p.diferenca,p.retorno-p.indice);
+        if (!p.incompleto) perto(p.indice,p.referencia.at(-1));
+      } else assert.equal(p.indice,null);
       casos++;
     }
   }

@@ -38,5 +38,5 @@
     const base = a ? serie.i[a-1] : 1;
     return base > 0 && serie.i[b] > 0 ? serie.i[b]/base-1 : null;
   }
-  window.RealTermsReferencias = {cambio,ptaxEm,cdiEm,cdi,ipca,nomeCdi};
+  window.RealTermsReferencias = {cambio,ptaxEm,cdiEm,cdi,ipca,nomeCdi,ibovEm:ler};
 })();

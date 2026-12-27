@@ -819,6 +819,7 @@
   function versao() { var D = window.DADOS || {}; return String(D.cotacoes_em || D.gerado_em || "").replace(/\D/g, ""); }
   function carregarHist(nome) {
     return carregarScript("data/historico/" + nome + ".js?v=" + versao(), function () {
+      if (nome === "_ibov") return !!window.IBOV;
       return nome === "_indices" ? !!window.INDICES : !!(window.HIST && window.HIST[nome]);
     });
   }
@@ -1642,17 +1643,19 @@
       if (c.hidden) { c.replaceChildren(); b.focus(); return; }
       c.textContent = L("Carregando exemplo…","Loading example…");
       try {
-        var r = await Promise.all([carregarSerie("PETR4"),carregarHist("_indices").catch(()=>null)]);
+        var r = await Promise.all([carregarSerie("PETR4"),carregarHist("_indices").catch(()=>null),carregarHist("_ibov").catch(()=>null)]);
         if (!c.isConnected || c.hidden) return;
         var s = r[0], k = Math.max(0,s.datas.length-253);
         var x = {ticker:s.t,tipo:"compra",quantidade:10,data:s.datas[k],preco:s.precos[k],custos:0};
         var ex = consolidar([x],{PETR4:s},window.INDICES,usd);
         var p = ex.semTaxa ? null : window.RealTermsDesempenho.periodo(ex.diaria,{modo:"inicio"},window.INDICES,usd);
+        if (p) window.RealTermsDesempenho.compararIbov(p,window.IBOV,window.INDICES,usd);
         c.innerHTML = "<h2>" + L("Exemplo fictício · 10 PETR4","Fictional example · 10 PETR4") + "</h2><p>" +
           L("Compra em ","Purchased on ") + X.data(x.data) + " · R$ " + X.nf(2).format(x.preco) +
           L(" por ação. Nada foi salvo."," per share. Nothing was saved.") + "</p>" +
           (p ? '<div class="sim-kpis">' + kpi(L("Posição final","Closing value"),din(p.saldo)) +
             kpi(L("Retorno por cotas","Time-weighted return"),pct(p.retorno),classe(p.retorno)) +
+            kpi(usd?"Ibovespa · US$":"Ibovespa · R$",pct(p.indice)) +
             kpi(window.RealTermsReferencias.nomeCdi(usd,en),pct(p.cdi)) + "</div>" :
             L("Sem PTAX. Consulte em R$.","PTAX unavailable. Switch to BRL.")) +
           '<button type="button" class="link" data-acao="exemplo">' + L("Descartar exemplo","Dismiss example") + "</button>";
@@ -1805,7 +1808,7 @@
       var tks = {}, nada = function () { return null; };
       lista.forEach(function (x) { tks[x.ticker] = 1; });
       var acoes = Object.keys(tks).filter(function (t) { return !ehTitulo(t) && CONHECIDOS[t]; }), titulos = Object.keys(tks).filter(ehTitulo);
-      return Promise.all([carregarHist("_indices").catch(nada), listaTitulos]
+      return Promise.all([carregarHist("_indices").catch(nada), listaTitulos, carregarHist("_ibov").catch(nada)]
         .concat(acoes.map(function (n) { return carregarHist(n).catch(nada); }))
         .concat(titulos.map(function (n) { return carregarTitulo(n).catch(nada); })));
     }).then(function (r) {

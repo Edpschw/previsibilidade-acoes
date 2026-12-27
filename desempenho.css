@@ -34,8 +34,4 @@
   .des-datas .cart-campo { flex-basis:135px; }
   .des-datas input { min-width:0; max-width:100%; }
 }
-.des-ibov { margin:12px 0; padding:14px; border:1px solid var(--border); border-radius:10px; font-size:14px; }
-.des-ibov p { margin:0 0 8px; }
-.des-ibov small { display:block; margin:6px 0; color:var(--muted); }
-.des-ibov input,.des-ibov label { max-width:100%; min-width:0; box-sizing:border-box; }
-.des-ibov input[type=file] { margin:8px 0; }
+.des-ibov { margin:8px 0; }

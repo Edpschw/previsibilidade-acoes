@@ -6,6 +6,7 @@ data-com e de pagamento, e CDI, IPCA e PTAX do Banco Central.
 
 Saída (carregada pelo navegador só quando a aba precisa):
     data/historico/<TICKER>.js   um por ticker da base
+    data/historico/_ibov.js      rentabilidade acumulada do Ibovespa (B3)
     data/historico/_indices.js   CDI e PTAX diários, IPCA mensal, CDI e IPCA de hoje
     data/historico/_tesouro.js   taxas do Tesouro Direto (scripts/tesouro.py, chamado no fim)
 
@@ -600,6 +601,13 @@ def main():
     from versionar import versionar
     dividendos.gravar(base)
     versionar()
+
+    # A Carteira continua disponível se a estatística da B3 atrasar.
+    import retorno_ibov
+    try:
+        retorno_ibov.atualizar()
+    except Exception as erro:
+        print(f"::warning::Ibovespa sem atualização. Mantida a série anterior. {erro}")
 
     print("CDI, IPCA e PTAX (BCB)…")
     ind = indices(hoje)
