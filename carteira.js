@@ -89,19 +89,9 @@
     decodificadas[h.t] = c;
     return c;
   }
-  /** câmbio: a PTAX do dia (ou a última antes dele) de _indices.js; serve de divisor (R$ → US$) */
-  function cambio(I) {
-    if (!I || !I.ptax) return null;
-    var datas = datasDe(I.ptax.d0, I.ptax.dd), v = I.ptax.v;
-    return function (d) { var i = ate(datas, d); return v[i < 0 ? 0 : i]; };
-  }
-  /** índice acumulado do CDI na data (ou no último dia antes dela) */
-  function cdiEm(I, d) {
-    if (!I || !I.cdi) return null;
-    if (!I._cdiDatas) Object.defineProperty(I, "_cdiDatas", { value: datasDe(I.cdi.d0, I.cdi.dd) });
-    var i = ate(I._cdiDatas, d);
-    return i < 0 ? I.cdi.i[0] : I.cdi.i[i];
-  }
+  // A carteira e o simulador usam a mesma fonte e exigem taxa válida na data.
+  function cambio(I) { return window.RealTermsReferencias.cambio(I); }
+  function cdiEm(I, d) { return window.RealTermsReferencias.cdiEm(I, d); }
 
   // ---------------------------------------------------------------- contas
 
@@ -129,9 +119,9 @@
     return atos.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.o - b.o || a.k - b.k; });
   }
 
-  function vender(r, x, fx) {
+  function vender(r, x, fx, recusarExcesso) {
     var q = x.quantidade;
-    if (q > r.qtd + 1e-6) { r.avisos.push({ tipo: "venda_maior", data: x.data, quantidade: q, posicao: r.qtd, id: x.id }); q = r.qtd; }
+    if (q > r.qtd + 1e-6) { r.avisos.push({ tipo: "venda_maior", data: x.data, quantidade: q, posicao: r.qtd, id: x.id }); if (recusarExcesso) return; q = r.qtd; }
     if (q <= EPS) return;
     var receita = (q * x.preco - (x.custos || 0) * q / x.quantidade) / fx(x.data);
     var custo = r.custo * q / r.qtd;
@@ -145,6 +135,15 @@
     var tipo = p[2] === "dividendo" || p[2] === "jcp" ? p[2] : "outros";
     var bruto = r.qtd * p[1], imposto = p[2] === "jcp" ? bruto * ir(p[0]) : 0;
     var pago = !!(p[3] && p[3] <= fim), taxa = fx(pago ? p[3] : fim);
+    // Um pagamento estimado pode cair no fim de semana. Não estimar a
+    // taxa nem invalidar a cota, que reconhece o direito em outro pregão.
+    if (!(taxa > 0)) {
+      r.avisos.push({tipo:"pagamento_sem_ptax", data:pago ? p[3] : fim});
+      r.proventos.push({com:p[0], pag:p[3] || null, tipo:tipo, quantidade:r.qtd,
+        porAcao:p[1], bruto:null, ir:null, liquido:null, pago:pago});
+      r.semCambioProvento = true;
+      return;
+    }
     var item = { com: p[0], pag: p[3] || null, tipo: p[2], quantidade: r.qtd, porAcao: p[1], bruto: bruto / taxa,
       ir: imposto / taxa, liquido: (bruto - imposto) / taxa, pago: pago };
     r.proventos.push(item);
@@ -168,14 +167,14 @@
         var x = a.x, v = (x.quantidade * x.preco + (x.custos || 0)) / fx(x.data);
         r.qtd += x.quantidade; r.custo += v; r.comprado += v;
       } else if (a.o === 2) {
-        vender(r, a.x, fx);
+        vender(r, a.x, fx, op.recusarExcesso);
       } else if (r.qtd > EPS) {
-        provento(r, a.p, fx, ir, fim);
+        provento(r, a.p, op.fxPagamento || fx, ir, fim);
       }
     });
     if (op.ate) return r;
     var i = s ? s.datas.length - 1 : -1;
-    r.preco = i >= 0 ? s.precos[i] / fx(s.datas[i]) : null;
+    r.preco = i >= 0 ? s.precos[i] / fx(op.dataConversao || s.datas[i]) : null;
     r.dataPreco = i >= 0 ? s.datas[i] : null;
     r.aberta = r.qtd > EPS;
     r.pm = r.aberta ? r.custo / r.qtd : null;
@@ -184,6 +183,7 @@
     r.valorizacaoPct = r.custo > EPS ? r.valorizacao / r.custo : null;
     r.proventosRecebidos = r.recebido.dividendo + r.recebido.jcp + r.recebido.outros;
     r.resultado = r.valorizacao + r.realizado + r.proventosRecebidos + r.aReceber;
+    if (r.semCambioProvento) r.resultado = r.proventosRecebidos = null;
     if (!s) r.avisos.push({ tipo: "sem_historico" });
     else if (r.inicio < s.datas[0]) r.avisos.push({ tipo: "antes_do_historico", data: s.datas[0] });
     return r;
@@ -213,7 +213,9 @@
     var opT = comSelic(op, series, por);
     var todas = Object.keys(por).sort().map(function (tk) { return posicaoDe(series[tk] || null, por[tk], opT); });
     var abertas = todas.filter(function (p) { return p.aberta; }), encerradas = todas.filter(function (p) { return !p.aberta; });
-    var soma = function (lista, f) { return lista.reduce(function (a, p) { return a + f(p); }, 0); };
+    // A curva diária só inclui séries carregadas. O mesmo conjunto define
+    // o saldo, os pesos e o resultado. O custo sem preço fica separado.
+    var soma = function (lista, f) { return lista.reduce(function (a, p) { return p.semHistorico ? a : a + f(p); }, 0); };
     var titulos = todas.filter(function (p) { return ehTitulo(p.t); });
     var t = {
       valor: soma(abertas, function (p) { return p.valor; }),
@@ -231,15 +233,53 @@
       titulos: titulos.length > 0,
       acoes: titulos.length < todas.length,
     };
+    t.semPreco = abertas.reduce(function (v, p) { return v + (p.semHistorico ? p.custo : 0); }, 0);
+    t.parcial = todas.some(function (p) { return p.semHistorico || p.avisos.length > 0; });
     t.valorizacao = t.valor - t.custo;
     t.valorizacaoPct = t.custo > EPS ? t.valorizacao / t.custo : null;
-    t.resultadoPct = t.comprado > EPS ? t.resultado / t.comprado : null;
-    abertas.forEach(function (p) { p.peso = t.valor > EPS ? p.valor / t.valor : null; });
-    abertas.sort(function (a, b) { return b.valor - a.valor; });
+    t.semCambioProvento = todas.some(function(p) { return p.semCambioProvento; });
+    if (t.semCambioProvento) t.resultado = t.proventos = t.ir = null;
+    t.resultadoPct = t.resultado != null && t.comprado > EPS ? t.resultado / t.comprado : null;
+    abertas.forEach(function (p) { p.peso = !p.semHistorico && t.valor > EPS ? p.valor / t.valor : null; });
+    abertas.sort(function (a, b) { return Number(!!a.semHistorico) - Number(!!b.semHistorico) || b.valor - a.valor; });
     encerradas.sort(function (a, b) { return b.resultado - a.resultado; });
     var avisos = [];
     todas.forEach(function (p) { p.avisos.forEach(function (a) { avisos.push(Object.assign({ t: p.t }, a)); }); });
     return { posicoes: abertas, encerradas: encerradas, total: t, avisos: avisos };
+  }
+
+  // Mesmo conjunto de posições e mesmo dia de conversão nas duas visões.
+  // O que foi lançado depois do último preço continua editável, aguardando o pregão.
+  function consolidar(lista, series, indices, usd) {
+    var avisos = [], por = {}, semTaxa = null;
+    var cotacao = usd ? cambio(indices) : UM;
+    function fx(d) {
+      var taxa = cotacao && cotacao(d);
+      if (!(taxa > 0)) { semTaxa = semTaxa || d; return NaN; }
+      return taxa;
+    }
+    var efetivos = lista.filter(function(x) {
+      var s = series[x.ticker];
+      if (s && x.data > s.datas.at(-1)) {
+        avisos.push({t:x.ticker, tipo:"pendente", data:x.data, id:x.id});
+        return false;
+      }
+      (por[x.ticker] = por[x.ticker] || []).push(x);
+      return true;
+    });
+    var op = { fx:fx, fxPagamento:cotacao, selic:totalSelic(series,por) };
+    var itens = Object.keys(por).map(function(t) { return {s:series[t] || null, lancs:por[t]}; });
+    var d = diaria(itens,op);
+    op.dataConversao = d.datas.at(-1);
+    var cart = calcular(efetivos,series,op);
+    cart.posicoes.forEach(function(p) {
+      if (p.dataPreco && p.dataPreco < op.dataConversao) avisos.push({t:p.t,tipo:"defasado",data:p.dataPreco});
+    });
+    if (avisos.length) {
+      cart.avisos.push.apply(cart.avisos,avisos);
+      cart.total.parcial = true;
+    }
+    return {carteira:cart, diaria:d, semTaxa:semTaxa, fx:cotacao};
   }
 
   /** Série diária da carteira: valor das ações no fechamento, custo das posições e a cota. A cota anda com o retorno
@@ -287,7 +327,7 @@
     var marca = {};
     porAcao.forEach(function (dias) { dias.forEach(function (x) { marca[x.d] = 1; }); });
     var datas = Object.keys(marca).sort(), ptr = porAcao.map(function () { return -1; });
-    var out = { datas: datas, valor: [], custo: [], cota: [] }, cota = 1, vAnt = 0;
+    var out = { datas: datas, valor: [], custo: [], cota: [], entradas: [], saidas: [], distribuicoes: [] }, cota = 1, vAnt = 0;
     datas.forEach(function (d) {
       var V = 0, C = 0, E = 0, S = 0, P = 0, taxa = fx(d);
       porAcao.forEach(function (dias, j) {
@@ -299,6 +339,7 @@
       var base = vAnt + E;
       if (base > EPS) cota = Math.max(0, cota * (1 + (V - vAnt - E + S + P) / base));
       out.valor.push(V); out.custo.push(C); out.cota.push(cota);
+      out.entradas.push(E); out.saidas.push(S); out.distribuicoes.push(P);
       vAnt = V;
     });
     return out;
@@ -438,7 +479,7 @@
     function vender(x) {
       if (vencimento && x.data >= vencimento.marcada) { r.avisos.push({ tipo: "depois_do_vencimento", data: x.data, id: x.id }); return 0; }
       var q = x.quantidade, tem = qtdTotal();
-      if (q > tem + 1e-6) { r.avisos.push({ tipo: "venda_maior", data: x.data, quantidade: q, posicao: tem, id: x.id }); q = tem; }
+      if (q > tem + 1e-6) { r.avisos.push({ tipo: "venda_maior", data: x.data, quantidade: q, posicao: tem, id: x.id }); if (op.recusarExcesso) return 0; q = tem; }
       if (q <= EPS) return 0;
       var unit = x.preco - (x.custos || 0) / x.quantidade, resta = q, acc = {};
       while (resta > 1e-9 && lotes.length) {
@@ -508,7 +549,7 @@
     r.qtd = qtdTotal();
     if (op.dias) r.dias = serie;
     if (op.ate) return r;
-    var pu = precos[n - 1], taxaHoje = fx(fim);
+    var pu = precos[n - 1], taxaHoje = fx(op.dataConversao || fim);
     r.custo = custoTotal();
     r.preco = pu / taxaHoje;
     r.dataPreco = fim;
@@ -648,6 +689,10 @@
       });
     },
     apagar: function (id) { return new Promise(function (ok) { local.gravar(local.ler().filter(function (y) { return y.id !== id; })); ok(); }); },
+    apagarLote: async function (ids) {
+      var apagar = new Set(ids);
+      local.gravar(local.ler().filter(x => !apagar.has(x.id)));
+    },
     apagarTudo: function () { return new Promise(function (ok) { local.gravar([]); ok(); }); },
   };
 
@@ -661,7 +706,7 @@
       listar: function () {
         var todos = [], pagina = 1000;   // o Supabase devolve no máximo 1.000 linhas por vez
         function parte(de) {
-          return sb.from(TABELA).select(CAMPOS).order("data").order("criado_em").range(de, de + pagina - 1).then(dados).then(function (d) {
+          return sb.from(TABELA).select(CAMPOS).order("data").order("criado_em").order("id").range(de, de + pagina - 1).then(dados).then(function (d) {
             todos = todos.concat((d || []).map(numeros));
             return d && d.length === pagina ? parte(de + pagina) : todos;
           });
@@ -677,6 +722,12 @@
       },
       alterar: function (id, x) { return sb.from(TABELA).update(limpo(x)).eq("id", id).then(dados); },
       apagar: function (id) { return sb.from(TABELA).delete().eq("id", id).then(dados); },
+      apagarLote: async function (ids) {
+        // Limita o tamanho da URL e exclui apenas IDs devolvidos pela própria conta.
+        for (var i = 0; i < ids.length; i += 80) {
+          dados(await sb.from(TABELA).delete().eq("user_id", uid).in("id", ids.slice(i, i+80)));
+        }
+      },
       apagarTudo: function () { return sb.from(TABELA).delete().eq("user_id", uid).then(dados); },
     };
   }
@@ -732,6 +783,7 @@
   function mudouConta(forcar) {
     var agora = conta.usuario ? conta.usuario.id : null;
     if (!forcar && agora === conta.desenhada) return;
+    if (agora !== conta.desenhada) window.RealTermsImportacao?.limpar();
     esquecer();
     if (document.body.getAttribute("data-pagina") === "carteira") render(document.getElementById("app"));
   }
@@ -782,7 +834,7 @@
 
   // ---------------------------------------------------------------- tela
 
-  var ui = { sel: "", desde: "compra", evolucao: "patrimonio", editando: null, tipo: "compra", login: { aberto: false, modo: "entrar" }, confirmar: "", msg: null };
+  var ui = { sel: "", desde: "compra", evolucao: "rentabilidade", editando: null, tipo: "compra", login: { aberto: false, modo: "entrar" }, confirmar: "", msg: null };
   var rodada = 0;
   var vivos = [];   // gráficos na tela: soltos ao redesenhar ou sair da aba
   function limparGraficos() { vivos.forEach(function (c) { try { c.remove(); } catch (e) { /* já solto */ } }); vivos = []; }
@@ -796,6 +848,9 @@
     var minha = ++rodada;
     var m = location.hash.match(/^#\/carteira\/([A-Za-z0-9]+)/);
     if (m) ui.sel = m[1].toUpperCase();
+    var compraDireta = m && /^#\/carteira\/[A-Za-z0-9]+\/compra(?:\?|$)/.test(location.hash) &&
+      X.POR_TICKER[ui.sel] ? ui.sel : "";
+    if (compraDireta) { ui.editando = null; ui.tipo = "compra"; }
     var hoje = hojeLocal();
     var CONHECIDOS = {}, TICKERS = [], PELO_NOME = {};
     X.EMPRESAS.forEach(function (e) { e.tickers.forEach(function (t) { CONHECIDOS[t] = e; TICKERS.push({ t: t, e: e }); }); });
@@ -895,11 +950,16 @@
     // ------------------------------------------------------------ esqueleto
     // tudo dentro de um invólucro novo a cada desenho: os ouvintes de clique vão nele e somem junto com ele
     app.innerHTML = '<div class="cart-pagina" id="cart-pagina">' +
-      '<section class="mapa-cab sim-cab"><span class="olho"><span class="capitulo">R$</span>' + esc(L("Carteira", "Portfolio")) + "</span>" +
-      "<h1>" + esc(L("Sua carteira, compra a compra", "Your portfolio, trade by trade")) + "</h1>" +
-      '<p class="mudo">' + esc(L(
-        "Registre suas compras e vendas de ações e de títulos do Tesouro Direto. O resultado soma a valorização, o lucro das vendas e os proventos (dividendos, JCP e os juros dos títulos) desde a compra, com desdobramentos e grupamentos já considerados, e os pontos de compra e venda aparecem no gráfico de cada ativo.",
-        "Record your buys and sells of stocks and Tesouro Direto bonds. The result adds price gains, profit on sales and payouts (dividends, interest on equity and bond coupons) since each purchase, with splits and reverse splits already accounted for, and your buy and sell points show up on each asset's chart.")) + "</p></section>" +
+      '<section class="mapa-cab sim-cab cart-entrada"><span class="olho"><span class="capitulo">' + simbolo + "</span>" + esc(L("Carteira", "Portfolio")) + "</span>" +
+      "<h1>" + esc(L("Sua carteira", "Your portfolio")) + "</h1>" +
+      '<div class="cart-atalhos"><button type="button" class="botao" data-acao="comprar">' + L("Registrar compra","Record purchase") + "</button>" +
+      '<button type="button" class="botao sec" id="cart-csv" data-acao="csv" disabled>' + L("Importar CSV","Import CSV") + "</button>" +
+      '<button type="button" class="link" data-acao="exemplo" aria-expanded="false" aria-controls="cart-exemplo">' +
+      L("Ver exemplo fictício","View fictional example") + "</button></div>" +
+      '<p class="mudo">' + L("Acompanhe ações e títulos do Tesouro. Registre preços e custos em R$, inclusive na visão em dólares.",
+        "Track stocks and Brazilian Treasury bonds. Enter prices and fees in BRL, even in the USD view.") + "</p></section>" +
+      '<section class="cartao" id="cart-exemplo" tabindex="-1" hidden></section>' +
+      '<section class="cartao" id="cart-previa" tabindex="-1" hidden></section>' +
       '<section class="cartao cart-conta" id="cart-conta" aria-live="polite"></section>' +
       '<div id="cart-msg" class="cart-msg" role="status" hidden></div>' +
       '<div id="cart-resumo"><section class="cartao"><p class="mudo">' + esc(L("Carregando a carteira…", "Loading the portfolio…")) + "</p></section></div>" +
@@ -947,10 +1007,10 @@
           '<button type="button" class="botao sec botao-p" data-acao="sair">' + esc(L("Sair", "Sign out")) + "</button></span></div>" +
           (estado.locais ? '<div class="cart-conta-linha cart-migrar"><span>' + esc(L(
             "Este navegador tem " + estado.locais + " lançamento(s) de antes do login.", "This browser has " + estado.locais + " entr" + (estado.locais === 1 ? "y" : "ies") + " from before you signed in.")) + "</span>" +
-            '<button type="button" class="botao botao-p" data-acao="migrar">' + esc(L("Levar para a conta", "Move to my account")) + "</button>" +
+            '<button type="button" class="botao botao-p" data-acao="migrar">' + esc(L("Revisar cópia para a conta", "Review copy to account")) + "</button>" +
             (ui.confirmar === "descartar" ?
               '<button type="button" class="botao sec botao-p perigo" data-acao="descartar-sim">' + esc(L("Confirmar: apagar deste navegador", "Confirm: delete from this browser")) + "</button>" :
-              '<button type="button" class="botao sec botao-p" data-acao="descartar">' + esc(L("Descartar", "Discard")) + "</button>") + "</div>" : "");
+              '<button type="button" class="botao sec botao-p" data-acao="descartar">' + esc(L("Apagar cópia local", "Delete local copy")) + "</button>") + "</div>" : "");
         return;
       }
       var modo = ui.login.modo;
@@ -1136,7 +1196,12 @@
         // a lista de títulos pode ainda estar chegando: só confere depois dela
         listaTitulos.then(function () {
           var x = lerForm(), p = problema(x, CONHECIDOS, hoje);
-          if (p) { botao.disabled = false; erro.textContent = ERROS[p]; return; }
+          if (p) {
+            botao.disabled = false; erro.textContent = ERROS[p];
+            var campo = el("cart-" + ({data_futura:"data",vencido:"data",quantidade:"qtd"}[p] || p));
+            if (campo) { campo.setAttribute("aria-describedby","cart-erro"); campo.focus(); }
+            return;
+          }
           var api = estado.api, editando = ui.editando;
           var conferir = x.tipo === "venda" ? carregarSerie(x.ticker).then(function (s) {
             var outros = estado.lista.filter(function (z) { return z.ticker === x.ticker && (!editando || z.id !== editando.id); });
@@ -1148,6 +1213,7 @@
             return editando ? api.alterar(editando.id, x) : api.criar([x]);
           }).then(function () {
             ui.tipo = x.tipo; ui.editando = null; ui.sel = x.ticker;
+            if (compraDireta) history.replaceState(null,"","#/carteira/"+x.ticker);
             ui.msg = { texto: editando ? L("Lançamento alterado.", "Entry updated.") : L(nomeTipo(x.tipo) + " de " + qtd(x.quantidade) + " " + rotulo(x.ticker) + " registrada.", nomeTipo(x.tipo) + " of " + qtd(x.quantidade) + " " + rotulo(x.ticker) + " recorded."), tipo: "ok" };
             esquecer(); render(app);
           });
@@ -1170,31 +1236,39 @@
             "Start with your first purchase in the form below: stock, date, number of shares and price. The site suggests that day's close.")) + "</p></section>";
         return;
       }
-      var d = estado.diaria, I = estado.I, rent = null, cdi = null, ini = null, fim = null;
-      if (d && d.datas.length) {
-        ini = d.datas[0]; fim = d.datas[d.datas.length - 1];
-        rent = d.cota[d.cota.length - 1] - 1;
-        var c0 = cdiEm(I, ini), c1 = cdiEm(I, fim);
-        cdi = c0 && c1 ? c1 / c0 - 1 : null;
+      var semSerie = !estado.diaria.datas.length;
+      var avaliavel = !semSerie || !t.parcial;
+      var cobertura = "";
+      if (t.parcial) {
+        var faltantes = cart.posicoes.concat(cart.encerradas).filter(function (p) { return p.semHistorico; });
+        var texto = L("Cobertura parcial. ", "Partial coverage. ");
+        if (faltantes.length) {
+          texto += L("Posições cotadas ", "Priced holdings ") + (semSerie ? "–" : din(t.valor)) +
+            L(" · Sem preço, ao custo ", " · Unpriced, at cost ") + din(t.semPreco) + " (" +
+            faltantes.map(function(p) { return rotulo(p.t); }).join(", ") + "). " +
+            L("Ativos sem histórico ficam fora do saldo e do retorno.", "Assets without history are excluded from the balance and return.");
+        } else {
+          texto += L("Confira os avisos dos lançamentos e as datas disponíveis.", "Check entry warnings and available dates.");
+        }
+        cobertura = '<p class="des-cobertura">' + esc(texto) + '</p>';
       }
-      var aa = rent != null ? anual(rent, ini, fim) : null;
       var temT = t.titulos, soT = temT && !t.acoes;
-      var html = '<section class="cartao sim-bloco"><h2>' + esc(L("Resultado da carteira", "Portfolio result")) + "</h2>" +
+      var html = '<section class="cartao sim-bloco"><h2>' + esc(L("Posição atual e resultado acumulado", "Current holdings and lifetime result")) + "</h2>" +
         '<p class="mudo sim-sub">' + esc(soT ? L("Até os preços do Tesouro de ", "Up to the Tesouro prices of ") : L("Até o fechamento de ", "Up to the close of ")) + esc(X.data(estado.ultimoPregao)) +
         (usd ? esc(L(", em dólares pela PTAX de cada dia.", ", in US dollars at each day's PTAX rate.")) : ".") + "</p>" +
-        '<div class="sim-kpis">' +
+        cobertura + (avaliavel ? '<div class="sim-kpis">' +
         kpi(temT ? L("Patrimônio", "Holdings value") : L("Patrimônio em ações", "Holdings value"), din(t.valor), "", esc(L("custo ", "cost ") + din(t.custo))) +
         kpi(L("Valorização", "Price gain"), sinal(t.valorizacao, din), classe(t.valorizacao), esc(pct(t.valorizacaoPct) + L(" sobre o custo", " on cost"))) +
         kpi(soT ? L("Lucro nas vendas e resgates", "Realized gain") : L("Lucro nas vendas", "Realized gain"), sinal(t.realizado, din), classe(t.realizado),
           esc(soT ? L("líquido de IR e custódia", "net of tax and custody") : temT ? L("pelo preço médio; títulos, líquido de IR e custódia", "at average cost; bonds net of tax and custody") : L("pelo preço médio", "at average cost"))) +
-        kpi(soT ? L("Juros", "Coupons") : temT ? L("Proventos e juros", "Payouts and coupons") : L("Proventos", "Payouts"), din(t.proventos + t.aReceber), "",
-          esc((t.aReceber > 0.005 ? din(t.aReceber) + L(" a receber", " to be paid") : L("recebidos", "received")) + (t.ir > 0.005 ? (temT ? L(" · IR retido ", " · tax withheld ") : L(" · IR do JCP ", " · JCP tax ")) + din(t.ir) : ""))) +
-        kpi(L("Resultado total", "Total result"), sinal(t.resultado, din), classe(t.resultado), esc(pct(t.resultadoPct) + L(" sobre o total comprado", " on total bought"))) +
-        (rent != null ? kpi(L("Rentabilidade por cotas", "Time-weighted return"), pct(rent), classe(rent), esc((aa != null ? X.pct(aa, 1) + L(" ao ano · ", " a year · ") : "") + L("CDI no período: ", "CDI over the period: ") + (cdi != null ? (cdi > 0.00005 ? "+" : "") + X.pct(cdi, 1) : "–"))) : "") +
-        "</div>" +
+        kpi(soT ? L("Juros", "Coupons") : temT ? L("Proventos e juros", "Payouts and coupons") : L("Proventos", "Payouts"), din(t.semCambioProvento ? null : t.proventos + t.aReceber), "",
+          esc(t.semCambioProvento ? L("Falta PTAX", "Missing PTAX") : (t.aReceber > 0.005 ? din(t.aReceber) + L(" a receber", " to be paid") : L("recebidos", "received")) + (t.ir > 0.005 ? (temT ? L(" · IR retido ", " · tax withheld ") : L(" · IR do JCP ", " · JCP tax ")) + din(t.ir) : ""))) +
+        kpi(L("Resultado total", "Total result"), sinal(t.resultado, din), classe(t.resultado), esc(t.semCambioProvento ? L("Falta PTAX", "Missing PTAX") : pct(t.resultadoPct) + L(" sobre o total comprado", " on total bought"))) +
+        "</div>" : "") +
         (temT && t.irTitulos + t.custodia > 0.005 ? '<p class="mudo cart-nota cart-impostos">' + esc(L("Tesouro Direto: ", "Tesouro Direto: ") + din(t.irTitulos) + L(" de IR e IOF e ", " in income tax and IOF and ") +
           din(t.custodia) + L(" de custódia da B3, já descontados dos juros, das vendas e dos resgates.", " in B3 custody, already deducted from coupons, sales and redemptions.")) + "</p>" : "") +
         avisosHtml() + "</section>";
+      html += '<section class="cartao" id="cart-evolucao"></section>';
       // posições
       html += '<section class="cartao"><div class="cart-titulo"><h2>' + esc(L("Posições", "Holdings")) + ' <span class="mudo">' + cart.posicoes.length + "</span></h2>" +
         '<a href="#cart-novo" class="botao botao-p" data-acao="ir-form">+ ' + esc(L("Lançamento", "Entry")) + "</a></div>" +
@@ -1202,32 +1276,36 @@
           "<th>" + esc(L("Ativo", "Asset")) + "</th><th>" + esc(L("Quantidade", "Quantity")) + "</th><th>" + esc(L("Preço médio", "Avg. cost")) + "</th><th>" + esc(L("Cotação", "Price")) + "</th>" +
           "<th>" + esc(L("Valor", "Value")) + "</th><th>" + esc(L("Valorização", "Price gain")) + "</th><th>" + esc(L("Proventos", "Payouts")) + "</th><th>" + esc(L("Resultado", "Result")) + "</th><th>" + esc(L("Peso", "Weight")) + "</th>" +
           "</tr></thead><tbody>" + cart.posicoes.map(linhaPosicao).join("") + "</tbody></table></div>" :
-          '<p class="mudo">' + esc(L("Nenhuma posição aberta: tudo o que foi comprado já foi vendido.", "No open positions: everything bought has been sold.")) + "</p>") +
+          '<p class="mudo">' + esc(L("Nenhuma posição aberta até o último fechamento.", "No open positions as of the last close.")) + "</p>") +
         "</section>";
       html += '<section class="cartao" id="cart-acao"></section>';
-      html += '<section class="cartao" id="cart-evolucao"></section>';
       if (cart.encerradas.length) {
         html += '<section class="cartao"><h2>' + esc(L("Posições encerradas", "Closed positions")) + "</h2>" +
           '<div class="tabela-wrap cart-tabela"><table><thead><tr><th>' + esc(L("Ativo", "Asset")) + "</th><th>" + esc(L("Comprado", "Bought")) + "</th><th>" + esc(temT ? L("Vendido e resgatado", "Sold and redeemed") : L("Vendido", "Sold")) + "</th><th>" + esc(L("Proventos", "Payouts")) + "</th><th>" + esc(L("Resultado", "Result")) + "</th></tr></thead><tbody>" +
           cart.encerradas.map(function (p) {
             return '<tr data-sel="' + esc(p.t) + '"' + (p.t === ui.sel ? ' class="sel"' : "") + "><td>" + tkHtml(p.t) + "</td>" +
-              '<td class="num">' + din(p.comprado) + '</td><td class="num">' + din(p.vendido) + '</td><td class="num">' + din(p.proventosRecebidos + p.aReceber) + "</td>" +
+              '<td class="num">' + din(p.comprado) + '</td><td class="num">' + din(p.vendido) + '</td><td class="num">' + din(p.semCambioProvento ? null : p.proventosRecebidos + p.aReceber) + "</td>" +
               '<td class="num ' + classe(p.resultado) + '">' + sinal(p.resultado, din) + "</td></tr>";
           }).join("") + "</tbody></table></div></section>";
       }
       c.innerHTML = html;
       desenharAcao();
-      desenharEvolucao();
+      desenharEvolucao(cobertura);
     }
     function linhaPosicao(p) {
+      if (p.semHistorico) {
+        return '<tr data-sel="' + esc(p.t) + '" tabindex="0"><td>' + tkHtml(p.t) + '</td><td class="num">' + qtd(p.qtd) +
+          '</td><td class="num">' + din(p.pm) + '</td><td colspan="6">' +
+          esc(L("Sem preço · custo ", "Unpriced · cost ") + din(p.custo)) + "</td></tr>";
+      }
       return '<tr data-sel="' + esc(p.t) + '"' + (p.t === ui.sel ? ' class="sel"' : "") + ' tabindex="0"><td>' + tkHtml(p.t) + "</td>" +
         '<td class="num">' + qtd(p.qtd) + '</td><td class="num">' + din(p.pm) + '</td><td class="num">' + (p.preco == null ? "–" : din(p.preco)) + '</td><td class="num">' + din(p.valor) + "</td>" +
         '<td class="num ' + classe(p.valorizacao) + '">' + sinal(p.valorizacao, din) + '<small class="cart-sub">' + pct(p.valorizacaoPct) + "</small></td>" +
-        '<td class="num">' + din(p.proventosRecebidos + p.aReceber) + '</td><td class="num ' + classe(p.resultado) + '">' + sinal(p.resultado, din) + "</td>" +
+        '<td class="num">' + din(p.semCambioProvento ? null : p.proventosRecebidos + p.aReceber) + '</td><td class="num ' + classe(p.resultado) + '">' + sinal(p.resultado, din) + "</td>" +
         '<td class="num">' + (p.peso == null ? "–" : X.pct(p.peso, 1)) + "</td></tr>";
     }
     function avisosHtml() {
-      var av = estado.carteira.avisos.filter(function (a) { return a.tipo !== "antes_do_historico"; });
+      var av = estado.carteira.avisos;
       if (!av.length) return "";
       return '<ul class="cart-avisos">' + av.map(function (a) {
         var nome = rotulo(a.t);
@@ -1235,14 +1313,26 @@
           "Sale of " + qtd(a.quantidade) + " " + nome + " on " + X.data(a.data) + " is larger than the position (" + qtd(a.posicao) + "): check your entries; the calculation uses only what you held.")) + "</li>";
         if (a.tipo === "depois_do_vencimento") return "<li>" + esc(L("Lançamento de " + nome + " em " + X.data(a.data) + ", no vencimento do título ou depois: fica de fora da conta.",
           "Entry for " + nome + " on " + X.data(a.data) + ", on or after the bond's maturity: left out of the calculation.")) + "</li>";
-        if (a.tipo === "sem_historico") return "<li>" + esc(ehTitulo(a.t) ? L("Não deu para carregar os preços de " + nome + ": fica pelo custo.", "Couldn't load the prices of " + nome + ": valued at cost.") :
-          L(a.t + " não tem cotação no site (fora do Ibovespa): fica pelo custo.", a.t + " has no price on the site (not in the Ibovespa): valued at cost.")) + "</li>";
+        if (a.tipo === "pagamento_sem_ptax") return "<li>" + esc(nome + L(" · Falta PTAX na data de pagamento de ", " · No PTAX on the payout date of ") + X.data(a.data) +
+          L(". O total em dólares que inclui esse pagamento fica indisponível. A cota usa a data ex.", ". Totals including this payment are unavailable in USD. Returns use the ex-date.")) + "</li>";
+        if (a.tipo === "antes_do_historico") return "<li>" + esc(nome + L(" tem operações anteriores à série que começa em ", " has entries before the series starts on ") + X.data(a.data) + ".") + "</li>";
+        if (a.tipo === "pendente") return "<li>" + esc(nome + L(" tem lançamentos depois do último preço. Aguardando novo fechamento.", " has entries after its last quote. Waiting for a new close.")) + "</li>";
+        if (a.tipo === "defasado") return "<li>" + esc(nome + L(" usa a última cotação disponível de ", " uses the last available price from ") + X.data(a.data) + ".") + "</li>";
+        if (a.tipo === "sem_historico") return "<li>" + esc(CONHECIDOS[a.t] || ehTitulo(a.t) ?
+          L("Não foi possível carregar o histórico de ", "Could not load history for ") + nome + L(". Tente novamente.", ". Please retry.") :
+          nome + L(" está fora do conjunto de ações acompanhadas.", " is outside the covered stocks.")) + "</li>";
         return "";
-      }).join("") + "</ul>";
+      }).filter(function (li,i,lista) { return lista.indexOf(li) === i; }).join("") + "</ul>";
     }
 
     // gráfico da ação escolhida: cotação com as compras e vendas
+    var graficoIndividual;
     function desenharAcao() {
+      if (graficoIndividual) {
+        vivos = vivos.filter(g => g !== graficoIndividual);
+        graficoIndividual.remove();
+        graficoIndividual = null;
+      }
       var c = el("cart-acao"), cart = estado.carteira;
       if (!c) return;
       var todas = cart.posicoes.concat(cart.encerradas), p = todas.filter(function (y) { return y.t === ui.sel; })[0] || todas[0];
@@ -1261,10 +1351,10 @@
         '<div class="grafico-lwc cart-grafico" id="cart-graf-acao"></div>' +
         '<div class="cart-detalhe">' + (s && s.titulo ? detalheTitulo(p) : detalheAcao(p)) + "</div>";
       if (!s) { el("cart-graf-acao").innerHTML = '<p class="mudo">' + esc(tit ? L("Não deu para carregar os preços deste título.", "Couldn't load this bond's prices.") : L("Sem histórico de cotações desta ação no site.", "No price history for this stock on the site.")) + "</p>"; return; }
+      var quadro = el("cart-graf-acao");
       carregarLwc().then(function (LC) {
-        if (!el("cart-graf-acao")) return;
-        graficoAcao(LC, el("cart-graf-acao"), p, s);
-      }, function () { el("cart-graf-acao").innerHTML = '<p class="mudo">' + esc(L("Não deu para carregar o gráfico.", "Couldn't load the chart.")) + "</p>"; });
+        if (quadro.isConnected) graficoIndividual = graficoAcao(LC, quadro, p, s);
+      }, function () { quadro.innerHTML = '<p class="mudo">' + esc(L("Não deu para carregar o gráfico.", "Couldn't load the chart.")) + "</p>"; });
     }
     function detalheAcao(p) {
       var linhas = [];
@@ -1346,7 +1436,10 @@
       var datas = dd ? dd.datas : s.datas, vals = dd ? dd.aj : s.precos, fx = estado.fx;
       var ini = ui.desde === "tudo" ? "" : iso(Date.parse(p.inicio) - 92 * 864e5);
       var pts = [];
-      for (var i = 0; i < datas.length; i++) if (datas[i] >= ini) pts.push({ time: datas[i], value: vals[i] / fx(datas[i]) });
+      for (var i = 0; i < datas.length; i++) if (datas[i] >= ini) {
+        var taxa = fx(datas[i]);
+        if (taxa > 0) pts.push({ time: datas[i], value: vals[i] / taxa });
+      }
       if (!pts.length) return;
       var chart = LC.createChart(quadro, opcoesGrafico(function (v) { return X.nf(2).format(v); }));
       vivos.push(chart);
@@ -1362,7 +1455,7 @@
       chart.timeScale().fitContent();
       var tudo = function () { chart.timeScale().fitContent(); };
       chart.subscribeDblClick(tudo);
-      quadro.addEventListener("dblclick", tudo);
+      quadro.ondblclick = tudo;
       var dicaEl = document.getElementById("dica");
       chart.subscribeCrosshairMove(function (q) {
         if (!q.point || q.time === undefined) { dicaEl.hidden = true; return; }
@@ -1376,62 +1469,64 @@
         dicaEl.innerHTML = html; dicaEl.hidden = false;
         posicionarDica(dicaEl, quadro, chart, q);
       });
+      return chart;
     }
 
-    // evolução: patrimônio × custo, ou rentabilidade × CDI
-    function desenharEvolucao() {
+    // O painel usa uma única janela para indicadores, tabela e gráfico.
+    function desenharEvolucao(cobertura) {
       var c = el("cart-evolucao"), d = estado.diaria;
-      if (!c) return;
-      if (!d || d.datas.length < 2) { c.hidden = true; return; }
-      c.innerHTML = '<div class="cart-titulo"><h2>' + esc(L("Evolução", "Over time")) + "</h2>" +
-        '<div class="seg" role="group" aria-label="' + esc(L("Mostrar", "Show")) + '"><button type="button" data-evolucao="patrimonio" aria-pressed="' + (ui.evolucao === "patrimonio") + '">' + esc(L("Patrimônio", "Value")) + "</button>" +
-        '<button type="button" data-evolucao="rentabilidade" aria-pressed="' + (ui.evolucao === "rentabilidade") + '">' + esc(L("Rentabilidade", "Return")) + "</button></div></div>" +
-        '<p class="mudo sim-sub">' + esc(ui.evolucao === "patrimonio" ? (estado.carteira.total.titulos ?
-          L("Valor do que estava em carteira em cada dia (ações pelo fechamento, títulos pelo preço de venda do Tesouro) e quanto custou (preço médio × quantidade). A distância entre as linhas é a valorização.",
-            "Value of what you held each day (stocks at the close, bonds at the Tesouro sell price) and what it cost (average cost × quantity). The gap between the lines is the price gain.") :
-          L("Valor das ações em carteira no fechamento de cada pregão e quanto elas custaram (preço médio × quantidade). A distância entre as linhas é a valorização.",
-            "Value of the shares you held at each day's close and what they cost (average cost × shares). The gap between the lines is the price gain.")) :
-          L("Rentabilidade por cotas, como a de um fundo: valorização e proventos" + (estado.carteira.total.titulos ? " (com os juros dos títulos, líquidos)" : "") + ", sem o efeito do dinheiro que entrou ou saiu. Comparada com o CDI desde a primeira compra.",
-            "Time-weighted return, like a fund's: price changes and payouts" + (estado.carteira.total.titulos ? " (with bond coupons, net)" : "") + ", without the effect of money moving in or out. Compared with the CDI since your first purchase.")) + "</p>" +
-        '<div class="grafico-lwc cart-grafico" id="cart-graf-evolucao"></div><div class="legenda" id="cart-leg-evolucao"></div>';
-      carregarLwc().then(function (LC) {
-        var q = el("cart-graf-evolucao");
-        if (!q) return;
-        graficoEvolucao(LC, q, d);
-      }, function () { el("cart-graf-evolucao").innerHTML = '<p class="mudo">' + esc(L("Não deu para carregar o gráfico.", "Couldn't load the chart.")) + "</p>"; });
-    }
-    function graficoEvolucao(LC, quadro, d) {
-      var rent = ui.evolucao === "rentabilidade", I = estado.I;
-      var linhas;
-      if (rent) {
-        var c0 = cdiEm(I, d.datas[0]);
-        linhas = [
-          { nome: L("Carteira", "Portfolio"), cor: "--c1", v: d.cota.map(function (x) { return (x - 1) * 100; }) },
-          { nome: "CDI", cor: "--c3", v: d.datas.map(function (dia) { var c1 = cdiEm(I, dia); return c0 && c1 ? (c1 / c0 - 1) * 100 : null; }) },
-        ];
-      } else {
-        linhas = [
-          { nome: L("Patrimônio", "Value"), cor: "--c1", v: d.valor },
-          { nome: L("Custo", "Cost"), cor: "--muted", v: d.custo, tracejada: true },
-        ];
+      if (!d || !d.datas.length) { c.hidden = true; return; }
+      var atual, versaoGrafico = 0;
+      function grafico(p, rent) {
+        var pedido = ++versaoGrafico;
+        if (atual) {
+          vivos = vivos.filter(function(g) { return g !== atual; });
+          atual.remove();
+          atual = null;
+        }
+        if (!p) return;
+        var quadro = el("cart-graf-evolucao");
+        quadro.replaceChildren();
+        el("cart-leg-evolucao").replaceChildren();
+        carregarLwc().then(function(LC) {
+          if (pedido !== versaoGrafico || !quadro.isConnected) return;
+          atual = graficoEvolucao(LC, quadro, p, rent);
+        }, function() {
+          if (pedido === versaoGrafico) quadro.textContent = L("Não deu para carregar o gráfico.", "Couldn't load the chart.");
+        });
       }
+      window.RealTermsDesempenho.montar(c, {X:X, d:d, indices:estado.I, usd:usd, ui:ui,
+        grafico:grafico, din:din, pct:pct, sinal:sinal, classe:classe, cobertura:cobertura});
+    }
+    function graficoEvolucao(LC, quadro, d, rent) {
+      var percentual = function(v) { return v == null ? null : v * 100; };
+      var linhas = rent ? [
+        { nome:L("Carteira","Portfolio"), cor:"--c1", v:d.cotas.map(percentual) },
+        { nome:window.RealTermsReferencias.nomeCdi(usd,en), cor:"--c3", v:d.referencia.map(percentual) }
+      ] : [
+        { nome:L("Patrimônio","Value"), cor:"--c1", v:d.valor },
+        { nome:L("Custo","Cost"), cor:"--muted", v:d.custo, tracejada:true }
+      ];
+      linhas = linhas.filter(function(l) { return l.v.some(Number.isFinite); }).sort(function(a,b) {
+        return (b.v.at(-1) ?? -Infinity) - (a.v.at(-1) ?? -Infinity);
+      });
       var fmt = rent ? function (v) { return X.nf(1).format(v) + "%"; } : function (v) { return X.nf(0).format(v); };
       var chart = LC.createChart(quadro, opcoesGrafico(fmt));
       vivos.push(chart);
       var series = linhas.map(function (l) {
         var s = chart.addSeries(LC.LineSeries, { color: cor(l.cor), lineWidth: 2, lineStyle: l.tracejada ? 2 : 0, priceScaleId: "left", priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 3, crosshairMarkerBorderWidth: 0 });
         var pts = [];
-        l.v.forEach(function (v, k) { if (v != null && isFinite(v)) pts.push({ time: d.datas[k], value: v }); });
+        l.v.forEach(function (v, k) { pts.push(Number.isFinite(v) ? {time:d.datas[k], value:v} : {time:d.datas[k]}); });
         s.setData(pts);
         return { s: s, l: l };
       });
-      if (rent) series[0].s.createPriceLine({ price: 0, color: cor("--muted"), lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+      if (rent && series.length) series[0].s.createPriceLine({ price: 0, color: cor("--muted"), lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
       chart.timeScale().fitContent();
       var tudo = function () { chart.timeScale().fitContent(); };
       chart.subscribeDblClick(tudo);
-      quadro.addEventListener("dblclick", tudo);
-      var ult = function (v) { for (var k = v.length - 1; k >= 0; k--) if (v[k] != null) return v[k]; return null; };
-      var fmtDica = rent ? function (v) { return (v > 0 ? "+" : "") + X.nf(2).format(v) + "%"; } : din;
+      quadro.ondblclick = tudo;
+      var ult = function (v) { return v.at(-1); };
+      var fmtDica = rent ? function (v) { return v == null ? "–" : (v > 0 ? "+" : "") + X.nf(2).format(v) + "%"; } : din;
       el("cart-leg-evolucao").innerHTML = linhas.map(function (l) {
         return '<span><i class="linha' + (l.tracejada ? " tracejada" : "") + '" style="--c:var(' + l.cor + ')"></i>' + esc(l.nome + " · " + fmtDica(ult(l.v))) + "</span>";
       }).join("");
@@ -1440,11 +1535,12 @@
         if (!q.point || q.time === undefined) { dicaEl.hidden = true; return; }
         dicaEl.innerHTML = "<b>" + esc(X.data(isoDe(q.time))) + "</b>" + series.map(function (y) {
           var v = q.seriesData.get(y.s);
-          return v ? '<div><span><i style="--c:var(' + y.l.cor + ')"></i>' + esc(y.l.nome) + '</span><span class="num">' + fmtDica(v.value) + "</span></div>" : "";
+          return v && Number.isFinite(v.value) ? '<div><span><i style="--c:var(' + y.l.cor + ')"></i>' + esc(y.l.nome) + '</span><span class="num">' + fmtDica(v.value) + "</span></div>" : "";
         }).join("");
         dicaEl.hidden = false;
         posicionarDica(dicaEl, quadro, chart, q);
       });
+      return chart;
     }
 
     // ------------------------------------------------------------ lista de lançamentos
@@ -1472,7 +1568,8 @@
           }).join("") + "</tbody></table></div>" : "") +
         '<div class="cart-arquivo">' +
         (lista.length ? '<button type="button" class="link" data-acao="exportar">' + esc(L("Exportar CSV", "Export CSV")) + "</button>" : "") +
-        '<label class="link">' + esc(L("Importar CSV", "Import CSV")) + '<input type="file" id="cart-importar" accept=".csv,text/csv,text/plain" hidden></label>' +
+        '<button type="button" class="link" data-acao="csv">' + L("Importar CSV","Import CSV") +
+        '</button><input type="file" id="cart-importar" accept=".csv,text/csv,text/plain" hidden>' +
         (lista.length ? (ui.confirmar === "tudo" ?
           '<button type="button" class="link perigo" data-acao="apagar-tudo-sim">' + esc(L("Confirmar: apagar todos os " + lista.length + " lançamentos", "Confirm: delete all " + lista.length + " entries")) + '</button> <button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
           '<button type="button" class="link perigo" data-acao="apagar-tudo">' + esc(L("Apagar todos", "Delete all")) + "</button>") : "") +
@@ -1480,7 +1577,7 @@
         '<p class="mudo cart-nota">' + esc(L("CSV: data;tipo;ticker;quantidade;preco;custos (compra ou venda; data aaaa-mm-dd ou dd/mm/aaaa; título do Tesouro pelo nome, como Tesouro IPCA+ 2035, ou pelo código da exportação).",
           "CSV: date,type,ticker,quantity,price,costs (buy or sell; date yyyy-mm-dd; Tesouro bonds by name, like Tesouro IPCA+ 2035, or by the code in the export).")) + "</p>";
       var inp = el("cart-importar");
-      if (inp) inp.addEventListener("change", function () { if (inp.files && inp.files[0]) importar(inp.files[0]); });
+      if (inp) inp.addEventListener("change", function () { if (inp.files && inp.files[0]) importar(inp.files[0]); inp.value = ""; });
     }
 
     function exportar() {
@@ -1491,29 +1588,73 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     }
+    var abrirPrevia;
+    function ligarImportacao() {
+      var destino = estado.origem === "conta" ? conta.usuario.id : "local";
+      abrirPrevia = window.RealTermsImportacao.ligar({
+        X:X, area:el("cart-previa"), entrada:el("cart-csv"), destino:destino, anterior:estado.lista,
+        api:estado.api, limite:MAX_LANCAMENTOS, erros:ERROS, tipo:nomeTipo,
+        carregar:t => estado.series[t] || carregarSerie(t), validar:x => problema(x,CONHECIDOS,hoje),
+        vigente:() => minha === rodada && raiz.isConnected && (conta.usuario?.id || "local") === destino,
+        finalizar:function(texto,tipo) {
+          esquecer();
+          if (minha !== rodada || !raiz.isConnected || (conta.usuario?.id || "local") !== destino) return;
+          ui.msg = {texto:texto,tipo:tipo};
+          render(app);
+          el("cart-msg").scrollIntoView({block:"center"});
+        }
+      });
+      el("cart-csv").disabled = false;
+    }
     function importar(arquivo) {
       var leitor = new FileReader();
-      leitor.onload = function () { listaTitulos.then(function () { importarTexto(leitor.result); }); };
+      leitor.onerror = () => mostrarMsg(L("Não foi possível ler o CSV.","Could not read CSV."),"erro");
+      leitor.onload = function () {
+        if (minha !== rodada) return;
+        var itens = lerCsv(leitor.result).itens;
+        itens.forEach(it => { it.x.ticker = resolver(it.x.ticker); });
+        abrirPrevia(itens,"CSV");
+      };
       leitor.readAsText(arquivo);
     }
-    function importarTexto(texto) {
-      var r = lerCsv(texto), bons = [], ruins = [];
-      r.itens.forEach(function (it) {
-        it.x.ticker = resolver(it.x.ticker);   // título do Tesouro pelo nome ou pelo código
-        var p = problema(it.x, CONHECIDOS, hoje);
-        if (p) ruins.push(it.linha + " (" + ERROS[p].replace(/\.$/, "") + ")"); else bons.push(it.x);
-      });
-      if (!bons.length) { mostrarMsg(L("Nenhum lançamento válido no arquivo.", "No valid entries in the file.") + (ruins.length ? " " + L("Linhas com problema: ", "Lines with problems: ") + ruins.slice(0, 5).join("; ") : ""), "erro"); return; }
-      estado.api.criar(bons).then(function () {
-        ui.msg = { texto: L(bons.length + " lançamento(s) importado(s).", bons.length + " entr" + (bons.length === 1 ? "y" : "ies") + " imported.") +
-          (ruins.length ? " " + L(ruins.length + " linha(s) ignorada(s): ", ruins.length + " line(s) skipped: ") + ruins.slice(0, 5).join("; ") : ""), tipo: ruins.length ? "erro" : "ok" };
-        esquecer(); render(app);
-      }, function (e) { mostrarMsg(mensagemErro(e), "erro"); });
+    function irCompra(ticker) {
+      ui.editando = null; ui.tipo = "compra";
+      desenharForm();
+      if (ticker) { el("cart-ticker").value = ticker; dica(); }
+      el("cart-novo").scrollIntoView({block:"start"});
+      el(ticker ? "cart-data" : "cart-ticker").focus({preventScroll:true});
+    }
+
+    // O exemplo só recebe uma série de preços públicos, sem tocar no armazenamento.
+    async function exemplo() {
+      var c = el("cart-exemplo"), b = raiz.querySelector('[data-acao="exemplo"]');
+      c.hidden = !c.hidden;
+      b.setAttribute("aria-expanded",String(!c.hidden));
+      b.textContent = c.hidden ? L("Ver exemplo fictício","View fictional example") : L("Fechar exemplo","Close example");
+      if (c.hidden) { c.replaceChildren(); b.focus(); return; }
+      c.textContent = L("Carregando exemplo…","Loading example…");
+      try {
+        var r = await Promise.all([carregarSerie("PETR4"),carregarHist("_indices").catch(()=>null)]);
+        if (!c.isConnected || c.hidden) return;
+        var s = r[0], k = Math.max(0,s.datas.length-253);
+        var x = {ticker:s.t,tipo:"compra",quantidade:10,data:s.datas[k],preco:s.precos[k],custos:0};
+        var ex = consolidar([x],{PETR4:s},window.INDICES,usd);
+        var p = ex.semTaxa ? null : window.RealTermsDesempenho.periodo(ex.diaria,{modo:"inicio"},window.INDICES,usd);
+        c.innerHTML = "<h2>" + L("Exemplo fictício · 10 PETR4","Fictional example · 10 PETR4") + "</h2><p>" +
+          L("Compra em ","Purchased on ") + X.data(x.data) + " · R$ " + X.nf(2).format(x.preco) +
+          L(" por ação. Nada foi salvo."," per share. Nothing was saved.") + "</p>" +
+          (p ? '<div class="sim-kpis">' + kpi(L("Posição final","Closing value"),din(p.saldo)) +
+            kpi(L("Retorno por cotas","Time-weighted return"),pct(p.retorno),classe(p.retorno)) +
+            kpi(window.RealTermsReferencias.nomeCdi(usd,en),pct(p.cdi)) + "</div>" :
+            L("Sem PTAX. Consulte em R$.","PTAX unavailable. Switch to BRL.")) +
+          '<button type="button" class="link" data-acao="exemplo">' + L("Descartar exemplo","Dismiss example") + "</button>";
+        c.focus();
+      } catch (_) { c.textContent = L("Exemplo indisponível.","Example unavailable."); }
     }
 
     // ------------------------------------------------------------ eventos da página
     raiz.addEventListener("click", function (ev) {
-      var b = ev.target.closest("[data-acao],[data-sel],[data-desde],[data-evolucao],[data-editar],[data-apagar],[data-apagar-sim],[data-grupo='modo-login'] button");
+      var b = ev.target.closest("[data-acao],[data-sel],[data-desde],[data-editar],[data-apagar],[data-apagar-sim],[data-grupo='modo-login'] button");
       if (!b || !raiz.contains(b)) return;
       var acao = b.getAttribute("data-acao");
       if (b.closest("[data-grupo='modo-login']")) { ui.login.modo = b.getAttribute("data-valor"); desenharConta(); ligarLogin(); return; }
@@ -1523,7 +1664,6 @@
         return;
       }
       if (b.hasAttribute("data-desde")) { ui.desde = b.getAttribute("data-desde"); desenharAcao(); return; }
-      if (b.hasAttribute("data-evolucao")) { ui.evolucao = b.getAttribute("data-evolucao"); desenharEvolucao(); return; }
       if (b.hasAttribute("data-editar")) {
         ui.editando = estado.lista.filter(function (x) { return x.id === b.getAttribute("data-editar"); })[0] || null;
         desenharForm(); el("cart-novo").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" });
@@ -1539,6 +1679,9 @@
         }, function (e) { mostrarMsg(mensagemErro(e), "erro"); });
         return;
       }
+      if (acao === "comprar") { irCompra(compraDireta); return; }
+      if (acao === "csv") { el("cart-importar")?.click(); return; }
+      if (acao === "exemplo") { exemplo(); return; }
       if (acao === "ir-form") { ev.preventDefault(); el("cart-novo").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" }); var t = el("cart-ticker"); if (t) t.focus({ preventScroll: true }); return; }
       if (acao === "nao") { ui.confirmar = ""; desenharLista(); desenharConta(); ligarLogin(); return; }
       if (acao === "cancelar-edicao") { ui.editando = null; desenharForm(); return; }
@@ -1559,12 +1702,10 @@
         return;
       }
       if (acao === "migrar") {
-        var locais = local.ler();
-        estado.api.criar(locais).then(function () {
-          local.apagarTudo();
-          ui.msg = { texto: L(locais.length + " lançamento(s) levado(s) para a sua conta.", locais.length + " entr" + (locais.length === 1 ? "y" : "ies") + " moved to your account."), tipo: "ok" };
-          esquecer(); render(app);
-        }, function (e) { mostrarMsg(mensagemErro(e), "erro"); });
+        if (!abrirPrevia || estado.origem !== "conta") return;
+        var locais = local.ler(), retrato = window.RealTermsImportacao.retrato;
+        abrirPrevia(locais.map((x,k) => ({linha:k+1,x:limpo(x)})),L("Navegador","Browser"),
+          () => retrato(local.ler()) === retrato(locais));
         return;
       }
       if (acao === "apagar-conta") { ui.confirmar = "conta"; desenharConta(); return; }
@@ -1662,22 +1803,25 @@
     }).then(function (r) {
       if (r == null || minha !== rodada) return;
       estado.I = window.INDICES || null;
-      estado.fx = usd ? (cambio(estado.I) || UM) : UM;
       estado.lista.forEach(function (x) {
         if (ehTitulo(x.ticker)) { if (window.TITULOS && window.TITULOS[x.ticker]) estado.series[x.ticker] = decodificarTitulo(window.TITULOS[x.ticker]); }
         else if (window.HIST && window.HIST[x.ticker]) estado.series[x.ticker] = decodificar(window.HIST[x.ticker]);
       });
-      var por = {};
-      estado.lista.forEach(function (x) { (por[x.ticker] = por[x.ticker] || []).push(x); });
-      // o valor dos títulos Selic de cada dia (isenção de custódia até R$ 10 mil), uma vez para as duas contas
-      var op = { fx: estado.fx, selic: totalSelic(estado.series, por) };
-      estado.carteira = calcular(estado.lista, estado.series, op);
-      estado.diaria = diaria(Object.keys(por).map(function (tk) { return { s: estado.series[tk] || null, lancs: por[tk] }; }), op);
-      var ult = "";
-      Object.keys(estado.series).forEach(function (tk) { var ds = estado.series[tk].datas; if (ds[ds.length - 1] > ult) ult = ds[ds.length - 1]; });
-      estado.ultimoPregao = ult || (window.DADOS && window.DADOS.cotacoes_em);
+      Object.assign(estado,consolidar(estado.lista,estado.series,estado.I,usd));
+      estado.ultimoPregao = estado.diaria.datas.at(-1) || (window.DADOS && window.DADOS.cotacoes_em);
+      ligarImportacao();
+      if (estado.semTaxa) {
+        el("cart-resumo").innerHTML = '<section class="cartao"><p class="des-cobertura">' +
+          esc(L("PTAX indisponível em ", "PTAX unavailable on ") + X.data(estado.semTaxa) +
+              L(". Selecione R$ para consultar a carteira em reais. Os lançamentos estão preservados.",
+                ". Select BRL to view your portfolio in reais. Your entries are safe.")) + "</p></section>";
+        desenharLista();
+        if (compraDireta) irCompra(compraDireta);
+        return;
+      }
       desenharResumo();
       desenharLista();
+      if (compraDireta) irCompra(compraDireta);
     }).catch(function (e) {
       if (minha !== rodada) return;
       el("cart-resumo").innerHTML = '<section class="cartao"><p class="cart-erro">' + esc(mensagemErro(e)) + "</p></section>";
@@ -1699,7 +1843,7 @@
     carregarSerie: carregarSerie, carregarListaTitulos: carregarListaTitulos,
     render: render, transacoes: transacoes, marcadores: marcadores, ordenar: ordenar,
     // para os testes (tests/carteira_contas.js)
-    decodificar: decodificar, posicao: posicao, quantidadeEm: quantidadeEm, calcular: calcular, diaria: diaria, anual: anual,
+    decodificar: decodificar, posicao: posicao, quantidadeEm: quantidadeEm, calcular: calcular, consolidar: consolidar, diaria: diaria, anual: anual,
     ehTitulo: ehTitulo, decodificarTitulo: decodificarTitulo, posicaoTitulo: posicaoTitulo, totalSelic: totalSelic,
     problema: problema, csv: csv, lerCsv: lerCsv, lerNumero: lerNumero, dataValida: dataValida, cambio: cambio, cdiEm: cdiEm,
     local: local, remoto: remoto, conta: CONTA, supabaseJs: SUPABASE_JS, chaveSessao: CHAVE_SESSAO,

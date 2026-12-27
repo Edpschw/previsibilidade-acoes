@@ -1,0 +1,97 @@
+// Casos fixos para o cálculo de uma janela fechada e a conciliação dos dois painéis.
+const assert = require("node:assert/strict");
+global.window = {};
+require("../metricas.js");
+require("../impostos.js");
+require("../referencias.js");
+require("../desempenho.js");
+require("../carteira.js");
+const D = window.RealTermsDesempenho, C = window.RealTermsCarteira;
+const perto = (v, esperado) => assert.ok(Number.isFinite(v) && Math.abs(v - esperado) < 1e-8, v+" ≠ "+esperado);
+const compra = (data, quantidade, preco, ticker="TEST3") => ({ tipo:"compra", data, quantidade, preco, ticker, custos:0 });
+const datas = ["2023-12-29","2024-01-02","2024-01-31","2024-02-01","2024-02-29","2024-03-01"];
+const s = {t:"TEST3", datas, precos:[10,10,11,11,9.9,9.9], pv:[], ev:[]};
+const ind = {cdi:{d0:datas[0], dd:[4,29,1,28,1], i:[1,1.01,1.02,1.03,1.04,1.05]},
+  ptax:{d0:datas[0], dd:[4,29,1,28,1], v:[5,5,5,5,5.5,5.5]}, ipca:{m0:"2023-12", i:[100,101,102.01]}, ipca_ate:"2024-02"};
+const lancs = [compra(datas[0],100,10),compra(datas[1],100,10)];
+const d = C.diaria([{s,lancs}]);
+const janela = (modo,inicio,fim) => D.periodo(d,{modo,inicio,fim},ind,false);
+let p = janela("livre",datas[1],datas[1]);
+perto(p.liquido,1000); perto(p.ganho,0); perto(p.retorno,0); perto(p.saldo,2000);
+p = janela("livre","2024-01-01","2024-02-29");
+perto(p.retorno,-0.01); perto(p.queda,-0.10); perto(p.ganho,-20);
+perto(p.cdi,0.04); perto(p.diferenca,-0.05);
+assert.deepEqual(p.meses.map(m=>m.mes),["2024-01","2024-02"]);
+perto(p.meses[0].retorno,0.1); perto(p.meses[1].retorno,-0.1);
+perto(p.meses.reduce((v,m)=>v*(1+m.retorno),1),1+p.retorno);
+perto(p.inflacao.ipca,0.0201); perto(p.inflacao.real,0.99/1.0201-1);
+assert.equal(janela("livre","2024-02-20","2024-02-10"),null);
+assert.equal(janela("livre","2024-02-11","2024-02-12"),null);
+assert.equal(janela("livre","2024-01-30",datas[4]).meses[0].parcial,true);
+assert.equal(janela("inicio").meses.at(-1).parcial,true);
+assert.equal(janela("ano").base,"2023-12-29");
+assert.equal(janela("1m").base,"2024-02-01");
+assert.equal(janela("12m").curto,true);
+assert.equal(janela("3m").base,"2023-12-29");
+assert.equal(D.periodo(d,{modo:"inicio"},null,false).cdi,null);
+const us = D.periodo(C.diaria([{s,lancs}],{fx:window.RealTermsReferencias.cambio(ind)}),{modo:"inicio"},ind,true);
+perto(us.cdi,1.05*5/5.5-1); perto(us.retorno,0.99*5/5.5-1); assert.equal(us.inflacao,null);
+// Compra e venda não viram retorno. Sem posição, a cota para até a reentrada.
+const sai = {...compra(datas[2],100,11),tipo:"venda"};
+const zerou = C.diaria([{s,lancs:[lancs[0],sai,compra(datas[5],10,9.9)]}]);
+const volta = D.periodo(zerou,{modo:"inicio"},ind,false);
+assert.ok(volta.zerou && volta.reentrou);
+perto(volta.ganho,100); perto(volta.retorno,0.1);
+assert.equal(volta.meses[2].retorno,null);
+assert.equal(D.periodo(zerou,{modo:"livre",inicio:datas[3],fim:datas[4]},ind,false).retorno,null);
+// Provento na data-ex entra na variação uma vez, sem confundir com venda.
+const provento = C.diaria([{s:{...s,precos:[10,9,9,9,9,9],pv:[[datas[0],1,"dividendo",datas[2]]]},lancs:[lancs[0]]}]);
+const ex = D.periodo(provento,{modo:"inicio"},ind,false);
+perto(ex.ganho,0); perto(ex.retorno,0); perto(ex.distribuido,100);
+// O pagamento sem PTAX não implica falta de câmbio para o pregão ex.
+const sabado = {...s,pv:[[datas[1],1,"dividendo","2024-01-06"]]};
+const historico = C.consolidar(lancs,{TEST3:sabado},ind,true);
+assert.equal(historico.semTaxa,null);
+assert.equal(historico.carteira.total.resultado,null);
+assert.equal(historico.carteira.total.proventos,null);
+assert.equal(historico.carteira.avisos[0].tipo,"pagamento_sem_ptax");
+perto(historico.carteira.total.valor,historico.diaria.valor.at(-1));
+assert.ok(Number.isFinite(historico.diaria.cota.at(-1)));
+// Uma posição sem série não entra a custo disfarçada de cotação, nem no peso.
+const semSerie = compra(datas[0],10,100,"FORA3");
+const misto = C.calcular([...lancs,semSerie],{TEST3:s});
+perto(misto.total.valor,d.valor.at(-1)); perto(misto.total.semPreco,1000);
+perto(misto.total.custo,2000); perto(misto.posicoes.find(x=>x.t==="TEST3").peso,1);
+assert.equal(misto.posicoes.find(x=>x.t==="FORA3").peso,null);
+assert.ok(misto.total.parcial);
+const parcial = C.diaria([{s,lancs},{s:null,lancs:[semSerie]}]);
+perto(parcial.valor.at(-1),misto.total.valor);
+assert.ok(C.calcular([semSerie],{}).total.parcial);
+const petro = {...s,t:"PETR4",precos:datas.map(()=>41.04)};
+const fora = C.consolidar([compra(datas[0],10,31.5,"PETR4"),semSerie],{PETR4:petro},ind,false);
+perto(fora.carteira.total.valor,410.40);
+perto(fora.diaria.valor.at(-1),410.40);
+perto(fora.carteira.total.semPreco,1000);
+assert.ok(fora.carteira.total.parcial);
+const lacuna = {...d,datas:["2023-12-29","2024-01-02","2024-01-31","2024-03-01","2024-03-29","2024-04-01"]};
+const semFevereiro = D.periodo(lacuna,{modo:"inicio"},{...ind,ipca_ate:"2024-03"},false);
+assert.equal(semFevereiro.inflacao,null);
+assert.equal(semFevereiro.lacuna,true);
+const aguarda = C.consolidar([...lancs,compra("2024-03-04",2,8)],{TEST3:s},ind,false);
+perto(aguarda.carteira.total.valor,aguarda.diaria.valor.at(-1));
+assert.equal(aguarda.carteira.avisos.at(-1).tipo,"pendente");
+assert.equal(C.consolidar(lancs,{TEST3:s},null,true).semTaxa,datas[0]);
+const atrasada = {...s,t:"OUTR3",datas:datas.slice(0,3),precos:s.precos.slice(0,3)};
+const duas = C.consolidar([...lancs,compra(datas[0],10,10,"OUTR3")],{TEST3:s,OUTR3:atrasada},ind,true);
+perto(duas.carteira.total.valor,duas.diaria.valor.at(-1));
+assert.equal(duas.carteira.avisos.at(-1).tipo,"defasado");
+// Regressão histórica com índices e PTAX observados no recorte da auditoria.
+const R = window.RealTermsReferencias, dia = "2025-12-23", fim = "2026-12-23";
+const indices = {cdi:{d0:dia,dd:[365],i:[4.38160404,4.99810992]},ptax:{d0:dia,dd:[365],v:[5.5643,5.6568]}};
+perto(R.cdi(indices,dia,fim,false),0.14070323889878478);
+perto(R.cdi(indices,dia,fim,true),0.12205045824574134);
+for (const retorno of [0.12904131125892726,0.1364672767200492]) {
+  assert.ok(retorno > R.cdi(indices,dia,fim,true));
+  assert.ok(retorno < R.cdi(indices,dia,fim,false));
+}
+console.log("ok · desempenho por período");

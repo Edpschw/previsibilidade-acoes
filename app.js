@@ -1005,6 +1005,12 @@
       '<div class="hero-principal">' +
       "<h1>" + esc(nomeCurto(e.nome)) + " " + produto.estrela(ticker) + "</h1>" +
       '<div class="tickers">' + e.tickers.map(function (tk) { return '<a class="chip' + (tk === ticker ? " ativo" : "") + '" href="#/' + tk + '">' + tk + "</a>"; }).join("") + "</div>" +
+      (window.REALTERMS_ATALHOS === false ? "" :
+        '<div class="cart-atalhos"><a class="botao botao-p" href="#/carteira/' + ticker + '/compra">' + L("Registrar compra","Record purchase") +
+        '</a><a class="botao botao-p sec" href="#/simular/' + ticker + '">' + L("Simular","Simulate") +
+        '</a><a class="botao botao-p sec" href="#/comparar/' + ticker + '">' + L("Comparar","Compare") + "</a></div>" +
+        '<p class="cart-favorito mudo">' + L("A estrela salva nos favoritos. Para incluir na carteira, registre a compra.",
+        "The star saves a favorite. Record a purchase to add a holding.") + "</p>") +
       (cot ? '<div class="hero-preco"><span class="preco num">' + porAcao(hoje(cot.preco)) + "</span>" +
         '<span class="mudo">' + esc(tf("fechamento", ticker, data(cot.data))) + (e.cotacao[ticker] ? "" : esc(tf("sem_negocio_ticker", e.ticker))) + "</span></div>"
         : '<div class="hero-preco mudo">' + t("sem_negocios") + "</div>") +

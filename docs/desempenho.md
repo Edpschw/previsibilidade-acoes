@@ -1,0 +1,41 @@
+# Desempenho da carteira
+
+A carteira acompanha a parcela investida em ações e títulos do Tesouro Direto. Não há saldo de conta corrente. Uma compra é uma entrada de capital na parcela investida. Uma venda ou um resgate é uma saída. Por isso as compras líquidas de vendas e resgates não substituem os depósitos e saques do extrato bancário.
+
+## Da movimentação à cota
+
+Para cada dia, use V para o saldo das posições no fechamento, A para o saldo anterior, E para compras com custos, S para vendas e resgates líquidos e P para os proventos líquidos.
+
+- O resultado financeiro do dia é `V − A − E + S + P`.
+- O retorno do dia é `(V − A − E + S + P) / (A + E)`. A compra entra no começo do dia pelo preço pago e a venda sai no fim.
+- A cota começa em 1. Cada retorno diário multiplica a cota anterior por `1 + retorno`. A cota fica constante enquanto não há posição. O CDI continua a render. Se não houver capital em todo o intervalo, o retorno é indisponível.
+- A maior queda mede o recuo percentual da cota em relação ao maior valor anterior na janela. Inclui a perda no dia da compra, caso o preço pago com custos seja maior que o fechamento.
+- O resultado de um intervalo soma os resultados diários. Um mês de +10% seguido por outro de −10% dá −1% no conjunto. As contas usam a precisão da série e o arredondamento ocorre só na apresentação.
+
+O resumo acumulado reconhece o provento de ações para quem terminou a data-com com posição. Até o pagamento ele fica a receber. A cota reconhece o direito líquido no pregão seguinte à data-com para acompanhar a queda ex-provento. Na visão em dólar, a cota usa o câmbio desse pregão e o resumo usa o dia de pagamento ou a última data disponível da posição enquanto o direito está em aberto. Por isso o resultado financeiro por período pode diferir do acumulado. Se a data informada ou estimada para pagamento cair em um dia sem PTAX, o total convertido que depende do pagamento fica indisponível. O saldo e o retorno permanecem quando há taxa para os pregões usados. Os juros dos títulos entram na data do pagamento. Não se presume uma compra automática com o provento.
+
+## Janelas e índices
+
+Em 1M, 3M e 12M, a base é o fechamento em ou antes da mesma data civil do mês de partida, limitada ao último dia desse mês. Em Ano, é o último fechamento do ano anterior. O intervalo livre inclui os pregões das duas datas informadas e usa o fechamento anterior como ponto de partida. Quando não há dia anterior, usa-se a cota 1 antes da primeira compra. O gráfico pode incluir esse ponto-base para explicar a primeira variação.
+
+O CDI acumulado usa a razão entre os índices do fim e da base. Em dólares, o fator é multiplicado pela PTAX inicial e dividido pela PTAX final antes de subtrair 1. Se faltar a taxa necessária, a interface sinaliza a indisponibilidade. A diferença para o CDI é expressa em pontos percentuais.
+
+O IPCA se aplica só aos reais. Entram competências fechadas com índice publicado e cobertura de carteira. O retorno real dessas competências é `(1 + retorno nominal) / (1 + IPCA) − 1`. Meses parciais recebem asterisco na tabela. A composição do Ibovespa define o universo de ações do projeto. Ela não serve para reconstruir uma série histórica de retorno do índice.
+
+## Cobertura
+
+Uma posição sem histórico fica identificada pelo custo e não entra no patrimônio cotado, nos pesos ou no retorno. O site distingue falha de carregamento e ativo fora do universo. Quando um ativo fica sem preço em um dia da série conjunta, o último preço conhecido é mantido em reais. A conversão usa a PTAX do dia da carteira. Uma cotação final defasada recebe aviso. Operações posteriores ao último preço do ativo continuam salvas e editáveis e aguardam a atualização da base para entrar no cálculo.
+
+## Importação e reversão
+
+O CSV segue o formato de exportação em português ou inglês. A prévia aceita datas ISO e dia/mês/ano. Cada linha é comparada com os registros existentes e os do arquivo usando ativo, tipo, data, quantidade, preço e custos. Marque uma repetição apenas se for uma segunda operação legítima. A conferência considera desdobramentos, compras antes das vendas no mesmo dia e o limite de 5.000 registros. Uma venda acima do saldo é descartada por inteiro. Se uma venda já salva ficar sem saldo, a confirmação é bloqueada.
+
+A opção de copiar para a conta mantém os originais no navegador. A prévia indica a origem e o destino. O exemplo de PETR4 usa preços públicos e não grava lançamentos. A ficha e os atalhos de compra não incluem valores no endereço.
+
+O botão de desfazer vale para o último lote confirmado enquanto a página continua carregada, na mesma conta e com os lançamentos inalterados. A reversão remove somente os identificadores devolvidos na confirmação. Não se grava metadado de lote no banco. Em cada confirmação e reversão o site relê a carteira e interrompe a operação se ela mudou.
+
+O navegador serializa importações entre abas quando oferece a API Web Locks. Não há transação distribuída entre aparelhos. A conta recebe blocos de 500 registros e remove grupos de até 80 IDs. Se a rede falhar, confira os registros após reconectar e refaça a prévia antes de continuar. Os blocos concluídos podem ter sido salvos. Uma interrupção ou recarga encerra a opção de desfazer.
+
+## Verificação
+
+Para executar os casos fixos e conferir a base gerada, rode `python3 -m unittest discover -s tests -p 'test_desempenho.py'`. O teste da base compara os saldos e a composição mensal e reconstrói o CDI diretamente das séries compactas em cinco janelas e duas moedas. Os casos fixos incluem o pregão de 23/12/2026 e a diferença de unidade que alterava o sinal da comparação em ABEV3 e BBSE3.

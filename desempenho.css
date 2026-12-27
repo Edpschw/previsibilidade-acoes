@@ -1,0 +1,36 @@
+/* Desempenho da carteira. A linha de indicadores usa as cores do tema atual. */
+#cart-evolucao { min-width:0; }
+.des-periodos { display:flex; flex-wrap:wrap; gap:4px; }
+.des-periodos button { background:transparent; border:1px solid var(--border); padding:7px 12px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
+.des-periodos button[aria-pressed=true] { color:var(--accent); background:var(--accent-soft); border-color:var(--accent); }
+.des-periodos button:hover { border-color:var(--accent); }
+.des-datas:not([hidden]) { display:flex; align-items:end; flex-wrap:wrap; gap:12px; padding:6px 0; }
+.des-legenda { font-size:13px; margin:6px 0 14px; }
+.des-indicadores,.des-fluxos { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.des-indicadores>div { border:1px solid var(--border); border-radius:10px; padding:14px 16px; background:var(--surface-2); }
+.des-indicadores>div:first-child { background:var(--accent-soft); border-color:transparent; }
+.des-indicadores span,.des-indicadores small,.des-fluxos dt { display:block; font-size:13px; color:var(--muted); }
+.des-indicadores strong { display:block; margin:6px 0; font-size:clamp(18px,2vw,25px); font-weight:640; letter-spacing:-.025em; }
+.des-fluxos { grid-template-columns:repeat(5,minmax(0,1fr)); padding:6px 0 17px; border-bottom:1px solid var(--border); }
+.des-fluxos dd { font-size:16px; margin:3px 0 0; font-weight:620; }
+.des-indicadores strong,.des-fluxos dd { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.des-curva .seg { margin:8px 0; }
+.des-extra details { border-top:1px solid var(--border); margin-top:12px; padding-top:12px; }
+.des-extra summary { cursor:pointer; font-size:14px; font-weight:600; color:var(--accent); }
+.des-extra p { font-size:13px; margin:10px 0 0; }
+.des-mensal .tabela-wrap { margin:12px 0; max-height:360px; }
+.des-mensal tbody th { position:static; text-transform:none; font-weight:550; }
+.des-mensal tbody tr { cursor:default; }
+.des-ipca { color:var(--muted); }
+.des-ipca b { color:var(--text); }
+.des-cobertura { border-left:3px solid var(--warn); padding:8px 12px; font-size:14px; background:color-mix(in srgb,var(--warn) 8%,transparent); }
+@media(max-width:760px) {
+  .des-indicadores,.des-fluxos { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .des-indicadores>div { padding:10px; }
+  .des-periodos button { min-height:38px; padding:6px 10px; }
+  .des-indicadores span,.des-indicadores small,.des-fluxos dt { font-size:12px; }
+  .des-fluxos dd { font-size:14px; }
+  .des-fluxos div:last-child { grid-column:1/-1; }
+  .des-datas .cart-campo { flex-basis:135px; }
+  .des-datas input { min-width:0; max-width:100%; }
+}

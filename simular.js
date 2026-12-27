@@ -74,19 +74,16 @@
   }
   function desde(datas, d) { var i = ate(datas, d); return i >= 0 && datas[i] === d ? i : i + 1; }
 
-  /** índices do BCB decodificados: CDI (acumulado por dia), PTAX (por dia), IPCA (acumulado no fim de cada mês) */
+  /** índices do BCB decodificados: taxas de projeção e IPCA. O CDI histórico e a PTAX vêm de referencias.js */
   var idx = null;
   function indices() {
     var I = window.INDICES;
     if (!I) return null;
     if (idx && idx.I === I) return idx;
     idx = { I: I, cdiAa: I.cdi_aa, ipca12: I.ipca_12m, ipcaAte: I.ipca_ate };
-    if (I.cdi) idx.cdi = { datas: datasDe(I.cdi.d0, I.cdi.dd), v: I.cdi.i };
-    if (I.ptax) idx.ptax = { datas: datasDe(I.ptax.d0, I.ptax.dd), v: I.ptax.v };
     if (I.ipca) idx.ipca = I.ipca;
     return idx;
   }
-  function valorEm(serie, d) { if (!serie) return null; var i = ate(serie.datas, d); return i >= 0 ? serie.v[i] : null; }
   function mesesDesde(m0, d) { return (+d.slice(0, 4) - +m0.slice(0, 4)) * 12 + (+d.slice(5, 7) - +m0.slice(5, 7)); }
   /** nível do IPCA no começo do mês da data d (1 = começo do primeiro mês da série) */
   function ipcaInicio(ipca, d) { var k = mesesDesde(ipca.m0, d); return k <= 0 ? 1 : ipca.i[Math.min(k, ipca.i.length) - 1]; }
@@ -503,7 +500,8 @@
     if (+p[2] > 0) ui.valor = +p[2];
   }
   function escreverHash() {
-    var h = "#/simular" + (ui.tickers.length ? "/" + ui.tickers.join(",") + (ui.data ? "/" + ui.data + (ui.valor !== 10000 ? "/" + ui.valor : "") : "") : "");
+    // Continua lendo links antigos, mas o valor digitado permanece apenas na tela.
+    var h = "#/simular" + (ui.tickers.length ? "/" + ui.tickers.join(",") + (ui.data ? "/" + ui.data : "") : "");
     if (location.hash !== h) history.replaceState(null, "", h);
   }
 
@@ -644,12 +642,23 @@
   }
 
   function desenharResultado(alvo) {
-    var X = window.RealTerms, L = X.L, esc = X.esc, nf = X.nf, D = window.DADOS;
+    var X = window.RealTerms, L = X.L, esc = X.esc, nf = X.nf;
     var ix = indices(), usd = X.estado.moeda === "usd";
     var series = ui.tickers.map(function (t) { return decodificar(window.HIST[t]); });
-    var ptaxEm = function (d) { var v = valorEm(ix && ix.ptax, d); return v || D.ptax_atual.valor; };
-    // valor digitado na moeda da tela; a conta é em reais (US$ → R$ pela PTAX do dia da compra)
-    var valorBrl = usd ? ui.valor * ptaxEm(ui.data) : ui.valor;
+    var ref = window.RealTermsReferencias, I = window.INDICES;
+    var ptaxEm = function (d) { return ref.ptaxEm(I, d); };
+    // O dia solicitado pode ser feriado. O capital entra no primeiro pregão efetivo.
+    var datasCompra = series.map(function (s) { return s.datas[desde(s.datas, ui.data)]; });
+    var primeira = datasCompra.slice().sort()[0];
+    if (usd && datasCompra.every(Boolean) && series.some(function (s, k) {
+      return !ptaxEm(datasCompra[k]) || !ptaxEm(s.datas[s.datas.length - 1]);
+    })) {
+      alvo.innerHTML = '<section class="cartao" role="status"><p>' + esc(L(
+        "Sem PTAX para a compra ou o fechamento. Selecione R$ para simular em reais.",
+        "Missing PTAX on the purchase or closing date. Select BRL to simulate in reais.")) + "</p></section>";
+      return;
+    }
+    var valorBrl = usd && primeira ? ui.valor * ptaxEm(primeira) : ui.valor;
     var op = { irJcp: ui.irJcp };
     var c = simularCarteira(series, ui.data, valorBrl, op);
     if (!c) {
@@ -657,15 +666,17 @@
       return;
     }
     var R = ui.reinvestir;
-    var conv = function (v, d) { return v == null ? null : usd ? v / ptaxEm(d) : v; };
+    var conv = function (v, d) { return v == null || (usd && !ptaxEm(d)) ? null : usd ? v / ptaxEm(d) : v; };
     var moeda = function (v) { return v == null || !isFinite(v) ? "–" : (usd ? "US$ " : "R$ ") + nf(Math.abs(v) >= 100 ? 0 : 2).format(v); };
     var preco = function (v) { return v == null || !isFinite(v) ? "–" : (usd ? "US$ " : "R$ ") + nf(v < 1 ? 3 : 2).format(v); };
     var sinal = function (v, txt) { return (v > 0 ? "+" : "") + txt; };
     var pctS = function (v) { return v == null ? "–" : sinal(v, X.pct(v, 1)); };
-    var investido = conv(valorBrl, ui.data), final = conv(R ? c.valorR : c.valor, c.hoje);
+    var investido = ui.valor, final = conv(R ? c.valorR : c.valor, c.hoje);
     var total = final / investido - 1, aa = anual(total, c.dCompra, c.hoje);
-    var cdi = ix && ix.cdi ? valorEm(ix.cdi, c.hoje) / valorEm(ix.cdi, c.dCompra) - 1 : null;
-    var cdiFinal = cdi != null ? conv(valorBrl * (1 + cdi), c.hoje) : null;
+    var cdi = ref.cdi(I, c.dCompra, c.hoje, usd), nomeCdi = ref.nomeCdi(usd, X.estado.lingua === "en");
+    var cdiFinal = cdi == null ? null : investido * (1 + cdi);
+    var comparacao = Math.abs(total - cdi) < 1e-10 ? L("empate", "tie") :
+      total > cdi ? L("a carteira ganhou", "the portfolio won") : L("o CDI ganhou", "CDI won");
     var inflacao = !usd && ix && ix.ipca ? ipcaFim(ix.ipca, c.hoje) / ipcaInicio(ix.ipca, c.dCompra) - 1 : null;
     var real = inflacao != null ? (1 + total) / (1 + inflacao) - 1 : null;
     // mais de uma semana depois da data pedida: a ação ainda não negociava (abertura de capital depois)
@@ -677,6 +688,10 @@
 
     // ------------------------------------------------------------ Tesouro comprado no mesmo dia
     var tes = noTesouro(tesouroSim(), c.dCompra, valorBrl), blocoTesouro = "";
+    if (tes && usd && [tes.compra, tes.venda, tes.prefixado?.compra, tes.ipca?.compra].some(d => d && !ptaxEm(d))) {
+      tes = null;
+      blocoTesouro = "<p>" + esc(L("Sem PTAX para comparar com o Tesouro.", "PTAX unavailable for the Treasury comparison.")) + "</p>";
+    }
     if (tes) {
       var va = vendaAcoes(c, R);
       var linhaTes = function (nome, sub, taxa, r, d0, d1, custos) {
@@ -745,7 +760,8 @@
       kpi(L("Hoje", "Today"), moeda(final), esc(R ? L("com proventos reinvestidos", "with payouts reinvested") : L("ações + proventos em dinheiro", "shares + payouts in cash"))) +
       kpi(L("Retorno total", "Total return"), pctS(total), aa != null ? esc(sinal(aa, X.pct(aa, 1)) + L(" ao ano", " a year")) : "", total < 0 ? "neg" : "pos") +
       kpi(L("Proventos recebidos", "Payouts received"), moeda(conv(c.proventos, c.hoje)), esc(L("dividendos ", "dividends ") + moeda(conv(c.dividendos, c.hoje)) + " · JCP " + moeda(conv(c.jcp, c.hoje)))) +
-      (cdi != null ? kpi(L("No CDI", "In CDI"), moeda(cdiFinal), esc(pctS(cdi) + " · " + (total >= cdi ? L("a carteira ganhou", "the portfolio won") : L("o CDI ganhou", "CDI won")))) : "") +
+      kpi(nomeCdi, moeda(cdiFinal), esc(cdi == null ? L("Indisponível no período", "Unavailable in this period") :
+        sinal(cdi, X.pct(cdi, 2)) + " · " + comparacao)) +
       (real != null ? kpi(L("Acima da inflação", "Above inflation"), pctS(real), esc(L("IPCA no período ", "Inflation (IPCA) ") + pctS(inflacao)), real < 0 ? "neg" : "pos") : "") +
       "</div>" +
       '<div class="grafico sim-graf" id="sim-graf-passado"></div>' +
@@ -842,10 +858,13 @@
       return primeiro && k > 0 && ano % passoAno === 0 ? String(ano) : "";
     };
     var linha = c.linha.map(function (m) { return conv(R ? m.vR : m.v, m.d || m.mes + "-28"); });
-    var serieCdi = ix && ix.cdi ? c.linha.map(function (m) { var d = m.d || m.mes + "-28"; return conv(valorBrl * valorEm(ix.cdi, d) / valorEm(ix.cdi, c.dCompra), d); }) : null;
+    var serieCdi = cdi == null ? null : c.linha.map(function (m) {
+      var r = ref.cdi(I, c.dCompra, m.d, usd);
+      return r == null ? null : investido * (1 + r);
+    });
     var serieIpca = !usd && ix && ix.ipca ? c.linha.map(function (m) { return valorBrl * ipcaFim(ix.ipca, m.mes + "-01") / ipcaInicio(ix.ipca, c.dCompra); }) : null;
     var sP = [{ nome: L("Carteira", "Portfolio"), cor: "var(--c1)", v: linha }];
-    if (serieCdi) sP.push({ nome: "CDI", cor: "var(--c3)", v: serieCdi });
+    if (serieCdi) sP.push({ nome: nomeCdi, cor: "var(--c3)", v: serieCdi });
     if (serieIpca) sP.push({ nome: L("Inflação (IPCA)", "Inflation (IPCA)"), cor: "var(--muted)", v: serieIpca });
     X.linhas(document.getElementById("sim-graf-passado"), c.linha.map(function (m) { return rotMes(m.mes); }), sP, moeda,
       { eixo: function (v) { return nf(0).format(v); }, limites: null, pontos: false, rotX: rotEixo });

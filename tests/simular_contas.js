@@ -2,6 +2,7 @@
 global.window = { DADOS: {} }; global.document = undefined;
 require(require("path").join(__dirname, "..", "impostos.js"));   // as alíquotas por data (o index.html carrega antes)
 require(require("path").join(__dirname, "..", "simular.js"));
+require("../referencias.js");
 const S = window.RealTermsSimular, assert = require("assert");
 const quase = (a, b, tol = 1e-6) => assert(Math.abs(a - b) < tol, `${a} != ${b}`);
 
@@ -157,3 +158,13 @@ const t3 = S.noTesouro(S.tesouroSim(TS3), "2023-01-02", 5000);
 quase(t3.selic.iof, 0.66 * 20); quase(t3.selic.ir, 0.225 * (20 - 0.66 * 20)); assert.strictEqual(t3.prefixado, null);
 
 console.log("contas do simulador: ok");
+
+// CDI nominal de 10% e alta cambial idêntica não geram retorno em dólares.
+const ref = window.RealTermsReferencias;
+const ini = "2024-01-02", fim = "2024-01-03";
+const indices = { cdi: { d0: ini, dd: [1], i: [100,110] }, ptax: { d0: ini, dd: [1], v: [5,5.5] } };
+quase(ref.cdi(indices,ini,fim,false),0.10);
+quase(ref.cdi(indices,ini,fim,true),0);
+quase(ref.cdi({...indices,ptax:{...indices.ptax,v:[5,5]}},ini,fim,true),0.10);
+assert.strictEqual(ref.cdi({cdi:indices.cdi},ini,fim,true),null);
+assert.strictEqual(ref.cdi(indices,ini,"2024-01-04",true),null);

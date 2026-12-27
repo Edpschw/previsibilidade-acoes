@@ -10,6 +10,7 @@ global.window = {
 };
 global.document = undefined;
 require(require("path").join(__dirname, "..", "impostos.js"));   // as alíquotas por data (o index.html carrega antes)
+require("../referencias.js");
 require(require("path").join(__dirname, "..", "carteira.js"));
 const C = window.RealTermsCarteira, assert = require("assert");
 const quase = (a, b, tol = 1e-6) => assert(Math.abs(a - b) < tol, `${a} != ${b}`);
@@ -469,8 +470,8 @@ assert.strictEqual(C.calcular(lancs, { TEST3: s }).total.titulos, false);
   assert.strictEqual(C.anual(0.05, "2024-01-01", "2024-06-01"), null);
   const I = { ptax: { d0: "2024-01-02", dd: [1, 2], v: [5, 5.1, 5.2] }, cdi: { d0: "2024-01-02", dd: [1, 2], i: [1, 1.001, 1.002] } };
   const f = C.cambio(I);
-  assert.strictEqual(f("2024-01-02"), 5); assert.strictEqual(f("2024-01-04"), 5.1); assert.strictEqual(f("2024-01-09"), 5.2);
-  assert.strictEqual(f("2023-12-01"), 5);   // antes da série: a primeira
+  assert.strictEqual(f("2024-01-02"), 5); assert.strictEqual(f("2024-01-04"), null); assert.strictEqual(f("2024-01-09"), null);
+  assert.strictEqual(f("2023-12-01"), null);   // não extrapola a primeira PTAX
   assert.strictEqual(C.cdiEm(I, "2024-01-05"), 1.002);
   assert.strictEqual(C.cambio({}), null);
 

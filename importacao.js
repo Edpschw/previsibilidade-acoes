@@ -1,0 +1,166 @@
+/* Prévia e reversão em memória. O CSV exportado e o banco mantêm o formato original. */
+(function () {
+  "use strict";
+  const assinatura = x => JSON.stringify([x.ticker,x.tipo,x.data,+x.quantidade,+x.preco,+(x.custos||0)]);
+  const retrato = lista => JSON.stringify(lista.map(x => JSON.stringify([x.id,assinatura(x)])).sort());
+
+  // A validação reaproveita os eventos de desdobramento e os vencimentos da carteira.
+  function prever(itens, anteriores, series, aceitas, validar, limite) {
+    const vistos = new Set(anteriores.map(assinatura)), grupos = new Map(), C = window.RealTermsCarteira;
+    const linhas = itens.map(({linha,x}) => {
+      const erro = validar(x) || (!series[x.ticker] ? "historico" : "");
+      const chave = assinatura(x), repetida = !erro && vistos.has(chave);
+      if (!erro) vistos.add(chave);
+      const l = {linha,x,erro,repetida,selecionada:!erro && (!repetida || aceitas.has(linha))};
+      if (l.selecionada) {
+        if (!grupos.has(x.ticker)) grupos.set(x.ticker, []);
+        grupos.get(x.ticker).push(l);
+      }
+      return l;
+    });
+    let conflito = false;
+    grupos.forEach((grupo,tk) => {
+      const salvos = anteriores.filter(x => x.ticker === tk);
+      const novas = new Map(grupo.map(l => ["linha-"+l.linha,l]));
+      const lista = salvos.concat(Array.from(novas, ([id,l]) => ({...l.x,id,criado_em:"9999"})));
+      const posicao = series[tk].titulo ? C.posicaoTitulo : C.posicao;
+      const p = posicao(series[tk], lista, {recusarExcesso:true});
+      p.avisos.forEach(a => {
+        if (a.tipo !== "venda_maior" && a.tipo !== "depois_do_vencimento") return;
+        const l = novas.get(a.id);
+        if (!l) conflito = true;
+        else { l.erro = a.tipo; l.selecionada = false; }
+      });
+    });
+    const bons = C.ordenar(linhas.filter(l => l.selecionada).map(l => l.x));
+    return {linhas,bons,conflito,excesso:anteriores.length + bons.length > limite};
+  }
+
+  // Bloqueia duas confirmações concorrentes na mesma origem e relê antes de alterar.
+  async function alterar(api, antes, vigente, acao) {
+    const executar = async () => {
+      const atuais = await api.listar();
+      if (!vigente() || retrato(atuais) !== antes) throw new Error("alterada");
+      return acao();
+    };
+    return window.navigator?.locks ? window.navigator.locks.request("realterms-carteira-importar", executar) : executar();
+  }
+
+  let ultimo = null, sequencia = 0;
+  const limpar = () => { ultimo = null; };
+  function ligar(op) {
+    const {X,area,api,anterior,destino,validar,carregar,erros,limite,vigente,finalizar} = op;
+    const {L,esc} = X, antes = retrato(anterior);
+    const entrada = op.entrada;
+    if (ultimo && (ultimo.destino !== destino || ultimo.depois !== antes)) limpar();
+    const qtd = n => n + (n === 1 ? L(" lançamento"," entry") : L(" lançamentos"," entries"));
+    const numero = new Intl.NumberFormat(X.locale(),{maximumFractionDigits:6});
+    const preco = new Intl.NumberFormat(X.locale(),{minimumFractionDigits:2,maximumFractionDigits:6});
+    let ocupado = false, pedido = 0;
+    const rotulo = destino === "local" ? L("este navegador","this browser") : L("sua conta","your account");
+    const conflito = L("A carteira mudou. Confira os lançamentos e refaça a prévia.","Portfolio changed. Check your entries and preview again.");
+    const avisos = {...erros,
+      historico:L("Histórico indisponível. Tente novamente.","History unavailable. Try again."),
+      venda_maior:L("Venda acima do saldo","Sale exceeds holdings"),
+      depois_do_vencimento:erros.vencido};
+    const focar = () => {
+      area.hidden = false;
+      area.focus({preventScroll:true});
+      area.scrollIntoView({block:"start"});
+    };
+    function falha(e) {
+      ultimo = null;
+      finalizar(e.message === "alterada" ? conflito : L(
+        "Operação interrompida. Confira os lançamentos após reconectar e refaça a prévia. Parte do lote pode ter sido processada.",
+        "Interrupted. Reconnect, check your entries and preview again. Part of the batch may have been processed."), "erro");
+    }
+    function fechar() {
+      ++pedido;
+      area.hidden = true;
+      area.replaceChildren();
+      if (ultimo && ultimo.destino === destino && ultimo.depois === antes) {
+        const lote = ultimo;
+        area.hidden = false;
+        area.innerHTML = '<span></span> <button type="button" class="link"></button>';
+        area.firstChild.textContent = lote.nome + " · " + qtd(lote.ids.length);
+        const b = area.querySelector("button");
+        b.textContent = L("Desfazer importação","Undo import");
+        b.onclick = async () => {
+          if (ocupado || !vigente() || ultimo !== lote) return;
+          if (!b.dataset.confirma) {
+            b.dataset.confirma = "1";
+            b.textContent = L("Confirmar remoção deste lote","Confirm removal of this batch");
+            return;
+          }
+          ocupado = b.disabled = true;
+          try {
+            await alterar(api,lote.depois,vigente,() => api.apagarLote(lote.ids));
+            ultimo = null;
+            finalizar(L("Importação desfeita.","Import undone."),"ok");
+          } catch(e) { falha(e); }
+        };
+      }
+    }
+    async function abrir(itens, origem, conferirOrigem) {
+      if (ocupado || !vigente()) return;
+      const n = ++pedido, nome = L("Lote ","Batch ") + (++sequencia) + " · " + origem;
+      const aceitas = new Set(), series = Object.create(null);
+      area.textContent = L("Conferindo operações…","Checking trades…");
+      focar();
+      const tickers = new Set(itens.filter(l => !validar(l.x)).map(l => l.x.ticker));
+      await Promise.all(Array.from(tickers, async t => {
+        try { series[t] = await carregar(t); } catch (_) { /* sinalizado por linha */ }
+      }));
+      if (n !== pedido || !vigente()) return;
+      function desenhar(foco) {
+        const p = prever(itens,anterior,series,aceitas,validar,limite);
+        const erro = p.excesso ? erros.limite : p.conflito ?
+          L("Uma venda já salva ficaria sem saldo. Revise a ordem das operações.",
+            "An existing sale would exceed holdings. Check the trade dates.") : "";
+        const cab = [L("Linha","Row"),L("Operação","Trade"),L("Quantidade","Quantity"),L("Preço","Price"),L("Custos","Fees"),L("Situação","Status")];
+        const inval = p.linhas.filter(l => l.erro).length, repeticoes = p.linhas.filter(l=>l.repetida).length;
+        area.innerHTML = `<h2>${L("Prévia da importação","Import preview")}</h2>
+          <p>${esc(nome)} → ${rotulo} · R$</p>
+          ${conferirOrigem ? "<p>"+L("A cópia deste navegador será mantida.","The browser copy will be kept.")+"</p>" : ""}
+          <p role="status">${p.bons.length} ${L("para importar","to import")} · ${inval} ${L("com erro","invalid")} ·
+          ${repeticoes} ${repeticoes === 1 ? L("possível repetição","possible duplicate") : L("possíveis repetições","possible duplicates")}</p>
+          <div class="tabela-wrap cart-tabela" tabindex="0" role="region" aria-label="${L("Linhas do lote","Batch rows")}">
+          <table><thead><tr>${cab.map(x=>"<th>"+x+"</th>").join("")}</tr></thead><tbody>
+          ${p.linhas.map(l => {
+            const x = l.x, tipo = x.tipo ? op.tipo(x.tipo) : "–";
+            const valor = (x,fmt=preco) => Number.isFinite(x) ? fmt.format(x) : "–";
+            const opcao = l.repetida ? `<label><input type="checkbox" data-linha="${l.linha}" ${aceitas.has(l.linha)?"checked":""}>
+              ${L("Incluir repetição","Include duplicate")} #${l.linha}</label>` : "";
+            return `<tr><td>${l.linha}</td><td>${esc(x.data)} · ${esc(tipo)} · ${esc(x.ticker)}</td>
+              <td data-campo="${cab[2]}">${valor(x.quantidade,numero)}</td><td data-campo="${cab[3]}">${valor(x.preco)}</td><td data-campo="${cab[4]}">${valor(x.custos)}</td>
+              <td>${opcao}${l.erro ? '<span class="neg">'+esc(avisos[l.erro])+'</span>' : opcao ? "" : L("Válida","Valid")}</td></tr>`;
+          }).join("")}</tbody></table></div>
+          <p role="alert" class="cart-erro">${esc(erro)}</p>
+          <div class="cart-atalhos"><button type="button" class="botao" data-ok ${erro || !p.bons.length ? "disabled" : ""}>
+          ${L("Confirmar importação","Confirm import")} (${p.bons.length})</button>
+          <button type="button" class="botao sec" data-cancelar>${L("Cancelar","Cancel")}</button></div>`;
+        area.querySelector("[data-cancelar]").onclick = () => { fechar(); entrada.focus(); };
+        area.querySelectorAll("[data-linha]").forEach(b => {
+          const linha = +b.dataset.linha;
+          if (linha === foco) b.focus();
+          b.onchange = () => { if (b.checked) aceitas.add(linha); else aceitas.delete(linha); desenhar(linha); };
+        });
+        area.querySelector("[data-ok]").onclick = async () => {
+          if (ocupado || !vigente() || erro || !p.bons.length) return;
+          ocupado = true;
+          area.querySelectorAll("button,input").forEach(b => b.disabled = true);
+          try {
+            const novos = await alterar(api,antes,() => vigente() && (!conferirOrigem || conferirOrigem()),() => api.criar(p.bons));
+            if (novos.length !== p.bons.length) throw new Error("interrompida");
+            ultimo = {destino,nome,ids:novos.map(x=>x.id),depois:retrato(anterior.concat(novos))};
+            finalizar(nome + " · " + qtd(novos.length) + (novos.length === 1 ? L(" importado."," imported.") : L(" importados."," imported.")),"ok");
+          } catch(e) { falha(e); }
+        };
+      }
+      desenhar();
+    }
+    fechar();
+    return abrir;
+  }
+  window.RealTermsImportacao = {prever,retrato,alterar,ligar,limpar};
+})();

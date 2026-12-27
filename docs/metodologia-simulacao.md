@@ -129,3 +129,7 @@ O CDI e o IPCA de hoje só servem de régua. Os dois vão mudar, e a régua most
 - Grinold, R. C., e Kroner, K. F. (2002). The equity risk premium: analyzing the long-run prospects for the stock market. *Investment Insights*, Barclays Global Investors, 5(3).
 - Ledoit, O., e Wolf, M. (2004). Honey, I shrunk the sample covariance matrix. *Journal of Portfolio Management*, 30(4).
 - Merton, R. C. (1980). On estimating the expected return on the market. *Journal of Financial Economics*, 8(4).
+
+## CDI na moeda da simulação
+
+A data inicial é o primeiro pregão efetivo da carteira. Em US$, o saldo do CDI em cada data é o valor inicial digitado multiplicado pela razão dos índices de CDI e pela razão entre a PTAX inicial e a da data. Cartão, comparação e gráfico usam a mesma conta de [Desempenho da carteira](desempenho.md). Quando falta uma taxa, o simulador deixa aquela comparação indisponível. A projeção futura mantém o câmbio constante.
