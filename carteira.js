@@ -855,6 +855,10 @@
 
   function versao() { var D = window.DADOS || {}; return String(D.cotacoes_em || D.gerado_em || "").replace(/\D/g, ""); }
   function carregarHist(nome) {
+    if (nome === "_resultados") {
+      const base = window.DADOS.gerado_em;
+      return carregarScript("data/historico/_resultados.js?v="+encodeURIComponent(base),()=>window.RESULTADOS_ITR?.base===base);
+    }
     return carregarScript("data/historico/" + nome + ".js?v=" + versao(), function () {
       if (nome === "_ibov") return !!window.IBOV;
       return nome === "_indices" ? !!window.INDICES : !!(window.HIST && window.HIST[nome]);
@@ -1010,6 +1014,7 @@
       '<section class="cartao cart-conta" id="cart-conta" aria-live="polite"></section>' +
       '<div id="cart-msg" class="cart-msg" role="status" hidden></div>' +
       '<div id="cart-resumo"><section class="cartao"><p class="mudo">' + esc(L("Carregando a carteira…", "Loading the portfolio…")) + "</p></section></div>" +
+      '<section class="cartao cart-dre" id="cart-dre" hidden></section>' +
       '<section class="cartao cart-novo" id="cart-novo"></section>' +
       '<section class="cartao" id="cart-lista" hidden></section>' +
       '<p class="aviso">' + esc(L(
@@ -1748,7 +1753,7 @@
       painelExemplo = painelExemplo || {evolucao:"rentabilidade"};
       c.textContent = L("Carregando exemplo…","Loading example…");
       try {
-        var r = await Promise.all([carregarSerie("PETR4"),carregarHist("_indices").catch(()=>null),carregarHist("_ibov").catch(()=>null)]);
+        var r = await Promise.all([carregarSerie("PETR4"),carregarHist("_indices").catch(()=>null),carregarHist("_ibov").catch(()=>null),carregarHist("_resultados").catch(()=>null)]);
         if (pedido !== pedidoExemplo || !c.isConnected || c.hidden) return;
         var s = r[0], k = Math.max(0,s.datas.length-253);
         var x = {ticker:s.t,tipo:"compra",quantidade:10,data:s.datas[k],preco:s.precos[k],custos:0};
@@ -1756,11 +1761,12 @@
         c.innerHTML = "<h2>" + L("Exemplo fictício · 10 PETR4","Fictional example · 10 PETR4") + "</h2><p>" +
           L("Compra em ","Purchased on ") + X.data(x.data) + " · R$ " + X.nf(2).format(x.preco) +
           L(" por ação. Nada foi salvo."," per share. Nothing was saved.") + "</p>" +
-          '<div class="cart-dia" hidden></div><div class="cart-demo"></div><div class="cart-renda"></div>' +
+          '<div class="cart-dia" hidden></div><div class="cart-demo"></div><div class="cart-renda"></div><div class="cart-dre"></div>' +
           '<button type="button" class="link" data-acao="exemplo">' + L("Descartar exemplo","Dismiss example") + "</button>";
         var demo = c.querySelector(".cart-demo");
         if (ex.semTaxa) demo.textContent = L("Sem PTAX. Consulte em R$.","PTAX unavailable. Switch to BRL.");
         else {
+          window.RealTermsFundamentos.montar(c.querySelector(".cart-dre"),{X,abertos:["PETR4"],preferencias:painelExemplo,exemplo:true});
           desenharRenda(c.querySelector(".cart-renda"),ex.carteira,{PETR4:s},painelExemplo,ex.diaria.datas.at(-1));
           desenharPregao(c.querySelector(".cart-dia"),ex.diaria,ex.carteira.total.parcial,painelExemplo);
           soltarExemplo = desenharEvolucao(demo, ex.diaria, window.INDICES, painelExemplo, "");
@@ -1918,7 +1924,7 @@
       var tks = {}, nada = function () { return null; };
       lista.forEach(function (x) { tks[x.ticker] = 1; });
       var acoes = Object.keys(tks).filter(function (t) { return !ehTitulo(t) && CONHECIDOS[t]; }), titulos = Object.keys(tks).filter(ehTitulo);
-      return Promise.all([carregarHist("_indices").catch(nada), listaTitulos, carregarHist("_ibov").catch(nada)]
+      return Promise.all([carregarHist("_indices").catch(nada), listaTitulos, carregarHist("_ibov").catch(nada),carregarHist("_resultados").catch(nada)]
         .concat(acoes.map(function (n) { return carregarHist(n).catch(nada); }))
         .concat(titulos.map(function (n) { return carregarTitulo(n).catch(nada); })));
     }).then(function (r) {
@@ -1941,6 +1947,7 @@
         return;
       }
       desenharResumo();
+      window.RealTermsFundamentos.montar(el("cart-dre"),{X,abertos:estado.carteira.posicoes.map(p=>p.t),preferencias:ui});
       desenharLista();
       if (compraDireta) irCompra(compraDireta);
     }).catch(function (e) {

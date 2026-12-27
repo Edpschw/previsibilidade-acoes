@@ -96,3 +96,25 @@ Os juros de títulos continuam na posição de Tesouro e ficam fora desta agenda
 
 Os totais mensais usam o pagamento. A cota reconhece proventos no pregão
 seguinte à data-com. Não se deve somar os dois painéis.
+
+## Resultados das empresas
+
+O painel compara receita, lucro líquido e margem líquida desde janeiro até o
+último ITR disponível com o mesmo intervalo do ano anterior. Os valores são
+da empresa inteira. A quantidade de ações do investidor não altera o balanço.
+As classes abertas da mesma empresa ocupam uma única linha. Só favoritos
+inclui empresas marcadas neste navegador sem posição aberta. Essa lista fica
+fora do patrimônio, dos proventos e do retorno.
+
+O processamento gera data/historico/_resultados.js com os acumulados dos
+dois exercícios disponíveis na CVM. A regra do restante do site dá preferência
+ao dado do arquivo do próprio ano. Cada fluxo só entra quando o último valor
+anual mais a diferença dos acumulados reproduz os 12 meses publicados, com o
+arredondamento da base em milhares de reais. Sem dados comparáveis o painel
+exibe um traço. Os alertas de revisão levam à tela Qualidade.
+
+Em dólar, cada fluxo usa a PTAX média de seu próprio intervalo. Sem cobertura
+cambial o valor fica em branco. A margem divide lucro por receita positiva
+na moeda de origem. Sua variação é em pontos percentuais. Receita e lucro
+só mostram variação percentual se a base anterior for positiva. A ordenação
+segue a maior variação, com os casos sem percentual no fim.

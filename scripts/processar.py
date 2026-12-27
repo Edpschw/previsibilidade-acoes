@@ -1148,6 +1148,39 @@ def carregar_itr(cnpjs, forcar):
     return itr
 
 
+def comparativo_itr(e, periodos):
+    """Acumulados desde janeiro nas mesmas datas usadas no cálculo de 12 meses."""
+    ttm = e.get("ttm")
+    if not ttm:
+        return None
+    fim = ttm["ate"]
+    ano = int(fim[:4]) - 1
+    antes = f"{ano}{fim[4:]}"
+    if e["anos"][-1] != ano or antes not in periodos or fim not in periodos:
+        return None
+    r = {"antes": antes, "fim": fim}
+    for chave in ("receita", "lucro_liquido"):
+        a, b = periodos[antes].get(chave), periodos[fim].get(chave)
+        anual, doze = e["series"][chave][-1], ttm.get(chave)
+        if all(v is not None and math.isfinite(v) for v in (a, b, anual, doze)) and round(anual+b-a) == doze:
+            r[chave] = [a, b]
+    return r if len(r) > 2 else None
+
+
+def gravar_comparativos(dados, itr):
+    empresas = {}
+    for e in dados["empresas"]:
+        linha = comparativo_itr(e, itr.get(e["cnpj"], {}))
+        if linha:
+            empresas[e["ticker"]] = linha
+    base = {"base": dados["gerado_em"], "empresas": empresas}
+    HISTORICO.mkdir(exist_ok=True, parents=True)
+    texto = json.dumps(base, separators=(",", ":"), allow_nan=False)
+    (HISTORICO / "_resultados.js").write_text(
+        "// Gerado por scripts/processar.py · ITR acumulado em R$ mil\nwindow.RESULTADOS_ITR=" + texto + ";\n",
+        encoding="utf-8")
+
+
 def ultimos_12m(anos, s, periodos):
     """Últimos 12 meses = último exercício (DFP) + acumulado do ano corrente − acumulado do ano anterior,
     os dois do mesmo ITR. Saldos de balanço vêm do ITR mais recente. None sem ITR posterior à DFP."""
@@ -1821,6 +1854,7 @@ def main():
     SAIDA_AGENDA.write_text(f"// Gerado por scripts/processar.py — não edite à mão.\nwindow.AGENDA = {ag};\n", encoding="utf-8")
     print(f"{len(empresas)} empresas → {SAIDA.relative_to(RAIZ)} ({SAIDA.stat().st_size / 1e6:.1f} MB)")
     escrever_brutos(empresas)
+    gravar_comparativos(dados, itr)
     from versionar import versionar
     versionar()  # ?v= dos assets no index.html acompanha o conteúdo
 
