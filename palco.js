@@ -114,7 +114,7 @@
     if (!h || h.dataset.palco) return;
     const mudou = caminho !== ultima;
     ultima = caminho;
-    if (secao === "curso") return;
+    if (secao === "curso" || secao === "carteira") return;
     h.dataset.palco = "1";
     const intro = h.closest(".intro");
     if (intro && (secao === "acoes" || secao === "fiis")) {

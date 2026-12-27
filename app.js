@@ -1554,12 +1554,14 @@
     $("#dica").hidden = true;
     espiao = null;
     if (window.RealTermsTeia) window.RealTermsTeia.parar();
-    var pagina = alvo === "" ? "inicio" : alvo === "acoes" ? "acoes" : alvo === "comparar" || alvo === "teia" || alvo === "mapa" ? "teia" :
+    var pagina = alvo === "mercado" ? "inicio" : ["","ativos","desempenho","movimentacoes"].includes(alvo) ? "carteira" : alvo === "acoes" ? "acoes" : alvo === "comparar" || alvo === "teia" || alvo === "mapa" ? "teia" :
       alvo === "agenda" ? "agenda" : alvo === "ranking" ? "ranking" : alvo === "simular" ? "simular" : alvo === "tesouro" ? "tesouro" :
       alvo === "qualidade" ? "qualidade" : alvo === "graficos" ? "graficos" : alvo === "revisar" ? "revisar" : alvo === "carteira" ? "carteira" :
       ["curso", "resumo", "fiis", "favoritos", "classes", "uso"].includes(alvo) ? alvo : "empresa";
-    $$("[data-nav]").forEach(function (a) { a.setAttribute("aria-current", a.getAttribute("data-nav") === pagina ? "page" : "false"); });
+    const aba = pagina === "carteira" ? (alvo === "carteira" ? (/^#\/carteira\/[^?]+/.test(location.hash) ? "ativos" : "inicio") : alvo || "inicio") : pagina === "inicio" ? "mercado" : pagina;
+    $$("[data-nav]").forEach(function (a) { a.setAttribute("aria-current", a.getAttribute("data-nav") === aba ? "page" : "false"); });
     document.body.setAttribute("data-pagina", pagina);
+    document.body.dataset.aba = aba;
     produto.menu(pagina);
     medirTopo();
     if (pagina === "inicio") produto.capa($("#app"), busca);

@@ -53,3 +53,46 @@
 .cart-opcoes small { color:var(--muted); }
 #cart-divisa:not([hidden]) { display:grid; gap:6px; }
 #cart-moeda { font:inherit; padding:8px 10px; background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:9px; }
+/* Painel pessoal. As abas compartilham os mesmos lançamentos e cálculos. */
+body[data-pagina="carteira"] .assinar-rodape,
+.cart-pagina.reservado > :not(.cart-entrada),
+.cart-pagina .cart-atalhos [hidden],
+.cart-entrada > .olho,
+.cart-pagina:not(.sem-ativos) .cart-entrada > p,
+.cart-pagina:not(.sem-ativos) [data-acao="exemplo"][aria-expanded="false"],
+.cart-pagina:not([data-area="movimentacoes"]):not(.importando):not(.sem-ativos) .cart-central,
+.cart-pagina:not([data-area="movimentacoes"]):not(.lancando) #cart-novo,
+.cart-pagina:not([data-area="movimentacoes"]) #cart-lista,
+.cart-pagina:not([data-area="ativos"]) :is(#cart-dre,.cart-posicoes,.cart-encerradas,#cart-acao),
+.cart-pagina:not([data-area="ativos"]):not(.sem-ativos) #cart-catalogo,
+.cart-pagina:not([data-area="desempenho"]) #cart-caixa,
+.cart-pagina:is([data-area="ativos"],[data-area="movimentacoes"]) :is(#cart-dia,#cart-evolucao,#cart-renda),
+.cart-pagina[data-area="movimentacoes"] #cart-resumo .sim-bloco {display:none!important}
+.cart-pagina .cart-entrada{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.cart-pagina .cart-entrada h1,.cart-pagina .cart-atalhos{margin:0}
+.cart-pagina.sem-ativos[data-area="inicio"] .cart-entrada{display:block;border-left:5px solid var(--accent);padding:12px 0 12px clamp(14px,3vw,36px);margin:18px 0 24px}
+.cart-pagina.sem-ativos .cart-entrada p{margin:10px 0 18px;max-width:60ch}
+.cart-pagina #cart-resumo{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.cart-pagina #cart-resumo > .cartao,.cart-pagina #cart-resumo > .cartao + .cartao{min-width:0;margin:0}
+.cart-pagina #cart-resumo > .sim-bloco{order:-3}
+.cart-pagina #cart-resumo > #cart-evolucao{order:-2}
+.cart-pagina #cart-resumo > .distribuicao{order:-1}
+.distribuicao ol{list-style:none;margin:16px 0;padding:0}
+.distribuicao li{display:grid;grid-template-columns:1fr auto 5em;gap:7px;font-variant-numeric:tabular-nums;margin-bottom:16px;align-items:baseline}
+.distribuicao li span:last-of-type{text-align:right;color:var(--muted)}
+.distribuicao i{grid-column:1/-1;background:var(--accent);height:6px;border-radius:4px}
+.distribuicao a{color:var(--accent);font-weight:600}
+.cart-pagina :is(.cart-central,#cart-novo,#cart-previa,#cart-acao){scroll-margin-top:calc(var(--topo-h,160px) + 12px)}
+@media(min-width:1000px){
+ .cart-pagina[data-area="inicio"] #cart-resumo:has(.distribuicao){grid-template-columns:minmax(0,2fr) minmax(315px,1fr)}
+ #cart-resumo > :not(#cart-evolucao,.distribuicao){grid-column:1/-1}
+}
+@media(max-width:530px){
+ .topo-in .nav-principal{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+ .topo-in .nav-principal > a,body #menu-abrir{font-size:12px;padding:9px 2px}
+ .topo-in .nav-principal > a[data-nav="movimentacoes"]{grid-row:2;grid-column:1/3}
+ body #menu-abrir{grid-row:2;grid-column:3/5}
+ .topo-in .nav-principal > a[data-nav="desempenho"]{grid-column:3/5}
+ .cart-pagina .cart-atalhos .link{width:auto;min-height:40px}
+ .distribuicao li{font-size:13px;grid-template-columns:1fr auto 4em}
+}

@@ -29,6 +29,18 @@ class Produto(unittest.TestCase):
         self.assertIsNone(D.destaque(empresa, dict(ano, lucro_ajustado=0))["plAjustado"])
         self.assertTrue(D.destaque(empresa, dict(ano, lucro={"valor": 0}))["revisao"])
 
+    def test_navegacao_pessoal(self):
+        html = (RAIZ / "index.html").read_text(encoding="utf-8")
+        nav = html.split('<nav class="nav-principal"')[1].split('</nav>')[0]
+        principal, explorar = nav.split('id="menu-abrir"')
+        self.assertEqual(re.findall(r'data-nav="([^"]+)"', principal),
+                         ["inicio", "ativos", "desempenho", "movimentacoes"])
+        for rota in ("mercado", "carteira", "acoes", "fiis", "comparar", "graficos", "tesouro", "curso"):
+            self.assertIn(f'href="#/{rota}"', explorar)
+        textos = (RAIZ / "i18n.js").read_text(encoding="utf-8")
+        for chave in re.findall(r'data-i18n="([^"]+)"', nav):
+            self.assertEqual(textos.count(chave + ":"), 2, chave)
+
     def test_versoes_e_ordem_de_carga(self):
         html = (RAIZ / "index.html").read_text(encoding="utf-8")
         referencias = re.findall(r'(?:src|href)="([^"?#]+\.(?:js|css))(?:\?v=([^"]+))?"', html)

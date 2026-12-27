@@ -22,16 +22,10 @@
   }
 
   // O menu muda de tamanho sem duplicar os controles ou escondê-los da navegação por teclado.
-  let abas, botao, mais;
+  let botao, mais;
   function fechar() { mais.hidden = true; botao.setAttribute("aria-expanded", "false"); }
   function menu(pagina) {
     fechar();
-    const max = innerWidth < 370 ? 3 : innerWidth < 620 ? 4 : innerWidth < 960 ? 6 : 10;
-    const controle = mais.querySelector(".palco-movimento");
-    abas.forEach((a, i) => {
-      if (i < max) botao.before(a);
-      else mais.insertBefore(a, controle);
-    });
     botao.classList.toggle("selecionado", !!mais.querySelector('[aria-current="page"]'));
     $("#filtro-setor").hidden = ["inicio", "fiis", "classes", "favoritos", "uso", "carteira", "tesouro"].includes(pagina);
   }
@@ -342,7 +336,6 @@
   function iniciar() {
     X = window.RealTerms; L = X.L; esc = X.esc;
     document.body.insertAdjacentHTML("beforeend", '<div role="status" id="rt-status"></div>');
-    abas = Array.from(document.querySelectorAll(".nav-principal > a"));
     botao = $("#menu-abrir"); mais = $("#menu-mais");
     botao.onclick = () => { mais.hidden = !mais.hidden; botao.setAttribute("aria-expanded", String(!mais.hidden)); };
     document.addEventListener("keydown", ev => {

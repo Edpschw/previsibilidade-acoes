@@ -936,10 +936,13 @@
   function render(app) {
     var X = window.RealTerms, L = X.L, esc = X.esc, en = X.estado.lingua === "en";
     var usd = X.estado.moeda === "usd", simbolo = usd ? "US$" : "R$";
-    document.title = L("Carteira", "Portfolio") + " · Real Terms";
     limparGraficos();
     var minha = ++rodada;
     var m = location.hash.match(/^#\/carteira\/([A-Za-z0-9]+)/);
+    const area = document.body.dataset.aba || "inicio";
+    const tituloArea = {inicio:L("Minha carteira","My portfolio"),ativos:L("Meus ativos","My holdings"),
+      desempenho:L("Desempenho","Performance"),movimentacoes:L("Movimentações","Activity")}[area];
+    document.title = tituloArea + " · Real Terms";
     if (m) ui.sel = m[1].toUpperCase();
     var compraDireta = m && /^#\/carteira\/[A-Za-z0-9]+\/compra(?:\?|$)/.test(location.hash) &&
       X.POR_TICKER[ui.sel] ? ui.sel : "";
@@ -1060,9 +1063,9 @@
     // tudo dentro de um invólucro novo a cada desenho: os ouvintes de clique vão nele e somem junto com ele
     app.innerHTML = '<div class="cart-pagina" id="cart-pagina">' +
       '<section class="mapa-cab sim-cab cart-entrada"><span class="olho"><span class="capitulo">' + simbolo + "</span>" + esc(L("Carteira", "Portfolio")) + "</span>" +
-      "<h1>" + esc(L("Sua carteira", "Your portfolio")) + "</h1>" +
-      '<div class="cart-atalhos"><button type="button" class="botao" data-acao="comprar">' + L("Registrar compra","Record purchase") + "</button>" +
-      '<button type="button" class="botao sec" id="cart-csv" data-acao="csv" disabled>' + L("Importar Excel B3 ou CSV","Import B3 Excel or CSV") + "</button>" +
+      "<h1>" + esc(tituloArea) + "</h1>" +
+      '<div class="cart-atalhos"><button type="button" class="botao sec" data-acao="comprar">' + L("Registrar compra","Record purchase") + "</button>" +
+      '<button type="button" class="botao" id="cart-csv" data-acao="csv" disabled>' + L("Importar Excel B3 ou CSV","Import B3 Excel or CSV") + "</button>" +
       '<button type="button" class="link" data-acao="exemplo" aria-expanded="false" aria-controls="cart-exemplo">' +
       L("Ver exemplo fictício","View fictional example") + "</button></div>" +
       '<p class="mudo">' + L("Acompanhe ações, ETFs, BDRs, Fiagros, títulos do Tesouro e " + Object.keys(fundos).length + " FIIs com rendimentos conferidos desde janeiro de 2026. Para ações e ETFs nos EUA e criptoativos, informe preços e custos em reais ou dólares.",
@@ -1096,6 +1099,30 @@
 
     var el = function (id) { return document.getElementById(id); };
     var raiz = el("cart-pagina");
+    raiz.dataset.area = area;
+    const entrada = raiz.querySelector(".cart-entrada");
+    const atalhos = entrada.querySelector(".cart-atalhos");
+    atalhos.prepend(el("cart-csv"));
+    const privacidade = document.createElement("button");
+    privacidade.type = "button";
+    privacidade.className = "link";
+    function ocultar(ativo) {
+      raiz.classList.toggle("reservado",ativo);
+      privacidade.textContent = ativo ? L("Mostrar valores","Show values") : L("Ocultar valores","Hide values");
+      privacidade.setAttribute("aria-pressed",String(ativo));
+      for(const b of atalhos.children) if(b!==privacidade) b.hidden=ativo;
+    }
+    atalhos.append(privacidade);
+    try { ocultar(sessionStorage.getItem("rt-reservado")==="1"); } catch { ocultar(false); }
+    privacidade.onclick=()=>{
+      const ativo=!raiz.classList.contains("reservado");
+      ocultar(ativo);
+      try {sessionStorage.setItem("rt-reservado",ativo?"1":"0");} catch {}
+      if(!ativo) window.dispatchEvent(new Event("resize"));
+    };
+    if(area!=="movimentacoes") {
+      el("cart-resumo").after(el("cart-estrategias"),el("cart-conta"));
+    }
     var estado = { lista: [], origem: "local", series: {}, I: null, carteira: null, fx: UM, locais: 0 };
 
     function mostrarMsg(texto, tipo) {
@@ -1466,6 +1493,10 @@
     function desenharResumo() {
       var c = el("cart-resumo"), cart = estado.carteira, t = cart.total;
       if (!estado.lista.length) {
+        if(area!=="movimentacoes"){
+          c.innerHTML = area==="inicio" ? "" : '<section class="cartao"><p>'+L("Registre a primeira operação para ver seus dados aqui.","Record your first trade to see your data here.")+'</p></section>';
+          return;
+        }
         c.innerHTML = '<section class="cartao vazio cart-vazio"><p>' + esc(L("Nenhum lançamento ainda.", "No entries yet.")) + "</p><p>" +
           esc(L("Comece pela primeira compra no formulário abaixo: ativo, data, quantidade e preço. O site sugere o fechamento do dia.",
             "Start with your first purchase in the form below: asset, date, quantity and price. The site suggests that day's close.")) + "</p></section>";
@@ -1510,7 +1541,7 @@
       html += '<section class="cartao" id="cart-evolucao"></section>';
       html += '<section class="cartao cart-renda" id="cart-renda"></section>';
       // posições
-      html += '<section class="cartao"><div class="cart-titulo"><h2>' + esc(L("Posições", "Holdings")) + ' <span class="mudo">' + cart.posicoes.length + "</span></h2>" +
+      html += '<section class="cartao cart-posicoes"><div class="cart-titulo"><h2>' + esc(L("Posições", "Holdings")) + ' <span class="mudo">' + cart.posicoes.length + "</span></h2>" +
         '<a href="#cart-novo" class="botao botao-p" data-acao="ir-form">+ ' + esc(L("Lançamento", "Entry")) + "</a></div>" +
         (cart.posicoes.length ? '<div class="tabela-wrap cart-tabela"><table><thead><tr>' +
           "<th>" + esc(L("Ativo", "Asset")) + "</th><th>" + esc(L("Quantidade", "Quantity")) + "</th><th>" + esc(L("Preço médio", "Avg. cost")) + "</th><th>" + esc(L("Cotação", "Price")) + "</th>" +
@@ -1520,7 +1551,7 @@
         "</section>";
       html += '<section class="cartao" id="cart-acao"></section>';
       if (cart.encerradas.length) {
-        html += '<section class="cartao"><h2>' + esc(L("Posições encerradas", "Closed positions")) + "</h2>" +
+        html += '<section class="cartao cart-encerradas"><h2>' + esc(L("Posições encerradas", "Closed positions")) + "</h2>" +
           '<div class="tabela-wrap cart-tabela"><table><thead><tr><th>' + esc(L("Ativo", "Asset")) + "</th><th>" + esc(L("Comprado", "Bought")) + "</th><th>" + esc(temT ? L("Vendido e resgatado", "Sold and redeemed") : L("Vendido", "Sold")) + "</th><th>" + esc(L("Proventos", "Payouts")) + "</th><th>" + esc(L("Resultado", "Result")) + "</th></tr></thead><tbody>" +
           cart.encerradas.map(function (p) {
             return '<tr data-sel="' + esc(p.t) + '"' + (p.t === ui.sel ? ' class="sel"' : "") + "><td>" + tkHtml(p.t) + "</td>" +
@@ -1529,7 +1560,25 @@
           }).join("") + "</tbody></table></div></section>";
       }
       c.innerHTML = html;
-      desenharAcao();
+      if(catalogo && (area==="inicio" || area==="ativos")){
+        const grupos=new Map();
+        for(const p of cart.posicoes){
+          if(p.semHistorico || !(p.valor>0)) continue;
+          const e=CONHECIDOS[p.t];
+          const g=ehTitulo(p.t)?"tesouro":e?.grupo||(fundos[p.t]?"fii":extras[p.t]?.etf?"etf":"acao");
+          grupos.set(g,(grupos.get(g)||0)+p.valor);
+        }
+        if(grupos.size && t.valor>0){
+          const linhas=Array.from(grupos).sort((a,b)=>b[1]-a[1]).map(([g,v])=>
+            '<li><span>'+esc(catalogo.rotulo(g,L))+'</span><strong>'+din(v)+'</strong><span>'+X.pct(v/t.valor,1)+'</span><i style="width:'+Math.min(100,100*v/t.valor)+'%"></i></li>').join("");
+          const bloco='<section class="cartao distribuicao"><h2>'+L("Composição por classe","Allocation by class")+'</h2><ol>'+linhas+'</ol>'+
+            (t.parcial?'<p>'+L("Somente posições com preço.","Priced positions only.")+'</p>':"")+
+            (area==="inicio"?'<a href="#/ativos">'+L("Ver meus ativos","View holdings")+'</a>':"")+'</section>';
+          el("cart-evolucao").insertAdjacentHTML("afterend",bloco);
+        }
+      }
+      if(area==="ativos") desenharAcao();
+      if(area!=="inicio" && area!=="desempenho") return;
       desenharRenda(el("cart-renda"),cart,estado.series,ui,estado.ultimoPregao);
       desenharPregao(el("cart-dia"),estado.diaria,t.parcial,ui);
       desenharEvolucao(el("cart-evolucao"), estado.diaria, estado.I, ui, cobertura);
@@ -1875,6 +1924,8 @@
     let lendo=0;
     async function importar(arquivo) {
       if(!abrirPrevia?.cancelar()) return;
+      raiz.classList.add("importando");
+      raiz.querySelector(".cart-central").after(el("cart-previa"));
       const pedido=++lendo;
       const aviso=el("cart-leitura");
       for(const id of ["cart-conciliar","cart-proventos-b3"]){
@@ -1926,6 +1977,7 @@
       leitor.readAsText(arquivo);
     }
     function irCompra(ticker) {
+      raiz.classList.add("lancando");
       ui.editando = null; ui.tipo = "compra";
       desenharForm();
       if (ticker) { el("cart-ticker").value = ticker; dica(); }
@@ -1963,7 +2015,7 @@
         var demo = c.querySelector(".cart-demo");
         if (ex.semTaxa) demo.textContent = L("Sem PTAX. Consulte em R$.","PTAX unavailable. Switch to BRL.");
         else {
-          window.RealTermsFundamentos.montar(c.querySelector(".cart-dre"),{X,abertos:["PETR4"],preferencias:painelExemplo,exemplo:true});
+          if(area==="ativos") window.RealTermsFundamentos.montar(c.querySelector(".cart-dre"),{X,abertos:["PETR4"],preferencias:painelExemplo,exemplo:true});
           desenharRenda(c.querySelector(".cart-renda"),ex.carteira,{PETR4:s},painelExemplo,ex.diaria.datas.at(-1));
           desenharPregao(c.querySelector(".cart-dia"),ex.diaria,ex.carteira.total.parcial,painelExemplo);
           soltarExemplo = desenharEvolucao(demo, ex.diaria, window.INDICES, painelExemplo, "");
@@ -1989,6 +2041,7 @@
       }
       if (b.hasAttribute("data-desde")) { ui.desde = b.getAttribute("data-desde"); desenharAcao(); return; }
       if (b.hasAttribute("data-editar")) {
+        raiz.classList.add("lancando");
         ui.editando = estado.lista.filter(function (x) { return x.id === b.getAttribute("data-editar"); })[0] || null;
         desenharForm(); el("cart-novo").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" });
         return;
@@ -2006,7 +2059,7 @@
       if (acao === "comprar") { irCompra(compraDireta); return; }
       if (acao === "csv") { el("cart-importar")?.click(); return; }
       if (acao === "exemplo") { exemplo(); return; }
-      if (acao === "ir-form") { ev.preventDefault(); el("cart-novo").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" }); var t = el("cart-ticker"); if (t) t.focus({ preventScroll: true }); return; }
+      if (acao === "ir-form") { ev.preventDefault(); raiz.classList.add("lancando"); el("cart-novo").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" }); var t = el("cart-ticker"); if (t) t.focus({ preventScroll: true }); return; }
       if (acao === "nao") { ui.confirmar = ""; desenharLista(); desenharConta(); ligarLogin(); return; }
       if (acao === "cancelar-edicao") { ui.editando = null; desenharForm(); return; }
       if (acao === "exportar") { exportar(); return; }
@@ -2118,6 +2171,14 @@
     }).then(function (lista) {
       if (lista == null || minha !== rodada) return null;
       estado.lista = lista;
+      raiz.classList.toggle("sem-ativos", !lista.length);
+      if(!lista.length && area==="inicio"){
+        entrada.after(el("cart-conta"));
+        el("cart-exemplo").after(raiz.querySelector(".cart-central"),el("cart-catalogo"));
+        entrada.querySelector("h1").textContent=L("Adicione seus investimentos","Add your investments");
+        entrada.querySelector("p").textContent=L("Importe as negociações da B3 ou um CSV. Você pode revisar cada operação antes de salvar.","Import B3 trades or a CSV. Review each trade before saving.");
+        atalhos.before(entrada.querySelector("p"));
+      }
       var tks = {}, nada = function () { return null; };
       lista.forEach(function (x) { tks[x.ticker] = 1; });
       const adicionais=Object.keys(tks).filter(t=>CONHECIDOS[t]?.catalogo);
@@ -2141,16 +2202,19 @@
       estado.ultimoPregao = estado.diaria.datas.at(-1) || (window.DADOS && window.DADOS.cotacoes_em);
       catalogo?.montar(el("cart-catalogo"),TICKERS,X,irCompra);
       ligarImportacao();
+      if(area!=="movimentacoes" && !ui.msg && !el("cart-msg").textContent) {
+        el("cart-resumo").after(el("cart-previa"));
+      }
       const uidCaixa = estado.origem === "conta" ? conta.usuario?.id : null;
       const painelCaixa = el("cart-caixa");
       if (window.RealTermsCaixa && !estado.erroConta && (estado.origem==="local" || uidCaixa)) {
         const fimCaixa = window.DADOS.cotacoes_em || estado.ultimoPregao;
         conferencia={X,lista:estado.lista,series:estado.series,conhecidos:CONHECIDOS,fim:fimCaixa,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa};
-        window.RealTermsCaixa.montar(painelCaixa,{X,uid:uidCaixa,sb:conta.sb,lista:estado.lista,
+        if(area==="desempenho") window.RealTermsCaixa.montar(painelCaixa,{X,uid:uidCaixa,sb:conta.sb,lista:estado.lista,
           series:estado.series,indices:estado.I,fim:fimCaixa,usd,exportar,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});
-        painelCaixa.hidden=false;
+        painelCaixa.hidden=area!=="desempenho";
         if(!estado.semTaxa) window.RealTermsEstrategias?.montar(el("cart-estrategias"),{
           X,uid:uidCaixa,sb:conta.sb,cart:estado.carteira,usd,rotulo,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});
