@@ -37,6 +37,10 @@
 
 .cart-central { min-width:0; scroll-margin-top:calc(var(--topo-h, 80px) + 18px); }
 .cart-central h2 { margin:0; font-size:20px; }
+.b3-origem {display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;margin-top:8px;font-size:14px;line-height:1.5}
+.b3-origem a {display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.b3-origem svg {flex:none}
+.b3-origem span {flex:1 1 310px}
 .cart-relatorios { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); gap:16px; margin:16px 0; }
 .cart-relatorios>div { padding-left:12px; border-left:2px solid var(--accent); font-size:14px; line-height:1.5; }
 .cart-relatorios strong { display:block; }

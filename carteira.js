@@ -1082,8 +1082,17 @@
       '<section class="cartao cart-central" id="cart-importacao" aria-labelledby="cart-central-titulo">' +
       `<div class="b3-titulo"><h2 id="cart-central-titulo" tabindex="-1">${L("Importar investimentos","Import investments")}</h2>
         <span>${L("Escolher arquivo → Revisar → Aprovar","Choose a file → Review → Approve")}</span></div>
+      <div class="b3-origem">
+        <a href="https://www.investidor.b3.com.br/" target="_blank" rel="noopener noreferrer"
+          aria-label="${L("Abrir Área do Investidor da B3 em nova aba","Open B3’s Investor Area in a new tab")}">
+          ${L("Abrir Área do Investidor da B3","Open B3’s Investor Area")}
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3H3v10h10v-3M9 2h5v5M14 2 7 9"/></svg>
+        </a>
+        <span class="mudo">${L("Após entrar, baixe o relatório em Excel (.xlsx) e volte aqui para escolher o arquivo.","Sign in, download the Excel report (.xlsx), then return here to choose the file.")}</span>
+      </div>
       <details class="cart-ajuda"><summary>${L("Qual relatório da B3 usar?","Which B3 report should I use?")}</summary>
-      <p class="mudo">${L("Na Área do Investidor da B3, baixe o Excel detalhado do relatório desejado. Escolha um arquivo por vez. O site identifica o tipo pelas colunas.","Download a detailed Excel report from B3’s Investor Area. Choose one file at a time. Columns identify the report type.")}</p>
+      <p class="mudo">${L("Escolha um arquivo por vez. Para o consolidado, acesse Relatórios → Relatório Consolidado → Anual. Para compras e vendas, use a lista detalhada de negócios. O resumo sozinho não contém as operações.",
+        "Choose one file at a time. For the annual statement, go to Relatórios → Relatório Consolidado → Anual. For purchases and sales, select the detailed trade list. The summary alone omits individual trades.")}</p>
       <div class="cart-relatorios">
         <div><strong>${L("Consolidado anual","Annual statement")}</strong>${L("Para ver o patrimônio no fim do ano. Inclui bolsa, renda fixa, Tesouro e proventos em separado. Aprove as classes desejadas.","Review year-end holdings. Includes exchange assets, fixed income, Treasury and separate payouts. Approve the classes you want.")}</div>
         <div><strong>${L("Negociação","Trades")}</strong>${L("Para acompanhar desde a primeira compra. Carrega datas, códigos, quantidades, preços e custos de compras e vendas.","Track from your first purchase. Imports dates, symbols, quantities, prices and fees for buys and sells.")}</div>

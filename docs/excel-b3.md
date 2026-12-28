@@ -1,5 +1,11 @@
 # Central de importação
 
+Abra **Carteira → Importar B3 ou CSV → Abrir Área do Investidor da B3**.
+A [Área do Investidor](https://www.investidor.b3.com.br/) abre em outra aba.
+Entre na B3 e escolha Excel (.xlsx). Para a posição de fim de ano, siga
+[Relatórios → Relatório Consolidado → Anual](https://www.b3.com.br/pt_br/noticias/ir-2026-conheca-ferramentas-gratuitas-da-b3-que-ajudam-o-investidor-a-declarar-seus-investimentos.htm).
+Volte ao Real Terms e clique em **Escolher arquivo**.
+
 Em Carteira, selecione um arquivo por vez. Os quatro relatórios XLSX da B3
 usam a mesma entrada. A identificação depende das colunas das abas visíveis,
 independentemente do nome do arquivo. Para posição, mantenha os nomes das
@@ -277,3 +283,33 @@ em reais com as duas medidas conta na visão em reais. Ganho zero e prejuízo
 também contam. Posições encerradas não têm peso e resultados parciais ficam
 fora do numerador. Sem patrimônio positivo ou com posição sem valor conhecido,
 a cobertura é indeterminada. Os demais avisos independem do ano escolhido.
+
+## Arquivos complementares do Itaú e do Banco do Brasil
+
+Avaliação de 28/12/2026 para contas de pessoa física. O Real Terms lê os
+relatórios XLSX da B3 e o CSV de operações no modelo da tela. A extensão
+do arquivo, por si só, não torna uma planilha bancária compatível.
+
+| Banco | O que as fontes públicas confirmam |
+|---|---|
+| Itaú | [Notas de corretagem](https://ww5.itaucorretora.com.br/explore/carteira/nota-corretagem.aspx) em Carteira → Nota de corretagem, com preços e tarifas. [Informe de rendimentos](https://feito.itau.com.br/ir-onde-encontrar-seus-informes-de-rendimentos-no-superapp-itau/) em PDF pelo aplicativo. |
+| Banco do Brasil | [Posições e notas de corretagem](https://www.bb.com.br/site/investimentos/acoes/guia-do-investidor/) no Home Broker. [Informe de rendimentos](https://blog.bb.com.br/informe-de-rendimentos/) em PDF pelo aplicativo ou internet banking. |
+
+Não foi confirmada uma exportação da carteira completa em XLSX ou CSV
+para pessoa física nos dois bancos. Para avaliar um leitor, usar amostras
+anonimizadas de cada banco, mantendo abas, cabeçalhos e tipos das células.
+
+Ordem sugerida para testar os arquivos disponíveis:
+
+1. **Extrato de investimentos por produto**, de preferência em XLSX ou CSV.
+   Em fundos, renda fixa e previdência, procurar identificador, datas,
+   saldo inicial e final, aplicações, resgates, impostos e taxas. Um saldo
+   isolado só atualiza a posição. Cruzar com os saldos da B3 antes de somar.
+2. **Nota de corretagem** para completar custos. Comparar data, ativo, lado,
+   quantidade e preço com as negociações importadas. Pedir revisão se houver
+   várias correspondências ou despesas agrupadas. Evitar recriar operações.
+3. **Informe anual em PDF** para conferir saldos e rendimentos declarados.
+   O informe fiscal não substitui a série de movimentações da carteira.
+4. **Extrato da conta de investimentos** em OFX ou CSV, se disponível,
+   para conferir caixa. Distinguir transferências externas de liquidações,
+   resgates e créditos já registrados. Evitar importar a conta pessoal inteira.
