@@ -234,23 +234,6 @@
     }
     const posicoes=grupos=>Object.entries(grupos).filter(([g])=>g!=="proventos").flatMap(([g,itens])=>
       itens.map((x,i)=>({g,i,x,r:valorizacao(x)})));
-    function resultado(grupos){
-      const pos=posicoes(grupos);
-      if(!pos.length)return "";
-      pos.sort((a,b)=>(b.r?.ganho??-Infinity)-(a.r?.ganho??-Infinity)||b.x.valor-a.x.valor);
-      const linhas=pos.map(({x,g,r})=>'<tr><th scope="row">'+esc(x.produto)+'</th>'+
-        '<td>'+esc([nome(g),x.codigo,x.emissor].filter(Boolean).join(" · "))+'</td>'+
-        '<td class="num">'+moeda(r?.base)+'</td><td class="num">'+moeda(x.valor)+'</td>'+
-        '<td class="num">'+(r?ganho(r):semCusto)+
-        (r?.liquida?'<small class="cart-sub">'+L("Líquida ","Net ")+ganho(r.liquida)+'</small>':'')+'</td></tr>').join("");
-      return '<h3>'+L("Valorização por ativo","Gain by holding")+'</h3><p class="mudo">'+
-        L("Diferença entre o valor atualizado no relatório e o custo das unidades em carteira. O percentual é sobre esse custo. Para o Tesouro, mostramos também a diferença pelo valor líquido quando informado.",
-        "Change from the acquisition cost of the units held to the statement value. The percentage is based on that cost. Treasury holdings also show the change using the net statement value when supplied.")+'</p>'+
-        '<div class="tabela-wrap cart-tabela"><table><thead><tr>'+
-        [["Ativo","Asset"],["Classe / código","Class / code"],["Custo","Cost"],["Valor no relatório","Statement value"],["Valorização","Gain"]]
-          .map(k=>'<th scope="col">'+L(...k)+'</th>').join("")+
-        '</tr></thead><tbody>'+linhas+'</tbody></table></div>';
-    }
     function editor(grupos){
       const editaveis=posicoes(grupos).filter(({x})=>!(x.aplicado>0));
       if(!editaveis.length)return "";
@@ -264,7 +247,7 @@
     }
     const criterio=L("Somamos os valores atualizados das posições. Na renda fixa usamos o valor de mercado (MTM) quando disponível e o da curva nos demais casos. Proventos ficam à parte, sem criar pagamentos ou compras.",
       "Holdings use statement values. Fixed income uses market value (MTM) when available, otherwise accrual value. Payouts are separate. No payments or trades are created.");
-    return {nome,resumo,lista,criterio,resultado,editor};
+    return {nome,resumo,lista,criterio,editor};
   }
 
   function revisar(c,op,dados){
@@ -279,7 +262,7 @@
       <p class="mudo">${criterio}</p>
       <div class="anual-lista">${lista(grupos,true)}</div>
       <div class="anual-aprovar" aria-live="polite"></div>
-      <p>${L("Salvo apenas neste navegador. O relatório histórico fica separado das operações, dos saldos manuais e da posição inicial.","Saved only in this browser. The historical statement stays separate from trades, manual balances and the opening snapshot.")}</p>
+      <p>${L("Salvo neste navegador e usado para conferir e completar as posições da carteira.","Saved on this browser and used to reconcile and complete your holdings.")}</p>
       <div class="cart-atalhos"><button class="botao" type="button" data-aprovar></button>
         <button type="button" class="botao sec" data-sair>${L("Cancelar","Cancel")}</button></div>
       <p role="status"></p>`;
@@ -323,26 +306,25 @@
     const {X,lista,area,fotoSalva}=op,{L}=X;
     const anos=Object.keys(anuais).sort().reverse();
     if(!anos.length)return;
-    const {resumo,lista:itens,criterio,resultado,editor}=interfaceAnual(X);
+    const {lista:itens,criterio,editor}=interfaceAnual(X);
     const quadro=document.createElement("section");
-    quadro.className="cartao anual-b3";
+    quadro.className="anual-b3";
     c.append(quadro);
-    quadro.innerHTML=`<div class="cart-titulo"><h2>${L("Consolidado anual da B3","B3 annual statement")}</h2>
+    quadro.innerHTML=`<div class="cart-titulo"><h3>${L("Relatórios anuais da B3","B3 annual statements")}</h3>
       <label>${L("Ano","Year")} <select>${anos.map(a=>"<option>"+a+"</option>").join("")}</select></label></div>
       <div data-anual></div><p role="status"></p>`;
     const seletor=quadro.querySelector("select"),corpo=quadro.querySelector("[data-anual]");
     seletor.value=op.anoExibido;
     function mostrar(){
       const ano=seletor.value,grupos=anuais[ano];
-      if(!lista.length&&!fotoSalva)op.exibirAno?.(ano,totais(grupos));
       const saldos=new Map();
       for(const [g,linhas] of Object.entries(grupos))if(!["tesouro","fixa","proventos"].includes(g))
         for(const x of linhas){
           const t=window.RealTermsCarteira.codigoAtual(x.codigo);
           saldos.set(t,(saldos.get(t)||0)+x.qtd);
         }
-      corpo.innerHTML=resumo(grupos)+'<p class="mudo">'+L("Dados históricos em reais, só neste navegador. Não entram no saldo atual nem na rentabilidade.","Historical BRL values on this device only. Excluded from current balances and performance.")+'</p>'+
-        resultado(grupos)+editor(grupos)+'<div class="anual-lista">'+itens(grupos,false)+'</div><p class="mudo">'+criterio+'</p>'+
+      corpo.innerHTML=editor(grupos)+'<details><summary>'+L("Conferir itens do relatório","Review statement holdings")+'</summary>'+
+        '<div class="anual-lista">'+itens(grupos,false)+'</div><p class="mudo">'+criterio+'</p></details>'+
         '<div class="cart-atalhos">'+(saldos.size&&area==="ativos"?'<button class="link" data-bolsa>'+(!lista.length&&!fotoSalva?L("Criar posição inicial dos ativos de bolsa","Start tracking exchange holdings"):L("Conferir ativos de bolsa","Check exchange holdings"))+'</button>':"")+
         '<button class="link perigo" data-remover-ano>'+L("Remover relatório","Remove statement")+" "+ano+'</button></div><div data-conferir hidden></div>';
       const formulario=corpo.querySelector(".anual-custos form");

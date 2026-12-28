@@ -85,23 +85,30 @@ as ignoradas. Abra os itens de cada classe e marque as que deseja guardar.
 **Aprovar consolidado** substitui apenas as classes selecionadas do mesmo
 ano e preserva os outros anos. Cancelar descarta a prévia.
 
-O painel mostra os valores do relatório em reais. Para ações, ETFs e Tesouro
-Direto conta o valor atualizado. O Tesouro também mostra os valores aplicado,
-bruto e líquido. Na renda fixa entra o valor de mercado (MTM) ou, se estiver
-ausente, o valor na curva. A soma dos itens em centavos é conferida com os
-totais informados no rodapé de cada coluna. Em **Desempenho**, a valorização por ativo compara o saldo na data do
-relatório com o custo das unidades que estavam em carteira. Usa o valor
-aplicado informado pela B3 e também mostra a valorização líquida dos títulos
-do Tesouro quando disponível. Para as demais posições, informe o custo em
-**Informar custos de aquisição**. O histórico sinaliza os custos pendentes.
-Proventos são um resumo anual
-líquido por produto e evento. Ficam fora do patrimônio, do caixa e da agenda.
+A carteira consolida as posições do relatório, os lançamentos, a posição
+inicial e os saldos manuais. Para cada classe do relatório vale o ano mais
+recente aprovado. O Tesouro é identificado pelo tipo e vencimento, ativos
+de bolsa pelo código e renda fixa privada pelo código do título quando
+disponível. Quando a quantidade do extrato coincide com a dos lançamentos
+naquela data, preservamos o histórico e o custo dos lançamentos. Quando
+diverge, usamos a quantidade aprovada no extrato e aplicamos as operações
+registradas depois da data de referência.
 
-Os anos ficam neste navegador, separados por conta. O histórico não cria
-negócios nem se soma à carteira corrente. Em **Ativos** é possível escolher
-o ano, remover o relatório ou abrir a conferência de ativos de bolsa e,
-se a carteira estiver vazia, informar a data de referência e aprovar uma
-posição inicial separada. A data de fechamento não é inferida pelo ano.
+A composição e a tabela usam a mesma posição por instrumento. Os saldos
+manuais podem identificar um título pelo código para atualizar um saldo da
+B3. Para posições cotadas, a carteira usa a cotação disponível e as unidades
+conhecidas. Títulos sem cotações e saldos manuais usam o último valor
+conhecido, com sua data. O gráfico destaca os dias com cobertura parcial
+antes da primeira data em comum. O retorno por cotas e o comparativo
+com benchmarks exigem cobertura de posições e fluxos. As bases do extrato
+não são tratadas como compras nem como custo de aquisição.
+
+Em **Ativos → Gerenciar fontes da carteira**, é possível revisar os itens do
+relatório, corrigir custos e remover um ano. Na renda fixa usamos MTM quando
+disponível e o valor na curva nos demais casos. Quando ainda vale a posição
+do relatório, mostramos o ganho sobre o custo informado e, para o Tesouro,
+o ganho pelo valor líquido quando disponível. Proventos agregados são
+identificados pelo ano e ficam fora do saldo consolidado.
 
 ## Conferência de posições
 
@@ -131,10 +138,10 @@ Sem operações ou posição inicial salva, o relatório de Posição permite se
 até 500 ativos com preço de fechamento na data exata. **Aprovar saldo inicial**
 guarda localmente a data, os códigos e as quantidades, separados por conta.
 As curvas começam nesse fechamento, sem aporte, ganho retroativo ou custo fiscal.
-O cálculo considera eventos e proventos disponíveis. A posição é independente
-das negociações posteriores para evitar dupla contagem. Remova a posição em
-Ativos para escolher outra base. Saldos manuais, metas e avisos de vencimento
-também são locais, em reais, e ficam fora do cálculo de rentabilidade.
+A posição serve de base para as operações posteriores e considera os eventos
+disponíveis. Remova-a em **Ativos → Gerenciar fontes da carteira** para
+escolher outra base. Saldos manuais são registrados em reais e entram no
+patrimônio pelo último valor informado.
 
 A referência S&P 500 usa o índice de preços em dólar (^GSPC, Yahoo Finance).
 Em reais, o fator de retorno multiplica a razão de fechamentos pela razão

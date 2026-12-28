@@ -5,7 +5,7 @@
   const retrato = lista => JSON.stringify(lista.map(x => JSON.stringify([x.id,assinatura(x)])).sort());
 
   // A validação reaproveita os eventos de desdobramento e os vencimentos da carteira.
-  function prever(itens, anteriores, series, aceitas, validar, limite, omitidas=new Set()) {
+  function prever(itens, anteriores, series, aceitas, validar, limite, omitidas=new Set(), reconciliar) {
     // Um mesmo negócio reimportado do Excel pode ter recebido custos na primeira prévia.
     const identidade=itens[0]?.excel ? x=>assinatura({...x,custos:0}) : assinatura;
     const vistos = new Set(anteriores.map(identidade)), grupos = new Map(), C = window.RealTermsCarteira;
@@ -29,7 +29,9 @@
       const novas = new Map(grupo.map(l => ["linha-"+l.linha,l]));
       const lista = salvos.concat(Array.from(novas, ([id,l]) => ({...l.x,id,criado_em:"9999"})));
       const posicao = series[tk].titulo ? C.posicaoTitulo : C.posicao;
-      const p = posicao(series[tk], lista, {recusarExcesso:true});
+      const dia=grupo.map(l=>l.x.data).sort().at(-1);
+      const saldo=reconciliar?.(tk,series[tk],lista,dia);
+      const p = posicao(series[tk], saldo||lista, {recusarExcesso:true});
       p.avisos.forEach(a => {
         if (a.tipo !== "venda_maior" && a.tipo !== "depois_do_vencimento") return;
         const l = novas.get(a.id);
@@ -156,7 +158,7 @@
       }));
       if (n !== pedido || !vigente()) return;
       function desenhar(foco) {
-        const p = prever(itens,anterior,series,aceitas,validar,limite,omitidas);
+        const p = prever(itens,anterior,series,aceitas,validar,limite,omitidas,op.reconciliar);
         const faltam=p.linhas.filter(l=>l.erro==="ausente");
         const erro = faltam.length ? L("Informe os custos pendentes antes de confirmar.","Enter missing fees before confirming.") : p.excesso ? erros.limite : p.conflito ?
           L("Uma venda já salva ficaria sem saldo. Revise a ordem das operações.",

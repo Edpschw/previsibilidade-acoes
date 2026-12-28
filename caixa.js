@@ -222,12 +222,12 @@
       const taxa=fx(fim);
       const card=(nome,v)=>`<div><span>${nome}</span><strong>${dinheiro(taxa?v/taxa:null,usd)}</strong></div>`;
       const itens=r.linhas.map((x,n)=>({...x,n})).reverse().filter(x=>!soPendentes||x.aberto);
-      area.innerHTML=`<div class="des-indicadores cx-cards">${card(L("Posições","Holdings"),r.posicoes)}
+      area.innerHTML=`<div class="des-indicadores cx-cards">${op.consolidada?"":card(L("Posições","Holdings"),r.posicoes)}
         ${card(L("Caixa","Cash"),r.caixa)}${card(L("Direitos líquidos","Net receivables"),r.direitos)}
-        ${card(L("A liquidar","Unsettled trades"),r.liquidar)}${card(L("Patrimônio","Net value"),r.patrimonio)}</div>
-        <p>${L("Capital líquido","Net funding")} · ${dinheiro(r.liquido)} &nbsp; ${L("Resultado","Gain")} · ${dinheiro(r.resultado)}</p>
+        ${card(L("A liquidar","Unsettled trades"),r.liquidar)}${op.consolidada?"":card(L("Patrimônio","Net value"),r.patrimonio)}</div>
+        <p>${L("Capital líquido","Net funding")} · ${dinheiro(r.liquido)}${op.consolidada?"":` &nbsp; ${L("Resultado","Gain")} · ${dinheiro(r.resultado)}`}</p>
         <p class="mudo">${L("Compras e vendas usam a data do negócio até você ajustar a liquidação. Confira os créditos do calendário e os custos com seu extrato. Transferências entram ou saem desta carteira. Tarifas extras não devem repetir custos já lançados.","Trades settle on their trade date unless adjusted. Check scheduled credits and costs against your statement. Transfers cross the portfolio boundary. Do not repeat trading costs as extra fees.")}</p>
-        ${r.erro?`<p class="des-cobertura">${msg[r.erro]}${r.erro==="negativo"?X.data(r.deficit):""}</p>`:
+        ${op.consolidada?'<p>'+L("Este extrato confere o caixa dos lançamentos. Use os saldos manuais para registrar o caixa disponível da carteira consolidada.","This ledger checks trade cash flows. Record available portfolio cash in manual balances.")+'</p>':r.erro?`<p class="des-cobertura">${msg[r.erro]}${r.erro==="negativo"?X.data(r.deficit):""}</p>`:
           `<form class="cx-form" data-tipo="conferir"><label>${L("Saldo em caixa no extrato em ","Cash per statement on ")}${X.data(fim)} (R$)${campo()}</label>
           <button class="botao botao-p">${L("Conferir e calcular TIR","Match and calculate IRR")}</button></form>
           <p class="cx-tir" role="status"></p>`}

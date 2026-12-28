@@ -85,7 +85,7 @@ body[data-pagina="carteira"] .assinar-rodape,
 .distribuicao a{color:var(--accent);font-weight:600}
 .cart-pagina :is(.cart-central,#cart-novo,#cart-previa,#cart-acao){scroll-margin-top:calc(var(--topo-h,160px) + 12px)}
 @media(min-width:1000px){
- .cart-pagina[data-area="inicio"] #cart-resumo:has(.distribuicao){grid-template-columns:minmax(0,2fr) minmax(315px,1fr)}
+ .cart-pagina[data-area="inicio"] #cart-resumo:has(.distribuicao):has(#cart-evolucao){grid-template-columns:minmax(0,2fr) minmax(315px,1fr)}
  #cart-resumo > :not(#cart-evolucao,.distribuicao){grid-column:1/-1}
 }
 @media(max-width:530px){
@@ -150,6 +150,11 @@ body[data-pagina="carteira"] .assinar-rodape,
 .anual-b3 p {font-size:14px;line-height:1.55;margin:12px 0}
 .anual-b3 :is(input[type=number],select) {font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);padding:8px;border-radius:7px}
 .anual-b3 input[type=checkbox] {width:18px;height:18px;accent-color:var(--accent)}
+.cons-composicao {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.cons-composicao li > span:first-child {overflow-wrap:anywhere;min-width:0}
+.cons-composicao ol {max-height:360px;overflow:auto}
+.cons-fontes > section,.cons-fontes > div {margin-top:16px}
+@media(max-width:700px){.cons-composicao {grid-template-columns:minmax(0,1fr)}}
 .anual-custos {margin:16px 0}
 .anual-custos form {display:grid;gap:12px;max-width:620px}
 .anual-custos label {display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,140px);align-items:center;gap:8px}
