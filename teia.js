@@ -523,7 +523,10 @@
 
     function atualizar() {
       // com o filtro de setor, o endereço guarda a escolha manual de antes, que volta ao limpar o filtro
-      if (!ativo) history.replaceState(null, "", "#/comparar/" + escolhidas.join(","));
+      if (!ativo) {
+        const opcoes = location.hash.match(/\?.*$/)?.[0] || "";
+        history.replaceState(null, "", "#/comparar/" + escolhidas.join(",") + opcoes);
+      }
       calcular();
       if (!ativo) chips();
       tabela(); aviso(); previsibilidade(); maisGraficos();

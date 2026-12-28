@@ -7,8 +7,10 @@
 .des-datas:not([hidden]) { display:flex; align-items:end; flex-wrap:wrap; gap:12px; padding:6px 0; }
 .des-legenda { font-size:13px; margin:6px 0 14px; }
 .des-indicadores,.des-fluxos { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
-.des-indicadores>div { border:1px solid var(--border); border-radius:10px; padding:14px 16px; background:var(--surface-2); }
-.des-indicadores>div:first-child { background:var(--accent-soft); border-color:transparent; }
+.des-indicadores>div {padding:10px 0}
+.des-indicadores>div+div {border-left:1px solid var(--border);padding-left:16px}
+.des-escolha .des-periodos:first-child button {border-color:transparent}
+.des-escolha .des-periodos:first-child button:hover {background:var(--accent-soft)}
 .des-indicadores span,.des-indicadores small,.des-fluxos dt { display:block; font-size:13px; color:var(--muted); }
 .des-indicadores strong { display:block; margin:6px 0; font-size:clamp(18px,2vw,25px); font-weight:640; letter-spacing:-.025em; }
 .des-fluxos { grid-template-columns:repeat(5,minmax(0,1fr)); padding:6px 0 17px; border-bottom:1px solid var(--border); }
@@ -26,7 +28,7 @@
 .des-cobertura { border-left:3px solid var(--warn); padding:8px 12px; font-size:14px; background:color-mix(in srgb,var(--warn) 8%,transparent); }
 @media(max-width:760px) {
   .des-indicadores,.des-fluxos { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-  .des-indicadores>div { padding:10px; }
+  .des-indicadores>div,.des-indicadores>div+div {border:0;padding:6px 0}
   .des-periodos button { min-height:38px; padding:6px 10px; }
   .des-indicadores span,.des-indicadores small,.des-fluxos dt { font-size:12px; }
   .des-fluxos dd { font-size:14px; }

@@ -43,11 +43,15 @@
   .fii-pagina .fii-filtros label { min-width: 0; max-width: 100%; }
   .fii-pagina .fii-filtros :is(select,input) { min-width: 0; width: 100%; }
 }
-@media (max-width: 480px) {
-  .fii-pagina td > div { gap: 2px; }
-  .fii-pagina td:first-child small { display: none; }
-  .fii-pagina :is(td,th) { font-size: 11px; }
-  .fii-pagina :is(td,th):nth-child(2) { max-width: 60px; }
+.fii-referencia summary {color:var(--accent);font-weight:600;padding:6px 0}
+@media (max-width: 600px) {
+  .fii-lista,.fii-lista tbody {display:block}
+  .fii-lista thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .fii-lista tbody tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 5px;border-top:1px solid var(--border);padding:12px 0 16px}
+  .fii-pagina .fii-lista td,.fii-pagina .fii-lista td:nth-child(3) {display:block;text-align:left;padding:0;border:0;font-size:13px;overflow-wrap:anywhere}
+  .fii-pagina .fii-lista td:first-child {grid-column:1/-1;font-size:15px}
+  .fii-pagina .fii-lista td:first-child small:not(.fii-segmento) {font-size:12px}
+  .fii-lista td[data-rotulo]::before {content:attr(data-rotulo);display:block;color:var(--muted);font-size:12px}
 }
 
 /* Rendimentos, imóveis e avisos (fiis-detalhes.js). Ficam fora de .fii-pagina: as tabelas seguem o estilo das

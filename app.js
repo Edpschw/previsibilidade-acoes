@@ -328,7 +328,15 @@
     return lista.length ? { chave: g.id, nome: nomeGrupo(g), curto: nomeGrupo(g, true), n: lista.length } : null;
   }
 
+  let setorAnterior;
   function definirSetor(chave) {
+    if (setorAnterior !== undefined) {
+      const [rota, parametros] = location.hash.split("?");
+      const opcoes = new URLSearchParams(parametros);
+      opcoes.delete("selecao");
+      history.replaceState(null, "", rota + (opcoes.toString() ? "?" + opcoes : ""));
+      setorAnterior = undefined;
+    }
     estado.setor = chave || "";
     gravar("setor", estado.setor);
     desenharFiltroSetor();
@@ -1558,10 +1566,19 @@
       alvo === "agenda" ? "agenda" : alvo === "ranking" ? "ranking" : alvo === "simular" ? "simular" : alvo === "tesouro" ? "tesouro" :
       alvo === "qualidade" ? "qualidade" : alvo === "graficos" ? "graficos" : alvo === "revisar" ? "revisar" : alvo === "carteira" ? "carteira" :
       ["curso", "resumo", "fiis", "favoritos", "classes", "uso"].includes(alvo) ? alvo : "empresa";
-    const aba = pagina === "carteira" ? (alvo === "carteira" ? (/^#\/carteira\/[^?]+/.test(location.hash) ? "ativos" : "inicio") : alvo || "inicio") : pagina === "inicio" ? "mercado" : pagina;
-    $$("[data-nav]").forEach(function (a) { a.setAttribute("aria-current", a.getAttribute("data-nav") === aba ? "page" : "false"); });
+    // Início e Ativos compartilham a visão geral, inclusive nos links de compra antigos.
+    const aba = pagina === "carteira" ? (["desempenho","movimentacoes"].includes(alvo) ? alvo : "inicio") :
+      pagina === "inicio" ? "lucros" : pagina === "empresa" ? "acoes" : pagina;
+    const atual = $('[data-nav="' + aba + '"]');
+    const grupo = atual?.closest("[data-area-nav]");
+    $$("[data-area-nav]").forEach(nav => { nav.hidden = nav !== grupo; });
+    $$("[data-nav]").forEach(a => {
+      const ativo = a === atual ? "page" : a.dataset.nav === grupo?.dataset.areaNav ? "true" : "false";
+      a.setAttribute("aria-current", ativo);
+    });
     document.body.setAttribute("data-pagina", pagina);
     document.body.dataset.aba = aba;
+    $("#atalho-busca").setAttribute("aria-expanded","false");
     produto.menu(pagina);
     medirTopo();
     if (pagina === "inicio") produto.capa($("#app"), busca);
@@ -1590,6 +1607,15 @@
     var q = new URLSearchParams(location.hash.split("?")[1]);
     if (["pt","en"].includes(q.get("lang"))) estado.lingua = q.get("lang");
     if (["brl","usd"].includes(q.get("moeda"))) estado.moeda = q.get("moeda");
+    // Os atalhos da carteira e dos favoritos comparam as ações escolhidas mesmo com filtro global ativo.
+    if (setorAnterior !== undefined) {
+      estado.setor = setorAnterior;
+      setorAnterior = undefined;
+    }
+    if (location.hash.startsWith("#/comparar/") && q.get("selecao") === "1") {
+      setorAnterior = estado.setor;
+      estado.setor = "";
+    }
     if (location.hash.startsWith("#/acoes?")) produto.importarFiltros(q, FAIXAS, colunas());
     aplicarLingua();
     aplicarMoeda();
@@ -1666,7 +1692,21 @@
     window.addEventListener("scroll", progresso, { passive: true });
     window.addEventListener("hashchange", function () { opcoesEndereco(); rota(); window.scrollTo(0, 0); });
     medirTopo();
-    busca($("#busca"), $("#sugestoes"));
+    const atalho = $("#atalho-busca");
+    const campo = $("#busca");
+    atalho.onclick = () => {
+      const abrir = atalho.getAttribute("aria-expanded") !== "true";
+      atalho.setAttribute("aria-expanded", String(abrir));
+      medirTopo();
+      if (abrir) campo.focus();
+    };
+    campo.addEventListener("keydown", ev => {
+      if (ev.key==="Escape" && atalho.getAttribute("aria-expanded")==="true") {
+        atalho.click();
+        atalho.focus();
+      }
+    });
+    busca(campo, $("#sugestoes"));
     produto.iniciar();
     opcoesEndereco();
     rota();

@@ -5,8 +5,8 @@ window.I18N = {
   pt: {
     titulo: "Real Terms · Ações brasileiras em termos reais",
     nav_resumo: "Resumo", nav_curso: "Aprenda", nav_fiis: "FIIs", nav_classes: "Entre classes", nav_favoritos: "Favoritos", nav_mais: "Mais", nav_uso: "Uso neste dispositivo",
-    nav_ativos:"Ativos", nav_desempenho:"Desempenho", nav_movimentos:"Movimentações", nav_explorar:"Explorar", nav_mercado:"Visão do mercado",
-    nav_inicio: "Início", nav_acoes: "Ações", nav_teia: "Comparar", nav_agenda: "Agenda", nav_ranking: "Ranking", nav_simular: "Simular", nav_tesouro: "Tesouro", nav_carteira: "Carteira", nav_qualidade: "Qualidade", nav_graficos: "Gráficos", nav_revisar: "Revisar", nav_principal: "Navegação principal",
+    nav_desempenho:"Desempenho", nav_movimentos:"Movimentações", nav_mercado:"Mercado", nav_analises:"Análises", nav_lucros:"Lucros",
+    nav_inicio: "Visão geral", nav_acoes: "Ações", nav_teia: "Comparar", nav_agenda: "Agenda", nav_ranking: "Ranking", nav_simular: "Simular", nav_tesouro: "Tesouro", nav_carteira: "Carteira", nav_qualidade: "Qualidade", nav_graficos: "Gráficos", nav_revisar: "Revisar", nav_principal: "Navegação principal",
     buscar: "Buscar ação, empresa ou FII",
     nada_encontrado: "Nada encontrado",
     moeda: "Moeda", idioma: "Idioma", tema: "Alternar tema claro/escuro",
@@ -117,8 +117,8 @@ window.I18N = {
   en: {
     titulo: "Real Terms · Brazilian stocks, in real terms",
     nav_resumo: "Daily", nav_curso: "Learn", nav_fiis: "FIIs", nav_classes: "Across assets", nav_favoritos: "Watchlist", nav_mais: "More", nav_uso: "Usage on this device",
-    nav_ativos:"Holdings", nav_desempenho:"Performance", nav_movimentos:"Activity", nav_explorar:"Explore", nav_mercado:"Market overview",
-    nav_inicio: "Home", nav_acoes: "Stocks", nav_teia: "Compare", nav_agenda: "Dividends", nav_ranking: "Ranking", nav_simular: "Simulate", nav_tesouro: "Treasuries", nav_carteira: "Portfolio", nav_qualidade: "Quality", nav_graficos: "Charts", nav_revisar: "Review", nav_principal: "Main navigation",
+    nav_desempenho:"Performance", nav_movimentos:"Activity", nav_mercado:"Market", nav_analises:"Analysis", nav_lucros:"Earnings",
+    nav_inicio: "Overview", nav_acoes: "Stocks", nav_teia: "Compare", nav_agenda: "Dividends", nav_ranking: "Ranking", nav_simular: "Simulate", nav_tesouro: "Treasuries", nav_carteira: "Portfolio", nav_qualidade: "Quality", nav_graficos: "Charts", nav_revisar: "Review", nav_principal: "Main navigation",
     buscar: "Search stocks, companies or FIIs",
     nada_encontrado: "No results",
     moeda: "Currency", idioma: "Language", tema: "Toggle light/dark theme",

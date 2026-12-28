@@ -219,6 +219,28 @@
   function painel(c,r,op){
     const {X,din,sinal,pct,classe,area,grafico,desempenho}=op,{L,esc}=X;
     const nome=g=>L(...(grupos[g]||grupos.outros));
+    // Na aba de desempenho, o período e a referência vêm antes do detalhamento.
+    if(area==="desempenho"){
+      const alvo=document.createElement("section");
+      alvo.className="cartao";
+      c.replaceChildren(alvo);
+      if(r.retornoCompleto){
+        desempenho(alvo,r.calculo.diaria);
+      }else{
+        const temDados=r.historico.valor.some(Number.isFinite);
+        alvo.innerHTML='<h2>'+L("Evolução do patrimônio","Portfolio value history")+'</h2>'+
+          '<p class="des-cobertura">'+L("A comparação com índices exige o histórico completo de saldos e movimentações. Confira as fontes na visão geral.",
+            "Benchmark comparisons require complete balances and cash flows. Check the sources in the overview.")+'</p>';
+        if(temDados){
+          alvo.insertAdjacentHTML("beforeend",'<p class="mudo">'+L("A linha parcial considera os saldos disponíveis antes da primeira data em comum.","The partial line uses available balances before the first common date.")+'</p>'+
+            '<div class="grafico-lwc cart-grafico" data-plot></div><div class="legenda" data-legenda></div>');
+          grafico(alvo.querySelector("[data-plot]"),alvo.querySelector("[data-legenda]"),r.historico);
+        }else{
+          alvo.insertAdjacentHTML("beforeend",'<p>'+L("Sem valores disponíveis para o gráfico.","No values available to plot.")+'</p>');
+        }
+      }
+      return;
+    }
     const fontes={
       anual:L("Extrato anual","Annual statement"),posicao:L("Posição B3","B3 holdings"),
       operacoes:L("Operações","Trades"),manual:L("Saldo informado","Manual balance"),
@@ -254,26 +276,6 @@
         '<div class="tabela-wrap cart-tabela" tabindex="0" role="region" aria-label="'+L("Posições consolidadas","Consolidated holdings")+'"><table><thead><tr>'+
         [["Ativo","Asset"],["Classe","Class"],["Valor","Value"],["Peso","Weight"],["Custo","Cost"],["Valorização","Gain"],["Origem e data","Source and date"]]
           .map(k=>'<th scope="col">'+L(...k)+'</th>').join("")+'</tr></thead><tbody>'+linhas+'</tbody></table></div>':"")+'</details>');
-    if(area==="ativos"||!r.historico.datas.length)return;
-    const graf=document.createElement("details");
-    graf.className="cartao ren-extra";
-    graf.innerHTML='<summary>'+(r.retornoCompleto?L("Evolução, Ibovespa e CDI","History, Ibovespa and CDI"):L("Evolução do patrimônio","Portfolio value history"))+'</summary><div data-evolucao></div>';
-    c.insertBefore(graf,c.querySelector(".ren-extra"));
-    const alvo=graf.querySelector("[data-evolucao]");
-    graf.ontoggle=()=>{
-      if(!graf.open||alvo.childElementCount)return;
-      if(r.retornoCompleto){
-        alvo.hidden=false;
-        desempenho(alvo,r.calculo.diaria);
-      }else if(r.historico.datas.length&&r.historico.valor.some(Number.isFinite)){
-        alvo.hidden=false;
-        alvo.innerHTML='<h2>'+L("Evolução do patrimônio consolidado","Consolidated portfolio value over time")+'</h2>'+
-          '<p class="mudo">'+L("A linha de cobertura parcial mostra os saldos disponíveis antes da primeira data em comum. A comparação com Ibovespa e CDI exige histórico e fluxos completos da carteira.",
-            "The partial-coverage line uses balances available before the first common date. Comparing with Ibovespa and CDI requires complete portfolio history and cash flows.")+'</p>'+
-          '<div class="grafico-lwc cart-grafico" data-plot></div><div class="legenda" data-legenda></div>';
-        grafico(alvo.querySelector("[data-plot]"),alvo.querySelector("[data-legenda]"),r.historico);
-      }
-    };
   }
 
   window.RealTermsCarteiraConsolidada={chaveCodigo,codigoTesouro,extrato,conferir,seriePatrimonio,movimentos,montar,painel};

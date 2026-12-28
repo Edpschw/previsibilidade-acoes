@@ -32,13 +32,24 @@ class Produto(unittest.TestCase):
     def test_navegacao_pessoal(self):
         html = (RAIZ / "index.html").read_text(encoding="utf-8")
         nav = html.split('<nav class="nav-principal"')[1].split('</nav>')[0]
-        principal, explorar = nav.split('id="menu-abrir"')
+        principal, mais = nav.split('id="menu-abrir"')
         self.assertEqual(re.findall(r'data-nav="([^"]+)"', principal),
-                         ["inicio", "ativos", "desempenho", "movimentacoes"])
-        for rota in ("mercado", "carteira", "acoes", "fiis", "comparar", "graficos", "tesouro", "curso"):
-            self.assertIn(f'href="#/{rota}"', explorar)
+                         ["carteira", "mercado", "analises", "favoritos"])
+        self.assertEqual(re.findall(r'data-nav="([^"]+)"', mais),
+                         ["curso", "qualidade", "revisar", "uso"])
+        areas = {
+            "carteira": ["", "desempenho", "movimentacoes"],
+            "mercado": ["resumo", "acoes", "fiis", "tesouro", "agenda", "mercado"],
+            "analises": ["comparar", "classes", "ranking", "graficos", "simular"],
+        }
+        for grupo, rotas in areas.items():
+            bloco = html.split(f'data-area-nav="{grupo}"')[1].split("</nav>")[0]
+            self.assertEqual(re.findall(r'href="#/([^"]*)"', bloco), rotas)
+        # A seleção da área e o título da tela dependem de chaves únicas.
+        chaves = re.findall(r'data-nav="([^"]+)"', html)
+        self.assertEqual(len(chaves), len(set(chaves)))
         textos = (RAIZ / "i18n.js").read_text(encoding="utf-8")
-        for chave in re.findall(r'data-i18n="([^"]+)"', nav):
+        for chave in re.findall(r'data-i18n="([^"]+)"', html):
             self.assertEqual(textos.count(chave + ":"), 2, chave)
 
     def test_versoes_e_ordem_de_carga(self):

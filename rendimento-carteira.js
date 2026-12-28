@@ -107,6 +107,26 @@
     const valor=v=>Number.isFinite(v)?sinal(v,din):"—";
     const hoje=op.hoje.slice(0,4);
     const rotulo=p=>p.codigo&&!p.nome.includes(p.codigo)&&p.g==="fixa"?p.nome+" · "+p.codigo:p.nome;
+    const produto=window.RealTermsProduto;
+    const fundos=new Set(produto.fundos().map(f=>f.ticker));
+    function ficha(p){
+      const texto=esc(rotulo(p));
+      return p.t&&(Object.hasOwn(X.POR_TICKER,p.t)||fundos.has(p.t))?
+        '<a href="'+esc(produto.link(p.t))+'">'+texto+'</a>':texto;
+    }
+    // O comparador recebe uma ação por empresa, em ordem de peso atual.
+    const empresas=new Set();
+    const comparar=[];
+    for(const p of r.posicoes){
+      const empresa=X.POR_TICKER[p.t];
+      if(!empresa||empresas.has(empresa)||!(p.valor>0))continue;
+      empresas.add(empresa);
+      comparar.push(p.t);
+      if(comparar.length===5)break;
+    }
+    const linkComparar=comparar.length>1?
+      '<a class="ren-comparar" href="#/comparar/'+comparar.join(",")+'?selecao=1">'+
+      L("Comparar ações","Compare stocks")+' ('+comparar.length+')</a>':"";
     function indicacao(item){
       if(!item||item.ganho==null)return L("Dados insuficientes","Insufficient data");
       if(!item.parcial)return "";
@@ -128,7 +148,9 @@
     const composicao=fatias.map(({g,v},i)=>
       '<li><i style="background:'+cor(i)+'"></i><span>'+nome(g)+'</span><b>'+peso(v)+'</b><span>'+din(v)+'</span></li>').join("");
     const maior=Math.max(.01,...anos.map(x=>Math.abs(x.ganho||0)));
-    const barras=anos.map(x=>{
+    // A lista de seleção segue o calendário. As barras destacam os maiores ganhos.
+    const porGanho=[...anos].sort((a,b)=>(b.ganho??-Infinity)-(a.ganho??-Infinity));
+    const barras=porGanho.map(x=>{
       const marca=x.ganho==null?"":'<i class="'+(x.ganho<0?"perda":"")+'" style="width:'+Math.abs(x.ganho)*50/maior+'%"></i>';
       return '<button type="button" data-ano="'+x.ano+'"><b>'+x.ano+'</b><span class="ren-eixo">'+marca+'</span>'+
         '<span class="'+classe(x.ganho)+'">'+valor(x.ganho)+'<small>'+indicacao(x)+'</small></span></button>';
@@ -138,7 +160,7 @@
     const ate=atual?.ano===hoje&&r.data?.startsWith(hoje)&&atual.ganho!=null?L("Até ","Through ")+X.data(r.data):"";
     c.innerHTML=`<section class="cartao ren-destaques">
       <div><span>${L("Patrimônio","Portfolio value")}</span><strong>${din(r.incertos&&r.incertos===r.posicoes.length?null:r.total)}</strong>
-        <small>${r.posicoes.length} ${L("ativos","holdings")}${r.fixos?L(" · Últimos saldos"," · Latest balances"):""}</small></div>
+        <small>${r.posicoes.length} ${r.posicoes.length===1?L("ativo","holding"):L("ativos","holdings")}${r.fixos?L(" · Últimos saldos"," · Latest balances"):""}</small></div>
       ${indicador(L("Rendimento acumulado","Cumulative gain"),total,desde)}
       ${indicador(L("Rendimento em ","Gain in ")+(atual?.ano||hoje),atual,ate)}
       </section>
@@ -156,6 +178,7 @@
     const botaoAno=c.querySelectorAll("[data-ano]");
     function mostrar(x){
       if(!x){tabela.hidden=true;return;}
+      op.selecionarAno?.(x.ano);
       botaoAno.forEach(b=>b.setAttribute("aria-pressed",String(x.ano===b.dataset.ano)));
       const presentes=new Set(x.linhas.map(y=>y.p.chave));
       const outros=r.posicoes.filter(p=>!presentes.has(p.chave)).map(p=>({p,fora:true}));
@@ -167,10 +190,10 @@
         const periodo=y.inicio?X.data(y.inicio)+" – "+X.data(y.fim):"";
         const nota=y.fora?L("Fora do período","Outside period"):y.ganho==null?L("Falta histórico","History needed"):status;
         return `<li>
-          <div class="ren-nome"><b>${esc(rotulo(p))}</b><small>${nome(p.g)}</small></div>
-          <div>${saldo}<small>${encerrada?"":peso(p.valor)}</small></div>
+          <div class="ren-nome"><b>${ficha(p)}</b><small>${nome(p.g)}</small></div>
+          <div data-legenda="${encerrada?"":L("Saldo atual ","Current value ")}">${saldo}<small>${encerrada?"":peso(p.valor)}</small></div>
           <div data-legenda="${L("Ganho ","Gain ")}" class="${classe(y.ganho)}">${valor(y.ganho)}<small>${nota}</small></div>
-          <div class="${classe(y.pct)}">${pct(y.pct)}</div>
+          <div data-legenda="${L("Retorno ","Return ")}" class="${classe(y.pct)}">${pct(y.pct)}</div>
           ${periodo?'<small class="ren-datas">'+periodo+'</small>':""}
         </li>`;
       }).join("");
@@ -187,7 +210,7 @@
           <button class="botao">${L("Salvar rendimentos","Save gains")}</button><p role="status"></p>
         </form></details>`:"";
       tabela.innerHTML=`<div class="cart-titulo"><h2>${L("Rendimento por ativo","Gain by holding")}</h2>
-        <select aria-label="${L("Ano do rendimento","Return year")}">${anos.map(a=>'<option>'+a.ano+'</option>').join("")}</select></div>
+        ${linkComparar}<select aria-label="${L("Ano do rendimento","Return year")}">${anos.map(a=>'<option>'+a.ano+'</option>').join("")}</select></div>
         ${cobertura}
         <div class="ren-cab"><span>${L("Ativo","Asset")}</span><span>${L("Saldo atual","Current value")}</span>
           <span>${L("Ganho","Gain")} · ${x.ano}</span><span>${L("Retorno","Return")}</span></div>

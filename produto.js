@@ -26,6 +26,8 @@
   function fechar() { mais.hidden = true; botao.setAttribute("aria-expanded", "false"); }
   function menu(pagina) {
     fechar();
+    const atraso = $(".rt-atraso");
+    if (atraso) atraso.textContent = L("Confira as cotações · Pregão de ","Check quotes · Session of ") + X.data(X.D.cotacoes_em);
     botao.classList.toggle("selecionado", !!mais.querySelector('[aria-current="page"]'));
     $("#filtro-setor").hidden = ["inicio", "fiis", "classes", "favoritos", "uso", "carteira", "tesouro"].includes(pagina);
   }
@@ -106,7 +108,7 @@
     const vistos = [...favoritos].filter(t => avisos(t).length);
     app.innerHTML = `<div class="intro"><h1>${X.t("nav_favoritos")}</h1><p>${L("Use a estrela para acompanhar ativos neste navegador. Os alertas de ações são atualizados ao abrir a lista.", "Use the star to follow assets in this browser. Stock alerts refresh when you open the list.")}</p></div>
       <div class="rt-ferramentas"><a class="rt-bt" href="#/acoes">${X.t("nav_acoes")}</a><a class="rt-bt" href="#/fiis">FIIs</a>
-      ${pares.length > 1 ? `<a class="rt-bt" href="#/comparar/${pares.slice(0,5).join(",")}">${X.t("nav_teia")} (${Math.min(5,pares.length)})</a>` : ""}
+      ${pares.length > 1 ? `<a class="rt-bt" href="#/comparar/${pares.slice(0,5).join(",")}?selecao=1">${X.t("nav_teia")} (${Math.min(5,pares.length)})</a>` : ""}
       ${vistos.length ? `<button class="rt-bt" id="ler-avisos">${L("Marcar alertas como lidos","Mark alerts as read")}</button>` : ""}</div>
       <section class="cartao rt-lista">${!favoritos.size ? L("Sua lista está vazia. Escolha uma ação ou um fundo para começar.", "Your watchlist is empty. Pick a stock or a fund to start.") : ""}
       ${[...favoritos].sort((a,b) => (X.POR_TICKER[b]?.score[X.estado.moeda]?.total ?? -1) - (X.POR_TICKER[a]?.score[X.estado.moeda]?.total ?? -1)).map(t => {
@@ -312,10 +314,6 @@
   function aposRota(pagina) {
     if (pagina !== ultimaPagina || ultimoHash !== location.hash) medir(pagina);
     ultimaPagina = pagina; ultimoHash = location.hash;
-    if (pagina === "teia") {
-      const topo = $("#app h1");
-      if (topo) topo.insertAdjacentHTML("afterend", `<a class="rt-bt" href="#/classes">${L("Comparar com Tesouro e FIIs","Compare with Treasuries and FIIs")}</a>`);
-    }
     if (pagina !== "empresa") return;
     const ano = new URLSearchParams(location.hash.split("?")[1]).get("dfp");
     if (!/^\d{4}$/.test(ano)) return;
@@ -337,6 +335,9 @@
     X = window.RealTerms; L = X.L; esc = X.esc;
     document.body.insertAdjacentHTML("beforeend", '<div role="status" id="rt-status"></div>');
     botao = $("#menu-abrir"); mais = $("#menu-mais");
+    botao.closest("nav").addEventListener("focusout", ev => {
+      if (!ev.currentTarget.contains(ev.relatedTarget)) fechar();
+    });
     botao.onclick = () => { mais.hidden = !mais.hidden; botao.setAttribute("aria-expanded", String(!mais.hidden)); };
     document.addEventListener("keydown", ev => {
       if (ev.key === "Escape" && !mais.hidden) { fechar(); botao.focus(); }
@@ -363,7 +364,7 @@
     for (let d = new Date(X.D.cotacoes_em+"T12:00:00Z"); d < hoje && uteis.length < 3; d.setUTCDate(d.getUTCDate()+1)) {
       if (d.toISOString().slice(0,10) > X.D.cotacoes_em && d.getUTCDay() % 6 !== 0) uteis.push(d.getTime());
     }
-    if (uteis.length >= 3) $(".topo").insertAdjacentHTML("afterend", `<div class="rt-atraso">${L("Confira a data das cotações de ações. Último pregão disponível em ", "Check stock price dates. Last available session on ")}${X.data(X.D.cotacoes_em)}.</div>`);
+    if (uteis.length >= 3) $(".topo").insertAdjacentHTML("afterend", '<div class="rt-atraso"></div>');
   }
   window.RealTermsProduto = {iniciar, menu, capa, lista, estrela, favorito, papeisDaLista, link, fundos, buscarFundos, barraFiltros, ligarFiltros, importarFiltros, indice, alerta, destaque, aposRota, medir, uso};
 })();

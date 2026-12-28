@@ -142,10 +142,10 @@
     const salvarAnual=(valores,status,msg,ano)=>gravar({...base,anuais:valores,anoExibido:ano},status,msg);
     op.anoExibido=Object.hasOwn(anuais,base.anoExibido)?base.anoExibido:Object.keys(anuais).sort().at(-1);
     op.anual={anuais,hoje,gravar:salvarAnual};
-    if(!["ativos","movimentacoes"].includes(area))return;
+    if(area!=="movimentacoes")return;
     const fontes=document.createElement("details");
     fontes.className="cartao cons-fontes";
-    fontes.innerHTML='<summary>'+L("Gerenciar fontes da carteira","Manage portfolio sources")+'</summary><p>'+local+'</p>';
+    fontes.innerHTML='<summary>'+L("Saldos manuais e extratos da B3","Manual balances and B3 statements")+'</summary><p>'+local+'</p>';
     c.append(fontes);
     if(Object.keys(anuais).length)window.RealTermsConsolidado.painel(fontes,op,anuais,salvarAnual);
     if(foto){
@@ -167,7 +167,7 @@
     const alertas=bens.filter(x=>prazo(x)<=30||Date.parse(hoje)-Date.parse(x.dia)>30*86400000);
     const resumo=L("Saldos manuais","Manual balances");
     manual.innerHTML=(alertas.length?'<p class="des-cobertura">'+L("Revisar vencimentos ou saldos há mais de 30 dias sem atualizar","Review maturities or balances older than 30 days")+' · '+esc(alertas.map(x=>x.nome).join(", "))+'</p>':"")+
-      '<details '+(area==="ativos"?"open":"")+'><summary>'+resumo+'</summary><p>'+local+' '+L("Informe o mesmo código do extrato para atualizar uma posição já registrada.","Use the same statement code when updating a holding already recorded.")+'</p>'+
+      '<details><summary>'+resumo+'</summary><p>'+local+' '+L("Informe o mesmo código do extrato para atualizar uma posição já registrada.","Use the same statement code when updating a holding already recorded.")+'</p>'+
       bens.map((x,i)=>({...x,i})).sort((a,b)=>b.valor-a.valor).map(x=>'<p><strong>'+esc(x.nome)+'</strong> · '+L(...classes[x.grupo])+' · '+brl(x.valor)+' · '+X.data(x.dia)+(x.aplicado?' · '+ganho(x.valor,x.aplicado,brl):"")+(x.fim?' · '+L("Vencimento","Maturity")+' '+X.data(x.fim):'')+
       ' <button class="link" data-alterar="'+x.i+'">'+L("Atualizar","Update")+'</button> <button class="link" data-remover="'+x.i+'">'+L("Remover","Remove")+'</button></p>').join("")+
       '<form class="cx-form"><label>'+L("Classe","Class")+'<select name="grupo">'+classes.map((x,i)=>'<option value="'+i+'">'+L(...x)+'</option>').join("")+'</select></label>'+

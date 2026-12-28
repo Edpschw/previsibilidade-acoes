@@ -1311,10 +1311,10 @@ body .topo .topo-in .nav-principal > a::after, body #menu-abrir::after {
   content:""; position:absolute; inset:auto 14% -1px; height:2px; background:var(--accent);
   transform:scaleX(0); transform-origin:left;
 }
-body .topo .topo-in .nav-principal > a:is(:hover,[aria-current="page"]), body #menu-abrir:is(.selecionado,:hover,[aria-expanded="true"]) {
+body .topo .topo-in .nav-principal > a:is(:hover,[aria-current="true"],[aria-current="page"]), body #menu-abrir:is(.selecionado,:hover,[aria-expanded="true"]) {
   color:var(--accent); background:none; box-shadow:none; outline:none;
 }
-body .topo .topo-in .nav-principal > a:is(:hover,[aria-current="page"])::after,
+body .topo .topo-in .nav-principal > a:is(:hover,[aria-current="true"],[aria-current="page"])::after,
 body #menu-abrir:is(.selecionado,:hover,[aria-expanded="true"])::after { transform:scaleX(1); }
 body .topo .topo-in .nav-principal a:focus-visible, body #menu-abrir:focus-visible, .palco-movimento:focus-visible {
   outline:2px solid var(--accent); outline-offset:1px;
@@ -1342,15 +1342,9 @@ body .cartao .capitulo, .secoes .n { font-family:var(--mono); }
 body .intro > p, .teia-cab .mudo, .rk-intro, .mapa-cab .mudo {
   line-height:1.65; font-size:15px; max-width:82ch;
 }
-body .palco-palavra:not(.rt-abertura h1), body .palco-estatico {
-  display:block; margin:6px 0 12px; font:300 clamp(33px,4.35vw,62px)/1.12 var(--font);
-  letter-spacing:.16em; color:var(--text); text-transform:uppercase; overflow-wrap:anywhere;
-}
-body .palco-estatico { font-size:clamp(24px,3.4vw,45px); letter-spacing:.065em; text-wrap:balance; }
-body .rd-topo h1.palco-palavra { font-size:clamp(26px,3.35vw,47px); letter-spacing:.12em; }
-body .palco-pergunta, body :is(.rk-cab,.mapa-cab,.teia-cab,.hero,.intro) h1.palco-pergunta {
-  font:600 clamp(18px,1.6vw,22px)/1.35 var(--font); letter-spacing:-.01em;
-  margin:4px 0 9px; text-wrap:balance; color:var(--text);
+body .palco-estatico {
+  display:block; margin:6px 0 12px; font:300 clamp(24px,3.4vw,45px)/1.12 var(--font);
+  letter-spacing:.065em; text-transform:uppercase; text-wrap:balance; overflow-wrap:anywhere;
 }
 :is(.palco-estatico,.palco-palavra,.c-palavra) .dest {
   color:var(--c-ac,var(--accent)); text-shadow:-1.5px 0 rgba(240,105,92,.55),1.5px 0 rgba(106,168,255,.35);
@@ -1366,7 +1360,6 @@ body .palco-pergunta, body :is(.rk-cab,.mapa-cab,.teia-cab,.hero,.intro) h1.palc
 @keyframes palco-anel { from { stroke-dashoffset:var(--arco); } to { stroke-dashoffset:0; } }
 @media(prefers-reduced-motion:no-preference) {
   .palco-entra { animation:palco-desliza .55s cubic-bezier(.2,.7,.2,1) backwards; }
-  .palco-segue { animation:palco-desliza .55s cubic-bezier(.2,.7,.2,1) .105s backwards; }
   .palco-traco { stroke-dasharray:1; stroke-dashoffset:1; animation:c-traco 1.1s cubic-bezier(.3,.6,.2,1) forwards; }
   .palco-coluna, .rk-pils i b { transform-box:fill-box; transform-origin:center bottom; animation:c-barra-v .75s cubic-bezier(.2,.7,.2,1) backwards; }
   .palco-coluna.abaixo { transform-origin:center top; }
@@ -1388,8 +1381,6 @@ body .palco-pergunta, body :is(.rk-cab,.mapa-cab,.teia-cab,.hero,.intro) h1.palc
   *, *::before, *::after { transition:none !important; }
 }
 @media (max-width:760px) {
-  body .palco-palavra:not(.rt-abertura h1) { font-size:clamp(25px,7.6vw,40px); letter-spacing:.105em; }
-  body .rd-topo h1.palco-palavra { font-size:clamp(23px,6.8vw,35px); letter-spacing:.07em; }
   body .palco-estatico { font-size:clamp(20px,5.7vw,29px); letter-spacing:.04em; }
   .palco-fundo .c-grade i:nth-child(-n+2) { opacity:.65; }
   body .cartao.hero { padding-top:0; }

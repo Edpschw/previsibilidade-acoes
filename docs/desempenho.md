@@ -1,6 +1,13 @@
 # Desempenho da carteira
 
-A carteira acompanha a parcela investida em ações e títulos do Tesouro Direto. Não há saldo de conta corrente. Uma compra é uma entrada de capital na parcela investida. Uma venda ou um resgate é uma saída. Por isso as compras líquidas de vendas e resgates não substituem os depósitos e saques do extrato bancário.
+## Onde acompanhar os investimentos
+
+- **Carteira → Visão geral** (`#/`, `#/carteira` e o antigo `#/ativos`) reúne patrimônio, composição, rendimentos e balanços. O ano selecionado nas barras ou na lista muda o resultado por ativo. Saldo e peso continuam atuais. A comparação abre até cinco empresas diferentes, com as maiores posições em ações cobertas.
+- **Desempenho** (`#/desempenho`) abre a evolução da carteira. A comparação com os índices depende de histórico e fluxos completos. O resultado do pregão e a agenda de proventos usam a carteira de operações.
+- **Movimentações** (`#/movimentacoes`) concentra lançamentos, exportação, saldos manuais e extratos da B3. Os botões de importação e registro abrem os formulários. Escolher um arquivo abre a conferência. Só a aprovação grava os dados.
+- **Mercado** abre o resumo diário e reúne ações, FIIs, Tesouro, agenda e lucros. **Análises** reúne comparadores, ranking, gráficos e simulador. **Favoritos** mantém a lista de acompanhamento separada das posições.
+
+A rentabilidade por cotas acompanha a parcela investida. O saldo da conta corrente fica fora desse cálculo. Uma compra é uma entrada de capital na parcela investida. Uma venda ou um resgate é uma saída. Por isso as compras líquidas de vendas e resgates não substituem os depósitos e saques do extrato bancário.
 
 ## Da movimentação à cota
 

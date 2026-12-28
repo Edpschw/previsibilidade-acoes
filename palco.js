@@ -87,7 +87,9 @@
       controle.hidden = reduzir.matches;
       controle.textContent = parado() ? (pt() ? "Ativar animações" : "Enable animations")
         : (pt() ? "Pausar animações" : "Pause animations");
-      if (!parado() && !document.hidden) quadro=requestAnimationFrame(avancar);
+      const exibir=!app||["curso","inicio"].includes(document.body.dataset.pagina);
+      plano.hidden=!exibir;
+      if (exibir && !parado() && !document.hidden) quadro=requestAnimationFrame(avancar);
     }
     try { if (localStorage.getItem("realterms-movimento")==="pausado") html.dataset.movimento="pausado"; } catch {}
     controle.onclick = () => {
@@ -98,50 +100,26 @@
     if (window.ResizeObserver) new ResizeObserver(medir).observe(plano);
     else window.addEventListener("resize",medir);
     new MutationObserver(atualizar).observe(html,{attributes:true,attributeFilter:["lang"]});
+    if(app) new MutationObserver(atualizar).observe(document.body,{attributes:true,attributeFilter:["data-pagina"]});
     document.addEventListener("visibilitychange",atualizar);
     reduzir.addEventListener("change",atualizar);
     medir();
     atualizar();
   }
 
-  // A pergunta original de cada tela continua como título. A palavra em destaque
-  // segue o nome da aba, ou o papel se o visitante abriu a ficha de uma empresa.
-  let ultima = null;
+  // Nos painéis, a navegação já identifica a seção. A animação fica na abertura de Lucros.
   function pagina() {
     const secao = document.body.dataset.pagina;
-    const caminho = location.hash.split("?")[0];
     const h = app.querySelector("h1");
     if (!h || h.dataset.palco) return;
-    const mudou = caminho !== ultima;
-    ultima = caminho;
-    if (secao === "curso" || secao === "carteira") return;
     h.dataset.palco = "1";
     const intro = h.closest(".intro");
     if (intro && (secao === "acoes" || secao === "fiis")) {
       window.RealTermsFaixa.montar(secao,intro);
     }
-    const nome = document.querySelector('[data-nav][aria-current="page"]')?.textContent.trim();
-    const cod = h.parentElement.querySelector(".tickers .ativo")?.textContent.trim();
-    const palavra = cod || nome;
-    const curta = ["inicio","resumo","graficos","favoritos"].includes(secao) || h.closest(".fii-titulo");
-    let alvo = h;
-    if (palavra && !curta && palavra !== h.textContent.trim()) {
-      alvo = document.createElement("div");
-      alvo.setAttribute("aria-hidden","true");
-      const selo = h.parentElement.querySelector(":scope > .olho");
-      if (selo) selo.replaceWith(alvo);
-      else h.before(alvo);
-      h.classList.add("palco-pergunta");
-    }
-    if (!alvo.children.length) {
-      alvo.classList.add("palco-palavra");
-      decodificar(alvo, alvo === h ? h.textContent.trim() : palavra, mudou);
-    }
-    if (mudou && !parado()) {
-      alvo.classList.add("palco-entra");
-      if (h !== alvo) h.classList.add("palco-segue");
-      const p = h.nextElementSibling;
-      if (p?.matches("p,.tickers")) p.classList.add("palco-segue");
+    if (secao==="inicio") {
+      h.classList.add("palco-palavra");
+      decodificar(h,h.textContent);
     }
   }
 

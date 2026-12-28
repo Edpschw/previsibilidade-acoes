@@ -1,11 +1,35 @@
-/* Navegação em linha própria. As abas excedentes passam para o menu em telas menores. */
-.topo-in { flex-wrap:wrap; gap:10px 16px; }
-.topo-in > .busca { margin-inline:auto; max-width:520px; }
-.topo-acoes { margin-left:0; }
-.topo-in .nav-principal { order:4; position:relative; flex-basis:100%; justify-content:space-around; overflow:visible; border:0; padding:0; background:none; }
-.topo-in .nav-principal a,#menu-abrir { flex:auto; text-align:center; padding:7px 6px; color:var(--muted); line-height:1.35; font:600 14px/1.4 var(--font); background:none; border:none; border-radius:7px; cursor:pointer; }
-.topo-in .nav-principal a:is(:hover,[aria-current="page"]), #menu-abrir:is(:hover,.selecionado,[aria-expanded="true"]) { background:var(--accent-soft); color:var(--accent); outline:none; box-shadow:none; }
-#menu-mais { position:absolute; top:calc(100% + 6px); right:0; max-height:60vh; overflow:auto; min-width:min(270px,90vw); z-index:4; padding:8px; border:1px solid var(--border); border-radius:14px; background:var(--surface); box-shadow:0 12px 35px #16353c22; }
+/* O primeiro nível escolhe a área. O segundo fica no fluxo da página. */
+.topo-in {flex-wrap:wrap;gap:10px 22px}
+.topo-in > .busca {margin-inline:auto;max-width:370px;min-width:0}
+.topo .busca input {min-width:0}
+.topo-acoes {margin-left:0}
+#atalho-busca {display:none}
+.topo-in .nav-principal {order:0;position:relative;overflow:visible;border:0;padding:0;background:none;flex-basis:auto}
+.topo-in .nav-principal a,#menu-abrir {flex:auto;text-align:center;padding:11px 10px;color:var(--muted);font:600 14px/1.4 var(--font);background:none;border:none;border-radius:7px;cursor:pointer}
+.topo-in .nav-principal a:is(:hover,[aria-current="page"]), #menu-abrir:is(:hover,.selecionado,[aria-expanded="true"]) {background:var(--accent-soft);color:var(--accent);outline:none;box-shadow:none}
+#menu-abrir svg {width:15px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.6}
+#menu-abrir[aria-expanded=true] svg {transform:rotate(180deg)}
+.nav-area:not([hidden]) {max-width:1200px;margin:auto;padding:8px 16px 0;display:flex;gap:2px 6px;flex-wrap:wrap}
+.nav-area a {padding:10px 14px;font-size:14px;font-weight:550;color:var(--muted);border-radius:8px;line-height:1.5}
+.nav-area a:is(:hover,[aria-current=page]) {background:var(--accent-soft);color:var(--accent);text-decoration:none}
+.nav-area a:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:1080px){
+  .topo-in .nav-principal {order:4;flex-basis:100%;justify-content:space-between}
+  .topo-in > .busca {max-width:500px}
+}
+@media(max-width:600px){
+  .nav-area:not([hidden]) {padding:8px 10px 0;gap:3px}
+  .nav-area a {font-size:13px;padding:10px 5px;flex:auto;text-align:center}
+}
+@media(max-width:365px){
+  .topo .marca-nome {display:none}
+  .nav-area[data-area-nav="analises"] a {font-size:11.5px;padding-inline:1px}
+}
+@media(max-width:380px){
+  .nav-area a {font-size:12px;padding-inline:2px}
+  .topo .topo-in .nav-principal > a,body #menu-abrir {font-size:12px;padding:10px 1px}
+}
+#menu-mais { position:absolute; top:calc(100% + 6px); right:0; max-height:60vh; overflow:auto; min-width:min(270px,90vw); z-index:4; padding:8px; border:1px solid var(--border); border-radius:14px; background:var(--surface); box-shadow:0 12px 35px #0002; }
 #menu-mais a { display:block; text-align:left; padding:10px 14px; }
 .topo .sugestoes { z-index:6; }
 body[data-pagina="inicio"] .topo .busca { display:none; }
@@ -57,7 +81,7 @@ body[data-pagina="inicio"] .topo-acoes { margin-left:auto; }
 .rt-dfp { border-left:3px solid var(--accent); padding:6px 14px; margin:15px 0; font-size:14px; }
 .rt-dfp small { color:var(--muted); font-size:13px; margin:4px 0; }
 .rt-alerta { display:block; font-weight:650; color:var(--neg); margin-top:12px; }
-.rt-atraso { padding:10px; text-align:center; background:var(--accent-soft); font-size:14px; }
+.rt-atraso {padding:6px 10px;text-align:center;background:color-mix(in srgb,var(--warn) 10%,var(--bg));font-size:13px}
 .rt-classes { margin-top:20px; }
 .rt-classes th,.rt-classes td { padding:10px 12px; white-space:nowrap; text-align:right; }
 .rt-classes th:first-child,.rt-classes td:first-child { text-align:left; }
@@ -71,19 +95,32 @@ body[data-pagina="inicio"] .topo-acoes { margin-left:auto; }
   .rt-rotas { grid-template-columns:1fr; gap:0; }
   .rt-abertura p { margin:16px 0 18px; }
   .rt-caso { min-height:auto; }
-  .topo-acoes { margin-left:auto; }
+  .topo .topo-in {padding:8px 11px;gap:6px}
+  .topo .topo-acoes {margin-left:0}
+  body:not([data-pagina="inicio"]) #atalho-busca {display:grid;margin-left:auto}
+  #atalho-busca[aria-expanded="false"] + .busca {display:none}
+  #atalho-busca[aria-expanded="true"] {background:var(--accent-soft)}
+  #busca-geral input {font-size:16px}
+  .topo .sugestoes {max-height:44vh}
   .topo-in > .busca { order:3; flex-basis:100%; max-width:none; }
   .topo-in .nav-principal a,#menu-abrir { padding:8px 4px; font-size:13px; }
   .rt-barra,.rt-caso p { font-size:14px; }
   .rt-barra b { font-size:16px; }
   .rt-atalhos { gap:12px; }
 }
-@media(max-width:400px) {
-  .topo .topo-in { padding:8px 11px; gap:7px 5px; }
+@media(max-width:460px) {
   .topo .marca { font-size:16px; gap:4px; }
   .topo .topo-acoes { gap:4px; }
   .topo .seg button { padding:5px 6px; font-size:12px; }
   .rt-pesquisa input { font-size:16px; }
   .rt-barra > div { flex-wrap:wrap; gap:0 6px; }
   .rt-atalhos a { font-size:13px; }
+}
+
+body:not([data-pagina="curso"]) .conteudo :is(.teia-cab,.mapa-cab,.rk-cab,.intro) > .olho {display:none}
+body:not([data-pagina="curso"]) .conteudo :is(.teia-cab,.mapa-cab,.rk-cab,.intro,.rd-topo) h1 {
+  font:620 1.75rem/1.22 var(--font);letter-spacing:-.03em;margin:0;text-wrap:balance
+}
+@media(max-width:640px){
+  body:not([data-pagina="curso"]) .conteudo :is(.teia-cab,.mapa-cab,.rk-cab,.intro,.rd-topo) h1 {font-size:1.5rem}
 }

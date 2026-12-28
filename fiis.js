@@ -130,9 +130,11 @@
         '<option value="' + k + '">' + v + '</option>').join("") + '</select></label><label>' + L("Variação","Change") +
         '<select id="fii-prazo">' + [1,3,6,12].map(m => '<option value="' + m + '">' + m + 'M</option>').join("") +
       '</select></label><span role="status" id="fii-conta"></span></div>' +
-      '<p class="fii-referencia">' + (D12 ? referenciaLista : referencia) + '</p><table><thead><tr><th>' + L("Fundo","Fund") + '</th><th>' + L("Cota","Price") + '</th><th>' +
+      '<details class="fii-referencia"><summary>' + L("Como ler os indicadores","How to read the metrics") +
+      '</summary><p>' + (D12 ? referenciaLista : referencia) + '</p></details><table class="fii-lista"><thead><tr><th>' + L("Fundo","Fund") + '</th><th>' + L("Cota","Price") + '</th><th>' +
       L("Volume","Turnover") + '</th><th>' + L("P/VP","Price/NAV") + '</th><th>' +
       (D12 ? L("DY 12m","12m yield") + '</th><th>' + L("Vacância","Vacancy") : L("DY mensal","Monthly yield")) + '</th><th class="fii-variacao">Δ R$ (%)</th></tr></thead><tbody></tbody></table></div>' + fontes + '</div>';
+    const rotulos = Array.from(app.querySelectorAll(".fii-lista th"), th => th.textContent);
     function atualizar() {
       const q = norm(filtros.busca);
       const fundos = D.fundos.filter(x => (!filtros.segmento || x.segmento === filtros.segmento) &&
@@ -163,6 +165,9 @@
         (D12 ? pct(x.dy12, 1) + '</td><td>' + D12.celulaVac(x.ticker) : dy(x.dy_mes) + '<small>' + periodo(x.competencia) + '</small>') +
         '</td><td class="fii-variacao">' + variacaoFmt(x.variacao) + '</td></tr>').join("") ||
         '<tr><td colspan="' + (D12 ? 7 : 6) + '">' + L("Nenhum fundo encontrado.","No matching funds.") + '</td></tr>';
+      for (const linha of app.querySelectorAll(".fii-lista tbody tr")) {
+        for (let i=1; i<linha.cells.length; i++) linha.cells[i].dataset.rotulo = rotulos[i];
+      }
     }
     const busca = app.querySelector("#fii-busca"), select = app.querySelector("#fii-ordem"), prazo = app.querySelector("#fii-prazo");
     const grupo = app.querySelector("#fii-segmento");

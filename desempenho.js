@@ -133,12 +133,12 @@
     const campo = (rot,nome,valor) => `<label class="cart-campo">${rot}
       <input name="${nome}" type="date" required min="${d.datas[0]}" max="${d.datas.at(-1)}" value="${esc(valor)}"></label>`;
 
-    c.innerHTML = `<div class="cart-titulo"><h2>${L("Desempenho","Performance")}</h2>
+    c.innerHTML = `<div class="cart-titulo des-escolha">
+      <div class="des-periodos" role="group" aria-label="${L("Referência","Benchmark")}">${botoes([["ibov","Ibovespa"],["cdi","CDI"],["sp","S&P 500"]],"ref")}</div>
       <div class="des-periodos" role="group" aria-label="${L("Período do desempenho","Performance period")}">${botoes(modos,"periodo")}</div></div>
       <form class="des-datas" hidden>${campo(L("De","From"),"inicio",escolha.inicio||d.datas[0])}
         ${campo(L("Até","To"),"fim",escolha.fim||d.datas.at(-1))}
         <button class="botao botao-p" type="submit">${L("Aplicar","Apply")}</button></form>
-      <div class="des-periodos" role="group" aria-label="${L("Referência","Benchmark")}">${botoes([["ibov","Ibovespa"],["cdi","CDI"],["sp","S&P 500"]],"ref")}</div>
       <p class="des-sp cart-nota mudo" hidden>${window.SP500?.ate ? L("S&P 500 sem dividendos · Yahoo Finance · até ","S&P 500 price index · Yahoo Finance · through ")+X.data(window.SP500.ate) : L("S&P 500 indisponível.","S&P 500 unavailable.")}</p>
       <p class="des-ibov cart-nota mudo" hidden>
         <a href="https://sistemaswebb3-listados.b3.com.br/indexStatisticsPage/daily-evolution/IBOVESPA?language=${en?"en-us":"pt-br"}" target="_blank" rel="noopener noreferrer">B3 ↗</a>
@@ -150,7 +150,7 @@
         <div class="seg" role="group" aria-label="${L("Tipo de gráfico","Chart type")}">${botoes(graficos,"curva")}</div>
         <div class="grafico-lwc cart-grafico" data-graf-evolucao></div>
         <div class="legenda" data-leg-evolucao></div>
-      </div><div class="des-extra"></div>`;
+      </div><div class="des-saldos"></div><div class="des-extra"></div>`;
     const form = c.querySelector("form");
     const titulo = (rot,valor,cor="",sub="") =>
       `<div><span>${rot}</span><strong class="${cor}">${valor}</strong><small>${sub}</small></div>`;
@@ -195,7 +195,8 @@
       c.querySelector(".cart-erro").textContent = p ? "" : L("Escolha um intervalo que contenha pelo menos um pregão, com a data inicial antes ou igual à final.",
         "Choose at least one trading day. The start date must be on or before the end date.");
       mostrarCurva();
-      if (!p) { dados.innerHTML = extra.innerHTML = ""; return; }
+      const saldos=c.querySelector(".des-saldos");
+      if (!p) { dados.innerHTML = saldos.innerHTML = extra.innerHTML = ""; return; }
       const faixa = X.data(p.inicio) + " – " + X.data(p.fim);
       const juros = p.inflacao;
       const ausente = p.referencia.some(x => x == null);
@@ -205,13 +206,6 @@
         ${titulo(ref,pct(ui.ibov||ui.sp?p.indice:p.cdi),"",L("Mesmas datas","Same dates"))}
         ${titulo(ui.sp?L("Diferença para o S&P 500","Spread vs S&P 500"):ui.ibov?L("Diferença para o Ibovespa","Spread vs Ibovespa"):L("Diferença para o CDI","Spread vs CDI"),pp(p.diferenca),classe(p.diferenca),L("Pontos percentuais","Percentage points"))}
         ${titulo(L("Maior queda","Max drawdown"),pct(p.queda),classe(p.queda),L("Desde um pico","From a peak"))}</div>
-        <dl class="des-fluxos">
-          <div><dt>${L("Posição inicial","Opening value")}</dt><dd>${din(p.inicial)}</dd></div>
-          <div><dt>${L("Compras − vendas","Buys − sells")}</dt><dd>${sinal(p.liquido,din)}</dd></div>
-          <div><dt>${L("Posição final","Closing value")}</dt><dd>${din(p.saldo)}</dd></div>
-          <div><dt>${L("Proventos líquidos","Net payouts")}</dt><dd>${din(p.distribuido)}</dd></div>
-          <div><dt>${L("Resultado no período","Period gain")}</dt><dd class="${classe(p.ganho)}">${sinal(p.ganho,din)}</dd></div>
-        </dl>
         ${p.ateComum ? `<p class="des-cobertura">${L("A referência termina antes da carteira. A diferença exige a mesma data final.","The benchmark ends earlier. Both returns need the same end date to calculate the spread.")}
           <button type="button" class="link" data-comum>${L("Comparar até ","Compare through ")}${X.data(p.ateComum)}</button></p>` :
           ausente ? `<p class="cart-nota mudo">${ui.sp ? L("A referência só usa fechamentos disponíveis. Confira as datas e o câmbio.","Only available closes are used. Check dates and exchange rates.") : ui.ibov ? L("Faltam dados do Ibovespa ou do câmbio no intervalo. Os valores sem cobertura ficam em branco.","Missing index or exchange rate data for this period. Unavailable values are left blank.") : L("CDI indisponível em parte do intervalo. Confira as datas da referência.","CDI unavailable for part of the range. Check the benchmark dates.")}</p>`:""}
@@ -223,6 +217,13 @@
           L("Todas as posições foram encerradas no período. A referência segue variando.",
             "All positions were closed during this period. The benchmark continues to change."))+"</p>" : ""}
         ${p.retorno==null ? `<p>${L("Sem capital investido nesse período.","No capital invested in this period.")}</p>`:""}`;
+      saldos.innerHTML = `<dl class="des-fluxos">
+          <div><dt>${L("Posição inicial","Opening value")}</dt><dd>${din(p.inicial)}</dd></div>
+          <div><dt>${L("Compras − vendas","Buys − sells")}</dt><dd>${sinal(p.liquido,din)}</dd></div>
+          <div><dt>${L("Posição final","Closing value")}</dt><dd>${din(p.saldo)}</dd></div>
+          <div><dt>${L("Proventos líquidos","Net payouts")}</dt><dd>${din(p.distribuido)}</dd></div>
+          <div><dt>${L("Resultado no período","Period gain")}</dt><dd class="${classe(p.ganho)}">${sinal(p.ganho,din)}</dd></div>
+        </dl>`;
       extra.innerHTML = `${!usd ? `<p class="des-ipca">${juros ?
         L("IPCA de ","IPCA from ") + rotMes(juros.inicio) + L(" até "," to ") + rotMes(juros.fim) + " · " + pct(juros.ipca) +
         L(" &nbsp; Retorno real nos mesmos meses "," &nbsp; Inflation-adjusted return over the same months ") + "<b>" + pct(juros.real) + "</b>" :

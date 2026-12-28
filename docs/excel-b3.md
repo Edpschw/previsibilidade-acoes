@@ -22,7 +22,7 @@ com Data do Negócio e uma linha por operação. A aba Negociação - Resumo
 contém totais e preços médios por período. Se vier sozinha, a central pede
 o arquivo detalhado. Se acompanhar os negócios, é ignorada para evitar
 contagem dupla. Em Carteira,
-escolha Importar Excel B3 ou CSV. O navegador descompacta o arquivo e lê os
+escolha Importar B3 ou CSV. O navegador descompacta o arquivo e lê os
 dados das operações. A planilha, instituição e outras colunas ficam de fora do
 lote. O site pode baixar séries públicas dos códigos cobertos para a prévia.
 A prévia mostra período, compras, vendas, custos e destino do lote. Ao
@@ -77,7 +77,7 @@ necessários. A decisão de contratar exige orçamento e autorização separados
 
 ## Consolidado anual
 
-Em **Importar Excel B3 ou CSV**, escolha o consolidado original e confira o
+Em **Importar B3 ou CSV**, escolha o consolidado original e confira o
 ano sugerido pelo nome do arquivo. A aba Proventos Recebidos identifica
 o consolidado. Se ela estiver ausente, mantenha “consolidado-anual” no nome
 do arquivo para diferenciá-lo de um extrato de Posição. A prévia mostra as abas reconhecidas e
@@ -103,7 +103,7 @@ antes da primeira data em comum. O retorno por cotas e o comparativo
 com benchmarks exigem cobertura de posições e fluxos. As bases do extrato
 não são tratadas como compras nem como custo de aquisição.
 
-Em **Ativos → Gerenciar fontes da carteira**, é possível revisar os itens do
+Em **Movimentações → Saldos manuais e extratos da B3**, é possível revisar os itens do
 relatório, corrigir custos e remover um ano. Na renda fixa usamos MTM quando
 disponível e o valor na curva nos demais casos. Quando ainda vale a posição
 do relatório, mostramos o ganho sobre o custo informado e, para o Tesouro,
@@ -112,7 +112,7 @@ identificados pelo ano e ficam fora do saldo consolidado.
 
 ## Conferência de posições
 
-Em Carteira, abra a **Importar investimentos** e selecione o relatório de
+Em Carteira, abra **Importar B3 ou CSV** e selecione o relatório de
 Posição em XLSX. A conferência é local e independente da importação e da
 pesquisa. Não cria transações, não altera custos e não envia dados da
 planilha ao servidor. O painel lê as abas visíveis de ações, ETFs e fundos
@@ -139,7 +139,7 @@ até 500 ativos com preço de fechamento na data exata. **Aprovar saldo inicial*
 guarda localmente a data, os códigos e as quantidades, separados por conta.
 As curvas começam nesse fechamento, sem aporte, ganho retroativo ou custo fiscal.
 A posição serve de base para as operações posteriores e considera os eventos
-disponíveis. Remova-a em **Ativos → Gerenciar fontes da carteira** para
+disponíveis. Remova-a em **Movimentações → Saldos manuais e extratos da B3** para
 escolher outra base. Saldos manuais são registrados em reais e entram no
 patrimônio pelo último valor informado.
 
@@ -150,7 +150,7 @@ ficam sem diferença calculada. A atualização preserva a última série válid
 
 ## Conferência de proventos
 
-Em Carteira, abra a **Importar investimentos** e selecione o relatório de
+Em Carteira, abra **Importar B3 ou CSV** e selecione o relatório de
 Movimentação em XLSX. A aba deve conter Entrada/Saída, Data, Movimentação,
 Produto e Valor da Operação. O produto deve começar pelo ticker. A comparação
 inicial usa as datas extremas das linhas até o fechamento disponível.
@@ -244,7 +244,7 @@ Testes em tests/mundo_carteira.js.
 
 ## Rendimento por ano e ativo
 
-Em Desempenho, selecione um ano nas barras ou na lista acima dos ativos.
+Na visão geral da Carteira, selecione um ano nas barras ou na lista acima dos ativos.
 O saldo e o peso mostram a composição atual. O resultado do ano inclui também
 posições encerradas. A conta de cada dia usa a variação do saldo mais vendas
 e proventos reconhecidos, menos compras, com os custos já aplicados aos fluxos.
