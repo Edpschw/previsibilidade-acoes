@@ -17,7 +17,7 @@
  *
  * Onde ficam os lançamentos: sem login, só neste navegador (localStorage); com login, na conta da pessoa no
  * Supabase (tabela transacao, db/carteira.sql), que só o dono lê e altera (regras de acesso por linha). O login usa o
- * supabase-js (vendor/supabase/, MIT), carregado só quando a conta está configurada e alguém entra ou já entrou.
+ * supabase-js (vendor/supabase/, MIT), carregado só quando a conta está configurada e alguém abre o login.
  *
  * Os pontos de compra e de venda, com a quantidade, aparecem no gráfico de cada ação aqui e na aba Gráficos
  * (marcadores()). Dados sob demanda: data/historico/<TICKER>.js e _indices.js (scripts/historico.py).
@@ -38,12 +38,12 @@
   };
   var SUPABASE_JS = "vendor/supabase/supabase.js?v=2.120.0";
   var LWC = "vendor/lightweight-charts/lightweight-charts.standalone.production.js?v=5.4.0";
-  var CHAVE_SESSAO = "realterms-conta";     // onde o supabase-js guarda a sessão (localStorage)
+  var CHAVE_SESSAO = "realterms-conta";     // chave antiga, usada apenas para retirar a sessão persistente
   var CHAVE_LOCAL = "realterms-carteira";   // lançamentos sem login (localStorage)
   var TABELA = "transacao";
   var CAMPOS = "id,ticker,tipo,data,quantidade,preco,custos,criado_em";
   var MAX_LANCAMENTOS = 5000;  // o mesmo limite do banco (db/carteira.sql)
-  var SENHA_MIN = 8;
+  var SENHA_MIN = 12;
   var EPS = 1e-9;
   const mundo=window.RealTermsMundo;
   var UM = function () { return 1; };
@@ -794,9 +794,33 @@
 
   // ---------------------------------------------------------------- conta (Supabase)
 
-  var conta = { sb: null, usuario: null, promessa: null, recuperando: false, desenhada: undefined };
+  const seguro = window.RealTermsSeguranca;
+  var conta = { autenticando:false, sb:null, usuario:null, promessa:null, recuperando:false, fatores:[], encerrarRelogio:null, saindo:false };
   function configurada() { return !!(CONTA.url && CONTA.chave); }
-  function sessaoGuardada() { var st = armazenamento(); try { return !!(st && st.getItem(CHAVE_SESSAO)); } catch (e) { return false; } }
+  // A migração descarta somente a sessão antiga, nunca a carteira local.
+  try { armazenamento()?.removeItem(CHAVE_SESSAO); } catch {}
+
+  async function encerrar(motivo) {
+    if (conta.saindo) return;
+    conta.saindo = true;
+    conta.encerrarRelogio?.();
+    conta.usuario = null;
+    rodada++;
+    esquecer();
+    window.RealTermsImportacao?.limpar();
+    limparGraficos();
+    const L = window.RealTerms.L;
+    const aviso = document.createElement("p");
+    aviso.className = "cartao";
+    aviso.setAttribute("role","status");
+    aviso.textContent = L("Encerrando sessão…","Signing out…");
+    document.body.replaceChildren(aviso);
+    const revogada = await seguro.sair(conta.sb);
+    // Recarregar descarta também os dados ainda presentes em gráficos e formulários.
+    try { sessionStorage.setItem("rt-saida", revogada || motivo === "excluida" ? motivo : "sem-confirmacao"); } catch {}
+    history.replaceState(null, "", location.pathname + "#/carteira");
+    location.reload();
+  }
 
   var scripts = {};
   /** um script, uma vez (tag script: funciona também abrindo o arquivo local) */
@@ -813,47 +837,32 @@
     return scripts[src];
   }
 
-  /** liga o supabase-js e a sessão guardada; uma vez */
+  /** O cliente não persiste a sessão nem a transmite a outras abas. */
   function iniciarConta() {
     if (!configurada()) return Promise.resolve(null);
     if (conta.promessa) return conta.promessa;
-    conta.promessa = carregarScript(SUPABASE_JS, function () { return !!(window.supabase && window.supabase.createClient); }).then(function () {
-      var sb = window.supabase.createClient(CONTA.url, CONTA.chave, {
-        auth: { storageKey: CHAVE_SESSAO, flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    conta.promessa = carregarScript(SUPABASE_JS, () => !!window.supabase?.createClient).then(() => {
+      const sb = window.supabase.createClient(CONTA.url, CONTA.chave, {
+        auth: { storageKey: CHAVE_SESSAO, flowType:"pkce", persistSession:false,
+          autoRefreshToken:true, detectSessionInUrl:false }
       });
       conta.sb = sb;
-      sb.auth.onAuthStateChange(function (evento, sessao) {
-        var antes = conta.usuario ? conta.usuario.id : null, agora = sessao && sessao.user ? sessao.user : null;
-        conta.usuario = agora;
-        if (evento === "PASSWORD_RECOVERY") conta.recuperando = true;
-        // fora do retorno do evento: chamar o Supabase dentro dele pode travar (documentação do supabase-js)
-        if (antes !== (agora ? agora.id : null) || evento === "PASSWORD_RECOVERY") setTimeout(function () { mudouConta(evento === "PASSWORD_RECOVERY"); }, 0);
+      sb.auth.onAuthStateChange((evento, sessao) => {
+        if (conta.usuario && (!sessao || sessao.user.id !== conta.usuario.id)) {
+          setTimeout(() => encerrar("conexao"), 0);
+        }
       });
-      return sb.auth.getSession().then(function (r) {
-        conta.usuario = r.data && r.data.session ? r.data.session.user : null;
-        return sb;
-      });
-    }).catch(function (e) { conta.promessa = null; throw e; });
+      return sb;
+    }).catch(e => { conta.promessa = null; throw e; });
     return conta.promessa;
   }
-
   var cache = { promessa: null, origem: "local" };
   function esquecer() { cache.promessa = null; }
-  /** a sessão mudou (login, logout, outra aba, link de senha): redesenha se a tela ainda mostra outra conta */
-  function mudouConta(forcar) {
-    var agora = conta.usuario ? conta.usuario.id : null;
-    if (!forcar && agora === conta.desenhada) return;
-    if (agora !== conta.desenhada) window.RealTermsImportacao?.limpar();
-    esquecer();
-    if (document.body.getAttribute("data-pagina") === "carteira") render(document.getElementById("app"));
-  }
-  /** de onde vêm os lançamentos agora: da conta (entrou) ou do navegador */
   function armazem() {
-    if (!configurada() || (!conta.sb && !sessaoGuardada())) return Promise.resolve({ tipo: "local", api: local });
-    return iniciarConta().then(function () {
-      return conta.usuario ? { tipo: "conta", api: remoto(conta.sb, conta.usuario.id) } : { tipo: "local", api: local };
-    }, function () { return { tipo: "local", api: local, erroConta: true }; });
+    return Promise.resolve(conta.usuario ?
+      {tipo:"conta", api:remoto(conta.sb, conta.usuario.id)} : {tipo:"local", api:local});
   }
+
   /** os lançamentos de quem está usando, uma leitura por vez (a aba Gráficos usa para as marcas) */
   function transacoes() {
     if (!cache.promessa) {
@@ -1052,7 +1061,7 @@
       var s = String((e && (e.message || e.error_description)) || e || "");
       if (ERROS[s]) return ERROS[s];
       if (/invalid login credentials/i.test(s)) return L("E-mail ou senha incorretos.", "Wrong email or password.");
-      if (/already registered|already exists/i.test(s)) return L("Já existe uma conta com esse e-mail. Use Entrar.", "There is already an account with this email. Use Sign in.");
+      if (/already registered|already exists/i.test(s)) return L("Não foi possível criar a conta. Confira o e-mail ou use Entrar.", "Could not create the account. Check your email or sign in.");
       if (/email not confirmed/i.test(s)) return L("Confirme o e-mail pelo link que enviamos antes de entrar.", "Confirm your email through the link we sent before signing in.");
       if (/password/i.test(s) && /(least|short|weak)/i.test(s)) return L("Senha fraca: use ao menos " + SENHA_MIN + " caracteres, com letras e números.", "Weak password: use at least " + SENHA_MIN + " characters, with letters and numbers.");
       if (/rate limit|too many/i.test(s)) return L("Muitas tentativas. Espere alguns minutos e tente de novo.", "Too many attempts. Wait a few minutes and try again.");
@@ -1173,9 +1182,36 @@
       c.hidden = !texto; c.className = "cart-msg" + (tipo ? " " + tipo : "");
       c.textContent = texto || "";
     }
+    try {
+      const motivo = sessionStorage.getItem("rt-saida");
+      sessionStorage.removeItem("rt-saida");
+      const avisos = {
+        tempo:L("Sessão encerrada após 30 minutos de inatividade. Entre de novo.","Signed out after 30 minutes of inactivity. Sign in again."),
+        conexao:L("Não foi possível confirmar a sessão. Entre novamente.","Could not verify your session. Sign in again."),
+        "sem-confirmacao":L("A sessão foi removida desta aba. O servidor não confirmou a saída.","This tab was signed out. The server did not confirm sign-out."),
+        excluida:L("Conta excluída. Dados locais foram preservados.","Account deleted. Local data was kept."),
+        alterada:L("Verificação em duas etapas atualizada. Entre novamente.","Two-step verification updated. Sign in again."),
+        saiu:L("Você saiu desta aba.","Signed out of this tab.")
+      };
+      if (motivo && avisos[motivo]) mostrarMsg(avisos[motivo], ["conexao","sem-confirmacao"].includes(motivo) ? "erro" : "ok");
+    } catch {}
     if (ui.msg) { mostrarMsg(ui.msg.texto, ui.msg.tipo); ui.msg = null; }
 
     // ------------------------------------------------------------ conta
+    function protecao(c) {
+      const uid = conta.usuario?.id;
+      let temDados = false;
+      try { temDados = seguro.chaves(uid).some(k => armazenamento()?.getItem(k) != null); } catch {}
+      if (!uid && !temDados) return;
+      const texto = uid ? L("A sessão termina ao recarregar, fechar a aba ou após 30 minutos sem atividade. Saldos manuais e posições locais permanecem neste navegador.",
+        "Reloading, closing this tab or 30 minutes of inactivity ends your session. Manual balances and local holdings stay in this browser.") :
+        L("Os dados locais ficam disponíveis para quem usar este perfil do navegador.","Local data is available to anyone using this browser profile.");
+      const fator = conta.fatores.length ? L("Desativar segundo fator","Disable two-step verification") : L("Ativar segundo fator","Enable two-step verification");
+      c.insertAdjacentHTML("beforeend", '<details class="rt-protecao"><summary>'+L("Segurança e dados locais","Security and local data")+'</summary><p>'+texto+'</p><div class="cart-acoes">'+
+        (uid ? '<button type="button" class="botao sec botao-p" data-acao="segundo-fator">'+fator+'</button>' : '')+
+        (temDados ? '<button type="button" class="link perigo" data-acao="limpar-dados">'+L("Apagar dados deste aparelho","Delete data on this device")+'</button>' : '')+
+        '</div><p class="cart-erro" role="alert"></p></details>');
+    }
     function desenharConta() {
       var c = el("cart-conta");
       if (!c) return;
@@ -1194,9 +1230,9 @@
       }
       if (conta.usuario) {
         c.innerHTML = '<div class="cart-conta-linha"><span>' + esc(L("Conectado como ", "Signed in as ")) + "<b>" + esc(conta.usuario.email || "") + "</b>. " +
-          esc(L("Os lançamentos ficam na sua conta e só você os vê.", "Your entries are stored in your account and only you can see them.")) + "</span>" +
+          esc(L("Operações sincronizadas. Saldos locais ficam neste navegador.", "Trades sync to your account. Local balances stay in this browser.")) + "</span>" +
           '<span class="cart-acoes">' + (ui.confirmar === "conta" ?
-            '<button type="button" class="link perigo" data-acao="apagar-conta-sim">' + esc(L("Confirmar: apagar a conta e todos os lançamentos", "Confirm: delete my account and all entries")) + '</button><button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
+            '<button type="button" class="link perigo" data-acao="apagar-conta-sim">' + esc(L("Confirmar exclusão da conta e operações. Dados locais serão mantidos.", "Confirm account and trade deletion. Local data will be kept.")) + '</button><button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
             '<button type="button" class="link" data-acao="apagar-conta">' + esc(L("Apagar minha conta", "Delete my account")) + "</button>") +
           '<button type="button" class="botao sec botao-p" data-acao="sair">' + esc(L("Sair", "Sign out")) + "</button></span></div>" +
           (estado.locais ? '<div class="cart-conta-linha cart-migrar"><span>' + esc(L(
@@ -1205,17 +1241,19 @@
             (ui.confirmar === "descartar" ?
               '<button type="button" class="botao sec botao-p perigo" data-acao="descartar-sim">' + esc(L("Confirmar: apagar deste navegador", "Confirm: delete from this browser")) + "</button>" :
               '<button type="button" class="botao sec botao-p" data-acao="descartar">' + esc(L("Apagar cópia local", "Delete local copy")) + "</button>") + "</div>" : "");
+        protecao(c);
         return;
       }
       var modo = ui.login.modo;
       c.innerHTML = '<div class="cart-conta-linha"><span>' + esc(L(
-        "Sem login, a carteira fica só neste navegador. Entre para guardá-la na sua conta e ver em qualquer aparelho.",
-        "Without signing in, the portfolio stays in this browser only. Sign in to keep it in your account and see it on any device.")) + "</span>" +
+        "Entre para sincronizar operações. Sem login, a carteira fica neste navegador. Evite aparelhos compartilhados.",
+        "Sign in to sync trades. Without signing in, data stays in this browser. Avoid shared devices.")) + "</span>" +
         (ui.login.aberto ? "" : '<button type="button" class="botao sec botao-p" data-acao="abrir-login">' + esc(L("Entrar ou criar conta", "Sign in or create account")) + "</button>") + "</div>" +
         (ui.login.aberto ?
           '<form class="cart-login" id="cart-login" novalidate>' +
           '<div class="pilulas" role="group" data-grupo="modo-login"><button type="button" data-valor="entrar" aria-pressed="' + (modo === "entrar") + '">' + esc(L("Entrar", "Sign in")) + "</button>" +
           '<button type="button" data-valor="criar" aria-pressed="' + (modo === "criar") + '">' + esc(L("Criar conta", "Create account")) + "</button></div>" +
+          '<p class="mudo cart-nota">'+L("Ao recarregar, fechar a aba ou ficar 30 minutos sem atividade, entre novamente.","Sign in again after reloading, closing the tab or 30 minutes of inactivity.")+'</p>' +
           '<div class="cart-linha">' +
           '<label class="cart-campo"><span class="sim-rot">E-mail</span><input type="email" id="cart-email" autocomplete="email" required></label>' +
           '<label class="cart-campo"><span class="sim-rot">' + esc(L("Senha", "Password")) + '</span><input type="password" id="cart-senha" autocomplete="' + (modo === "criar" ? "new-password" : "current-password") + '" required' + (modo === "criar" ? ' minlength="' + SENHA_MIN + '"' : "") + "></label>" +
@@ -1225,6 +1263,7 @@
           (modo === "criar" ? '<p class="mudo cart-nota">' + esc(L("Senha com ao menos " + SENHA_MIN + " caracteres. Usamos o e-mail só para o login.", "Password with at least " + SENHA_MIN + " characters. We use your email only to sign you in.")) + "</p>" :
             CONTA.recuperarSenha ? '<p class="cart-nota"><button type="button" class="link" data-acao="esqueci">' + esc(L("Esqueci a senha", "Forgot password")) + "</button></p>" : "") +
           '<p class="cart-erro" id="cart-login-erro" role="alert"></p></form>' : "");
+      protecao(c);
     }
 
     // ------------------------------------------------------------ formulário
@@ -2161,10 +2200,29 @@
       }
       if (acao === "abrir-login") { ui.login.aberto = true; desenharConta(); ligarLogin(); var em = el("cart-email"); if (em) em.focus(); iniciarConta().catch(function () {}); return; }
       if (acao === "fechar-login") { ui.login.aberto = false; desenharConta(); return; }
-      if (acao === "sair") {
-        iniciarConta().then(function (sb) { return sb.auth.signOut({ scope: "local" }); }).then(function () {
-          conta.usuario = null; conta.recuperando = false; ui.msg = { texto: L("Você saiu da conta.", "You signed out."), tipo: "ok" }; esquecer(); render(app);
-        }, function (e) { mostrarMsg(mensagemErro(e), "erro"); });
+      if (acao === "sair") { encerrar("saiu"); return; }
+      if (acao === "segundo-fator" && conta.usuario) {
+        b.disabled = true;
+        const aviso = b.closest("details").querySelector('[role="alert"]');
+        aviso.textContent = "";
+        seguro.configurar(conta.sb,conta.fatores,L).then(alterou => {
+          if (alterou) encerrar("alterada");
+        }).catch(() => { aviso.textContent = L("Não foi possível configurar. Entre novamente e tente de novo.","Could not configure verification. Sign in again and retry."); })
+          .finally(() => { b.disabled = false; });
+        return;
+      }
+      if (acao === "limpar-dados") {
+        const uid = conta.usuario?.id;
+        const aviso = uid ? L("Apagar os saldos, posições e rendimentos locais desta conta? Dados que só existem aqui serão perdidos. As operações no servidor serão preservadas.",
+          "Delete local balances, holdings and gains for this account? Data saved only here will be lost. Synced trades will be kept.") :
+          L("Apagar a carteira sem login deste navegador, incluindo operações, saldos, caixa e estratégias? Esta ação é irreversível.",
+            "Delete this browser’s signed-out portfolio, including trades, balances, cash and strategies? This cannot be undone.");
+        if (!confirm(aviso)) return;
+        try {
+          seguro.limparDados(armazenamento(),uid);
+          window.RealTermsImportacao?.limpar();
+          esquecer(); render(app);
+        } catch { mostrarMsg(mensagemErro(Error("armazenamento")), "erro"); }
         return;
       }
       if (acao === "migrar") {
@@ -2177,11 +2235,15 @@
       if (acao === "apagar-conta") { ui.confirmar = "conta"; desenharConta(); return; }
       if (acao === "apagar-conta-sim") {
         ui.confirmar = "";
-        iniciarConta().then(function (sb) {
-          return sb.rpc("apagar_minha_conta").then(function (r) { if (r.error) throw r.error; return sb.auth.signOut({ scope: "local" }); });
-        }).then(function () {
-          conta.usuario = null; ui.msg = { texto: L("Sua conta e os lançamentos dela foram apagados.", "Your account and its entries were deleted."), tipo: "ok" }; esquecer(); render(app);
-        }, function (e) { mostrarMsg(mensagemErro(e), "erro"); });
+        b.disabled = true;
+        conta.sb.rpc("apagar_minha_conta").then(seguro.conferir).then(() => encerrar("excluida")).catch(e => {
+          const msg = e.message === "login_recente_necessario" ?
+            L("Saia e entre novamente. Confirme a exclusão nos primeiros 5 minutos.","Sign out and back in. Confirm deletion within 5 minutes.") :
+            L("Não foi possível confirmar a exclusão. Confira sua conta.","Could not confirm deletion. Check your account.");
+          b.textContent = msg;
+          b.disabled = true;
+          mostrarMsg(msg,"erro");
+        });
         return;
       }
       if (acao === "descartar") { ui.confirmar = "descartar"; desenharConta(); return; }
@@ -2215,11 +2277,13 @@
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { erroLogin(L("E-mail inválido.", "Invalid email.")); return; }
         if (!senha || (criar && senha.length < SENHA_MIN)) { erroLogin(criar ? L("A senha precisa de ao menos " + SENHA_MIN + " caracteres.", "The password needs at least " + SENHA_MIN + " characters.") : L("Escreva a senha.", "Type your password.")); return; }
         var botao = f.querySelector('button[type="submit"]');
+        if (conta.autenticando) return;
+        conta.autenticando = true;
         botao.disabled = true;
         iniciarConta().then(function (sb) {
           return criar ? sb.auth.signUp({ email: email, password: senha, options: { emailRedirectTo: location.origin + location.pathname + "#/carteira" } }) :
             sb.auth.signInWithPassword({ email: email, password: senha });
-        }).then(function (r) {
+        }).then(async function (r) {
           if (r.error) throw r.error;
           if (criar && !r.data.session) {
             botao.disabled = false;
@@ -2228,11 +2292,24 @@
             render(app);
             return;
           }
-          conta.usuario = r.data.user || (r.data.session && r.data.session.user);
+          if (minha !== rodada || !f.isConnected) { await seguro.sair(conta.sb); return; }
+          try {
+            conta.fatores = await seguro.autenticar(conta.sb, L);
+          } catch (e) {
+            await seguro.sair(conta.sb);
+            throw Error(e.message === "cancelado" ? L("Entrada cancelada.","Sign-in cancelled.") :
+              L("Não foi possível validar a sessão. Verifique a conexão e entre de novo.","Could not validate session. Check your connection and sign in again."));
+          }
+          if (minha !== rodada || !f.isConnected) { await seguro.sair(conta.sb); return; }
+          conta.usuario = r.data.session.user;
+          conta.encerrarRelogio = seguro.observar(conta.sb, encerrar);
+          window.RealTermsImportacao?.limpar();
+          ui.confirmar = ""; ui.editando = null;
           ui.login.aberto = false; ui.login.modo = "entrar";
           ui.msg = { texto: criar ? L("Conta criada. Bem-vindo!", "Account created. Welcome!") : L("Você entrou.", "You're signed in."), tipo: "ok" };
           esquecer(); render(app);
-        }).catch(function (e) { botao.disabled = false; erroLogin(mensagemErro(e)); });
+        }).catch(function (e) { botao.disabled = false; erroLogin(mensagemErro(e)); })
+          .finally(() => { conta.autenticando = false; });
       });
       var ns = el("cart-nova-senha");
       if (ns) ns.addEventListener("submit", function (ev) {
@@ -2252,7 +2329,7 @@
     armazem().then(function (a) {
       if (minha !== rodada) return null;
       estado.api = a.api; estado.origem = a.tipo; estado.erroConta = a.erroConta;
-      conta.desenhada = a.tipo === "conta" ? conta.usuario.id : null;
+
       if (a.tipo === "conta") estado.locais = local.ler().length;
       if (a.erroConta) mostrarMsg(L("Não deu para falar com o servidor da conta; mostrando os lançamentos deste navegador.", "Couldn't reach the account server; showing the entries in this browser."), "erro");
       desenharConta(); ligarLogin();
@@ -2406,8 +2483,12 @@
       if (vivos.length && document.body.getAttribute("data-pagina") === "carteira") render(document.getElementById("app"));
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     window.addEventListener("hashchange", function () { if (document.body.getAttribute("data-pagina") !== "carteira") { painelExemplo = null; limparGraficos(); rodada++; } });
-    // volta do login com Google ou do link de senha nova (?code=…): o supabase-js troca o código pela sessão
-    if (configurada() && /[?&]code=/.test(location.search)) iniciarConta().catch(function () {});
+    window.addEventListener("pagehide", () => {
+      if (conta.usuario) document.body.hidden = true;
+    });
+    window.addEventListener("pageshow", ev => {
+      if (ev.persisted && document.body.hidden) location.reload();
+    });
   }
 
   window.RealTermsCarteira = {

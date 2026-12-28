@@ -70,16 +70,6 @@ drop trigger if exists transacao_limite on public.transacao;
 create trigger transacao_limite before insert on public.transacao
   for each row execute function public.transacao_limite();
 
--- ---------------------------------------------------------------- apagar a própria conta
-
--- Apaga o login de quem chama; os lançamentos vão junto (on delete cascade). Só para quem está logado.
-create or replace function public.apagar_minha_conta() returns void
-language sql security definer set search_path = '' as $$
-  delete from auth.users where id = (select auth.uid());
-$$;
-revoke all on function public.apagar_minha_conta() from public, anon;
-grant execute on function public.apagar_minha_conta() to authenticated;
-
 -- Reversão atômica com as permissões e as políticas por linha da sessão.
 create or replace function public.desfazer_importacao(ids uuid[], esperado jsonb) returns integer
 language plpgsql security invoker set search_path = '' as $$
@@ -169,3 +159,69 @@ create policy "retirar resposta" on public.pesquisa_excel for delete to authenti
 drop policy if exists "participar uma vez por dia" on public.pesquisa_excel;
 create policy "participar uma vez por dia" on public.pesquisa_excel for insert to authenticated
   with check ((select auth.uid())=user_id and dia between date '2026-12-27' and date '2027-01-25');
+
+-- A proteção de sessão e exclusão deve permanecer ativa ao reaplicar a base.
+-- Uma linha por sessão, sem dados da carteira.
+begin;
+create schema if not exists rt_privado;
+revoke all on schema rt_privado from public, anon;
+grant usage on schema rt_privado to authenticated;
+
+create table if not exists rt_privado.atividade (
+  sessao uuid primary key references auth.sessions(id) on delete cascade,
+  instante timestamptz not null
+);
+alter table rt_privado.atividade enable row level security;
+revoke all on rt_privado.atividade from public, anon, authenticated;
+
+-- A renovação do token não conta como interação e não reinicia o prazo.
+create or replace function rt_privado.sessao_valida(recente boolean default false)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from auth.sessions s
+    left join rt_privado.atividade a on a.sessao = s.id
+    where s.id = (auth.jwt()->>'session_id')::uuid and s.user_id = auth.uid()
+      and coalesce(a.instante,s.created_at) > now() - interval '30 minutes'
+      and (not recente or s.created_at > now() - interval '5 minutes')
+      and (auth.jwt()->>'aal' = 'aal2' or not exists (
+        select 1 from auth.mfa_factors f where f.user_id = s.user_id and f.status = 'verified'
+      ))
+  )
+$$;
+revoke all on function rt_privado.sessao_valida(boolean) from public, anon;
+grant execute on function rt_privado.sessao_valida(boolean) to authenticated;
+
+create or replace function public.registrar_atividade_carteira()
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if not rt_privado.sessao_valida() then return false; end if;
+  insert into rt_privado.atividade(sessao,instante)
+    values ((auth.jwt()->>'session_id')::uuid,now())
+    on conflict (sessao) do update set instante=greatest(rt_privado.atividade.instante, excluded.instante);
+  return true;
+end
+$$;
+revoke all on function public.registrar_atividade_carteira() from public, anon;
+grant execute on function public.registrar_atividade_carteira() to authenticated;
+
+-- Restritivas. As políticas de titularidade continuam obrigatórias.
+do $$
+declare t text;
+begin
+  foreach t in array array['transacao','caixa_carteira','estrategias_carteira','pesquisa_excel'] loop
+    execute format('drop policy if exists sessao_ativa on public.%I',t);
+    execute format('create policy sessao_ativa on public.%I as restrictive for all to authenticated
+      using ((select rt_privado.sessao_valida())) with check ((select rt_privado.sessao_valida()))',t);
+  end loop;
+end $$;
+
+create or replace function public.apagar_minha_conta() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not rt_privado.sessao_valida(true) then raise exception 'login_recente_necessario'; end if;
+  delete from auth.users where id = auth.uid();
+end
+$$;
+revoke all on function public.apagar_minha_conta() from public, anon;
+grant execute on function public.apagar_minha_conta() to authenticated;
+commit;

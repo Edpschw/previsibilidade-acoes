@@ -314,3 +314,16 @@ body[data-pagina="carteira"] :is(.assinar-rodape,.palco-fundo),
  .sau-cobertura {width:100%}
  .sau-grupos {grid-template-columns:minmax(0,1fr)}
 }
+
+/* Sessão e verificação em duas etapas */
+.rt-seguranca { box-sizing:border-box; width:min(420px,94vw); max-height:90dvh; padding:20px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:14px }
+.rt-seguranca::backdrop { background:rgba(5,12,18,.72) }
+.rt-seguranca .cart-login { margin:0; padding:0; border:0 }
+.rt-seguranca img { display:block; width:200px; max-width:100%; margin:auto; background:white; padding:8px }
+.rt-seguranca p,.rt-protecao p { margin:0; font-size:14px; line-height:1.5 }
+.rt-seguranca input { letter-spacing:.3em; font-variant-numeric:tabular-nums }
+.rt-protecao { margin-top:14px; font-size:14px; overflow-wrap:anywhere }
+.rt-protecao summary { color:var(--accent); cursor:pointer; padding:8px 0 }
+.rt-protecao .cart-acoes { margin-top:10px }
+.cart-pagina .cart-conta-linha { overflow-wrap:anywhere }
+.cart-pagina .cart-conta-linha .cart-acoes { max-width:100% }
