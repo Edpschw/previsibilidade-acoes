@@ -1,7 +1,7 @@
 {
-  "name": "Real Terms · Brazilian stocks, in real terms",
+  "name": "Real Terms · Carteira e análise de investimentos",
   "short_name": "Real Terms",
-  "description": "Fundamentals, valuation and a predictability score for companies in the Ibovespa index, from official CVM filings, in reais or US dollars.",
+  "description": "Acompanhe o desempenho da sua carteira, compare ações e analise dividendos para decidir onde investir.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0b1117",
