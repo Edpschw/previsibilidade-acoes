@@ -253,7 +253,7 @@
 
   // Mesmo conjunto de posições e mesmo dia de conversão nas duas visões.
   // O que foi lançado depois do último preço continua editável, aguardando o pregão.
-  function consolidar(lista, series, indices, usd, fxEscolhido) {
+  function consolidar(lista, series, indices, usd, fxEscolhido, registrar) {
     var avisos = [], por = {}, semTaxa = null;
     const exterior=Object.values(series).some(s=>s?.externo);
     const moeda=d=>mundo?.taxa(indices,d)?.valor;
@@ -272,7 +272,7 @@
       (por[x.ticker] = por[x.ticker] || []).push(x);
       return true;
     });
-    var op = { fx:fx, fxPagamento:cotacao, moeda:exterior?moeda:null, selic:totalSelic(series,por) };
+    var op = { registrar, fx:fx, fxPagamento:cotacao, moeda:exterior?moeda:null, selic:totalSelic(series,por) };
     var itens = Object.keys(por).map(function(t) { return {s:series[t] || null, lancs:por[t]}; });
     var d = diaria(itens,op);
     op.dataConversao = d.datas.at(-1);
@@ -350,6 +350,7 @@
         E += entrada; S += saida; P += renda;
         const preco=dias[p].dolar!=null&&op.moeda ? dias[p].dolar*op.moeda(d) : dias[p].preco;
         var valor = dias[p].qtd * preco / taxa;
+        if(op.registrar)op.registrar(validos[j].s.t,d,valor,entrada,saida,renda);
         V += valor; C += dias[p].custo;
         if (indice === datas.length - 2) anteriores[j] = valor;
         if (indice === datas.length - 1) {
@@ -1134,7 +1135,7 @@
     };
     const capa=area==="inicio" ? window.RealTermsAbertura.montar(entrada,X,atalhos) : null;
     if(area!=="movimentacoes") {
-      el("cart-resumo").after(el("cart-estrategias"),el("cart-conta"));
+      el("cart-resumo").after(el("cart-caixa"),el("cart-estrategias"),el("cart-conta"));
     }
     var estado = { lista: [], origem: "local", series: {}, I: null, carteira: null, fx: UM, locais: 0 };
 
@@ -1508,8 +1509,8 @@
       atualizar();
     }
 
-    function desenharResumo() {
-      var c = el("cart-resumo"), cart = estado.carteira, t = cart.total;
+    function desenharResumo(c=el("cart-resumo"),detalhes=false) {
+      var cart = estado.carteira, t = cart.total;
       if (!estado.lista.length) {
         if(raiz.classList.contains("com-base")){c.replaceChildren();return;}
         if(area!=="movimentacoes"){
@@ -1579,7 +1580,7 @@
           }).join("") + "</tbody></table></div></section>";
       }
       c.innerHTML = html;
-      if(catalogo && (area==="inicio" || area==="ativos")){
+      if(!detalhes && catalogo && (area==="inicio" || area==="ativos")){
         const grupos=new Map();
         for(const p of cart.posicoes){
           if(p.semHistorico || !(p.valor>0)) continue;
@@ -1600,7 +1601,8 @@
       if(area!=="inicio" && area!=="desempenho") return;
       desenharRenda(el("cart-renda"),cart,estado.series,ui,estado.ultimoPregao);
       desenharPregao(el("cart-dia"),estado.diaria,t.parcial,ui);
-      desenharEvolucao(el("cart-evolucao"), estado.diaria, estado.I, ui, cobertura);
+      if(detalhes)el("cart-evolucao").hidden=true;
+      else desenharEvolucao(el("cart-evolucao"), estado.diaria, estado.I, ui, cobertura);
     }
     function linhaPosicao(p) {
       if (p.semHistorico) {
@@ -2276,6 +2278,7 @@
         conferencia.fotoSalva=contexto.fotoSalva;
         estado.basePatrimonio=contexto.base;
         estado.complementos=contexto.complementos;
+        estado.guardar=contexto.guardar;
         if(contexto.complementos)raiz.classList.remove("sem-ativos");
         if(area==="desempenho") window.RealTermsCaixa.montar(painelCaixa,{X,uid:uidCaixa,sb:conta.sb,lista:estado.lista,
           series:estado.series,indices:estado.I,fim:fimCaixa,usd,exportar,consolidada:estado.complementos,
@@ -2285,7 +2288,7 @@
           X,uid:uidCaixa,sb:conta.sb,cart:estado.carteira,usd,rotulo,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});
       }
-      if(estado.complementos&&area!=="movimentacoes"){
+      if((estado.complementos||estado.lista.length)&&area!=="movimentacoes"){
         const unida=window.RealTermsCarteiraConsolidada;
         const pr=el("cart-resumo");
         const classeAtivo=t=>{
@@ -2297,18 +2300,44 @@
           return g==="acao"?"acoes":g||"acoes";
         };
         const op={
-          lista:estado.lista,series:estado.series,conhecidos:CONHECIDOS,carregar:carregarSerie,I:estado.I,usd,
+          hoje,lista:estado.lista,series:estado.series,conhecidos:CONHECIDOS,carregar:carregarSerie,I:estado.I,usd,
           titulos:window.TESOURO_TITULOS?.titulos||[],resolver,rotulo:t=>rotulo(t)+(nomeDe(t)?" · "+nomeDe(t):""),classe:classeAtivo,
           taxa:d=>mundo.taxa(estado.I,d)?.valor,
         };
-        return unida.montar(estado.basePatrimonio,op).then(r=>{
+        return unida.montar(estado.basePatrimonio||{},op).then(r=>{
           if(minha!==rodada||!pr.isConnected)return;
           capa?.consolidada(r);
-          unida.painel(pr,r,{X,din,sinal,pct,classe,area,
+          if(r.calculo.semTaxa){
+            pr.innerHTML='<section class="cartao">'+L("Falta PTAX para o período. Selecione R$ para ver os resultados.","Missing PTAX for the period. Choose BRL to see results.")+'</section>';
+            desenharLista();
+            return;
+          }
+          const anoSelecionado=ui.anoResultados;
+          delete ui.anoResultados;
+          unida.painel(pr,r,{X,din,sinal,pct,classe,area,hoje,usd,anoSelecionado,
+            guardar:estado.guardar&&((ano,valores,status)=>{
+              ui.anoResultados=ano;
+              estado.guardar(ano,valores,status);
+            }),
             desempenho:(quadro,d)=>desenharEvolucao(quadro,d,estado.I,ui,""),
             grafico:(quadro,legenda,d)=>carregarLwc().then(LC=>{
               if(quadro.isConnected)graficoEvolucao(LC,quadro,legenda,d,false);
             }).catch(()=>{quadro.textContent=L("Não deu para carregar o gráfico.","Couldn't load the chart.");})});
+          if(!estado.complementos){
+            const detalhes=document.createElement("details");
+            detalhes.className="cartao ren-extra";
+            detalhes.innerHTML='<summary>'+L("Operações, proventos e detalhes","Trades, payouts and details")+'</summary>';
+            const bloco=document.createElement("div");
+            detalhes.append(bloco);
+            pr.append(detalhes);
+            detalhes.ontoggle=()=>{
+              if(detalhes.open&&!bloco.childElementCount)desenharResumo(bloco,true);
+            };
+            if(area==="ativos"){
+              if(ui.sel)detalhes.open=true;
+              window.RealTermsFundamentos.montar(el("cart-dre"),{X,abertos:estado.carteira.posicoes.filter(p=>!fundos[p.t]&&!extras[p.t]&&!CONHECIDOS[p.t]?.catalogo).map(p=>p.t),preferencias:ui});
+            }
+          }
           desenharLista();
           if(compraDireta)irCompra(compraDireta);
         });

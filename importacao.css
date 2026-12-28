@@ -176,3 +176,61 @@ body[data-pagina="carteira"] .assinar-rodape,
  .anual-grupo li {display:block}
  .anual-grupo li>div:last-child {text-align:left;margin-top:6px}
 }
+/* Carteira pessoal. A faixa e a tabela compartilham o peso no saldo atual. */
+.ren-destaques,.ren-graficos,.ren-ativos {font-variant-numeric:tabular-nums}
+.ren-destaques {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.ren-destaques>div+div {border-left:1px solid var(--border);padding-left:24px}
+.ren-destaques span,.ren-destaques small,.ren-ativos small,.ren-anos small,.ren-cab {color:var(--muted);font-size:13px}
+.ren-destaques strong {display:block;font-size:clamp(20px,2vw,30px);font-weight:600;letter-spacing:-.035em;overflow-wrap:anywhere}
+.ren-graficos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ren-graficos>.cartao {margin:0;min-width:0}
+.ren-graficos h2,.ren-ativos h2 {font-size:19px;margin:0}
+.ren-faixa {display:flex;gap:2px;overflow:hidden;border-radius:5px;margin:20px 0 16px;height:18px}
+.ren-graficos ul,.ren-ativos ul {margin:0;padding:0;list-style:none}
+.ren-graficos li {display:grid;grid-template-columns:10px minmax(0,1fr) 56px minmax(90px,auto);align-items:center;gap:10px;padding:6px 0;font-size:14px}
+.ren-graficos li i {width:10px;height:10px;border-radius:3px}
+.ren-graficos li :is(b,span:last-child) {text-align:right}
+.ren-anos {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;margin-top:16px}
+.ren-anos button {grid-column:1/-1;font:inherit;display:grid;grid-template-columns:auto 1fr minmax(125px,auto);align-items:center;gap:10px;padding:10px;border-radius:7px;border:1px solid transparent;background:transparent;text-align:right;cursor:pointer}
+.ren-anos button[aria-pressed=true],.ren-anos button:hover {background:var(--accent-soft);border-color:var(--accent)}
+.ren-anos small,.ren-ativos small {display:block}
+.ren-eixo {height:13px;position:relative}
+.ren-eixo::after {content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--muted)}
+.ren-eixo i {position:absolute;background:var(--pos);left:50%;height:100%;border-radius:0 3px 3px 0}
+.ren-eixo .perda {left:auto;right:50%;background:var(--neg);border-radius:3px 0 0 3px}
+.ren-ativos :is(select,input) {background:var(--surface-2);color:inherit;font:inherit;border:1px solid var(--border);padding:8px 12px;border-radius:7px;min-width:0}
+.ren-ativos summary {cursor:pointer;color:var(--accent);font-weight:600;margin-top:15px}
+.ren-ativos p {font-size:14px}
+.ren-ativos li,.ren-cab {display:grid;grid-template-columns:minmax(0,1.6fr) 1fr 1fr .7fr;gap:2px 14px;padding:12px 0;text-align:right;align-items:baseline}
+.ren-ativos li {border-top:1px solid var(--border)}
+.ren-cab span:first-child,.ren-nome,.ren-ativos .ren-datas {text-align:left;overflow-wrap:anywhere}
+.ren-ativos .ren-datas {grid-column:1/-1;font-size:12px}
+.ren-editor fieldset {border:0;max-width:560px;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0;margin:12px 0}
+.ren-editor legend {font-weight:600;overflow-wrap:anywhere}
+.ren-editor label {display:grid;gap:4px;min-width:0;font-size:13px}
+.ren-extra>summary {cursor:pointer;font-weight:600}
+.ren-extra[open]>summary {margin-bottom:14px}
+@media(max-width:800px){
+ .ren-graficos {grid-template-columns:minmax(0,1fr)}
+ .ren-destaques {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .ren-destaques>div:first-child {grid-column:1/-1}
+ .ren-destaques>div+div {border:0;padding:0}
+ .ren-destaques strong {font-size:clamp(15px,3.9vw,20px)}
+ .ren-destaques>div:first-child strong {font-size:25px}
+}
+@media(max-width:600px){
+ .ren-ativos li {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;font-size:14px;overflow-wrap:anywhere}
+ .ren-ativos li div:nth-child(3) {text-align:left}
+ .ren-ativos li div:nth-child(n+3) {font-weight:600}
+ .ren-ativos li div:nth-child(3)::before {content:attr(data-legenda);font-weight:400;color:var(--muted)}
+ .ren-cab {display:none}
+ .ren-graficos li {font-size:13px;gap:6px;grid-template-columns:10px minmax(0,1fr) auto auto}
+ .ren-anos button {padding:8px;font-size:14px;grid-template-columns:auto 1fr auto}
+ .ren-ativos .cart-titulo {flex-wrap:wrap}
+ .ren-destaques small,.ren-destaques span {font-size:12px}
+}
+
+@supports (grid-template-columns:subgrid){
+ .ren-anos button {grid-template-columns:subgrid}
+}
+.cart-pagina #cart-resumo + #cart-caixa {margin-top:16px}

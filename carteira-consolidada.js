@@ -108,7 +108,8 @@
         fixos.set(a.chave,a);
       }
     }
-    const calculo=C.consolidar(Array.from(livro.values()).flat(),seriesLivro,indices,usd,op.taxa);
+    const fluxo=window.RealTermsRendimento.acumulador();
+    const calculo=C.consolidar(Array.from(livro.values()).flat(),seriesLivro,indices,usd,op.taxa,fluxo.registrar);
     const cotados=new Map();
     for(const p of calculo.carteira.posicoes){
       const a=repostos.get(p.t),chave=chaveCodigo(p.t);
@@ -145,7 +146,7 @@
         substituidos.push(x.nome);
         continue;
       }
-      fixos.set(chave,{chave,g:anterior?.g||g,nome:x.nome,valor:x.valor,custo:x.aplicado??null,dia:x.dia,fonte:"manual",venc:x.fim});
+      fixos.set(chave,{chave,codigo,g:anterior?.g||g,nome:x.nome,valor:x.valor,custo:x.aplicado??null,dia:x.dia,fonte:"manual",venc:x.fim});
     }
     const listaFixa=Array.from(fixos.values());
     const dias=calculo.diaria.datas;
@@ -177,9 +178,11 @@
     }
     const maisRecente=Object.keys(anuais).sort().reverse().find(ano=>anuais[ano].proventos?.length);
     const proventos=maisRecente?window.RealTermsConsolidado.totais(anuais[maisRecente]).renda/100:null;
-    return {total,posicoes,data,incertos,calculo,historico,conflitos,substituidos,semAtualizar,
+    const r={total,posicoes,data,incertos,calculo,historico,conflitos,substituidos,semAtualizar,
       retornoCompleto:!cobertura&&dias.length>0,fixos:listaFixa.length,repostos:repostos.size,
       proventos,anoProventos:maisRecente,series:seriesLivro};
+    r.resultados=window.RealTermsRendimento.resultados(r,base,{...op,usd},fluxo.ativos);
+    return r;
   }
   function seriePatrimonio(d,fixos,inicio,taxa){
     const datas=Array.from(new Set([...d.datas,...fixos.map(x=>x.dia),...(inicio?[inicio]:[])]))
@@ -233,54 +236,45 @@
         (ganho==null?(p.valor==null?"–":L("Custo pendente","Cost needed")):sinal(ganho,din)+' · '+pct(ganho/p.custo))+sub+
         '</td><td>'+referencia+'</td></tr>';
     }).join("");
-    const porClasse=new Map();
-    for(const p of r.posicoes)porClasse.set(p.g,(porClasse.get(p.g)||0)+(p.valor||0));
-    function barras(itens){
-      const maior=Math.max(0,...itens.map(x=>x.valor||0));
-      return '<ol>'+itens.map(x=>'<li><span>'+esc(x.nome)+'</span><strong>'+din(x.valor)+
-        '</strong><span>'+(x.valor!=null&&r.total>0?X.pct(x.valor/r.total,1):"–")+'</span>'+
-        '<i aria-hidden="true" style="width:'+(maior&&x.valor!=null?100*x.valor/maior:0)+'%"></i></li>').join("")+'</ol>';
-    }
-    const classes=Array.from(porClasse,([g,valor])=>({nome:nome(g),valor})).sort((a,b)=>b.valor-a.valor);
+    window.RealTermsRendimento.painel(c,r,{...op,nome});
     const ajuda=r.fixos?L("Inclui os últimos saldos informados. Confira a data de cada ativo.","Includes the latest reported balances. Check each holding’s date."):"";
     const qtdIncerta=r.incertos?'<p class="des-cobertura">'+r.incertos+
       L(" posições sem valor confirmado. O total usa os valores disponíveis."," holdings lack verified values. The total uses available values.")+'</p>':"";
-    c.innerHTML='<section class="cartao sim-bloco"><h2>'+L("Carteira consolidada","Consolidated portfolio")+'</h2>'+
-      '<div class="sim-kpis"><div class="sim-kpi"><span class="sim-kpi-rot">'+L("Patrimônio consolidado","Total portfolio value")+
-      '</span><b>'+din(r.posicoes.length===r.incertos&&r.incertos?null:r.total)+'</b><small>'+r.posicoes.length+
-      L(" posições"," holdings")+(r.data?" · "+X.data(r.data):"")+'</small></div>'+
-      (r.proventos!=null?'<div class="sim-kpi"><span class="sim-kpi-rot">'+L("Proventos no extrato","Statement payouts")+
-        ' · '+r.anoProventos+'</span><b>'+esc("R$ "+X.nf(2).format(r.proventos))+'</b></div>':"")+'</div>'+
-      (ajuda?'<p class="mudo">'+ajuda+'</p>':"")+qtdIncerta+
+    if(qtdIncerta)c.querySelector(".ren-destaques").insertAdjacentHTML("afterend",qtdIncerta);
+    c.insertAdjacentHTML("beforeend",'<details class="cartao ren-extra"><summary>'+L("Custos e fontes dos saldos","Costs and balance sources")+'</summary>'+
+      (ajuda?'<p class="mudo">'+ajuda+'</p>':"")+
       (r.conflitos.length?'<details><summary>'+L("Conferência dos saldos da B3","B3 balance reconciliation")+
         '</summary><p>'+L("A posição do extrato substitui os lançamentos anteriores quando as quantidades divergem.","The statement position replaces earlier trades when quantities differ.")+
         ' '+esc(r.conflitos.join(", "))+'</p></details>':"")+
       (r.semAtualizar.length?'<p class="des-cobertura">'+L("Último saldo do extrato. Faltam cotações para aplicar operações mais recentes em ","Latest statement balance. Newer trades need quotes for ")+
         esc(r.semAtualizar.join(", "))+'</p>':"")+
       (r.substituidos.length?'<p class="mudo">'+L("Saldos já representados na carteira","Balances already represented in the portfolio")+
-        ' · '+esc(r.substituidos.join(", "))+'</p>':"")+'</section>'+
-      (r.posicoes.length?'<section class="cartao distribuicao"><h2>'+L("Composição da carteira","Portfolio composition")+'</h2>'+
-        '<div class="cons-composicao"><div><h3>'+L("Por classe","By class")+'</h3>'+barras(classes)+'</div>'+
-        '<div><h3>'+L("Por ativo","By holding")+'</h3>'+barras(r.posicoes)+'</div></div></section>':"")+
-      (area!=="ativos"?'<section class="cartao" data-evolucao hidden></section>':"")+
-      (linhas?'<section class="cartao"><h2>'+L("Todos os ativos","All holdings")+'</h2>'+
+        ' · '+esc(r.substituidos.join(", "))+'</p>':"")+
+      (linhas?
         '<div class="tabela-wrap cart-tabela" tabindex="0" role="region" aria-label="'+L("Posições consolidadas","Consolidated holdings")+'"><table><thead><tr>'+
         [["Ativo","Asset"],["Classe","Class"],["Valor","Value"],["Peso","Weight"],["Custo","Cost"],["Valorização","Gain"],["Origem e data","Source and date"]]
-          .map(k=>'<th scope="col">'+L(...k)+'</th>').join("")+'</tr></thead><tbody>'+linhas+'</tbody></table></div></section>':"");
-    const alvo=c.querySelector("[data-evolucao]");
-    if(!alvo)return;
-    if(r.retornoCompleto){
-      alvo.hidden=false;
-      desempenho(alvo,r.calculo.diaria);
-    }else if(r.historico.datas.length&&r.historico.valor.some(Number.isFinite)){
-      alvo.hidden=false;
-      alvo.innerHTML='<h2>'+L("Evolução do patrimônio consolidado","Consolidated portfolio value over time")+'</h2>'+
-        '<p class="mudo">'+L("A linha de cobertura parcial mostra os saldos disponíveis antes da primeira data em comum. A comparação com Ibovespa e CDI exige histórico e fluxos completos da carteira.",
-          "The partial-coverage line uses balances available before the first common date. Comparing with Ibovespa and CDI requires complete portfolio history and cash flows.")+'</p>'+
-        '<div class="grafico-lwc cart-grafico" data-plot></div><div class="legenda" data-legenda></div>';
-      grafico(alvo.querySelector("[data-plot]"),alvo.querySelector("[data-legenda]"),r.historico);
-    }
+          .map(k=>'<th scope="col">'+L(...k)+'</th>').join("")+'</tr></thead><tbody>'+linhas+'</tbody></table></div>':"")+'</details>');
+    if(area==="ativos"||!r.historico.datas.length)return;
+    const graf=document.createElement("details");
+    graf.className="cartao ren-extra";
+    graf.innerHTML='<summary>'+(r.retornoCompleto?L("Evolução, Ibovespa e CDI","History, Ibovespa and CDI"):L("Evolução do patrimônio","Portfolio value history"))+'</summary><div data-evolucao></div>';
+    c.insertBefore(graf,c.querySelector(".ren-extra"));
+    const alvo=graf.querySelector("[data-evolucao]");
+    graf.ontoggle=()=>{
+      if(!graf.open||alvo.childElementCount)return;
+      if(r.retornoCompleto){
+        alvo.hidden=false;
+        desempenho(alvo,r.calculo.diaria);
+      }else if(r.historico.datas.length&&r.historico.valor.some(Number.isFinite)){
+        alvo.hidden=false;
+        alvo.innerHTML='<h2>'+L("Evolução do patrimônio consolidado","Consolidated portfolio value over time")+'</h2>'+
+          '<p class="mudo">'+L("A linha de cobertura parcial mostra os saldos disponíveis antes da primeira data em comum. A comparação com Ibovespa e CDI exige histórico e fluxos completos da carteira.",
+            "The partial-coverage line uses balances available before the first common date. Comparing with Ibovespa and CDI requires complete portfolio history and cash flows.")+'</p>'+
+          '<div class="grafico-lwc cart-grafico" data-plot></div><div class="legenda" data-legenda></div>';
+        grafico(alvo.querySelector("[data-plot]"),alvo.querySelector("[data-legenda]"),r.historico);
+      }
+    };
   }
 
-  window.RealTermsCarteiraConsolidada={codigoTesouro,extrato,conferir,seriePatrimonio,movimentos,montar,painel};
+  window.RealTermsCarteiraConsolidada={chaveCodigo,codigoTesouro,extrato,conferir,seriePatrimonio,movimentos,montar,painel};
 })();

@@ -1,7 +1,7 @@
 // Mesmas posições vistas por extrato, operações e saldos declarados.
 const assert=require("node:assert/strict");
 global.window={};
-for(const f of ["carteira","excel-b3","consolidado-b3","carteira-consolidada","impostos"])require("../"+f);
+for(const f of ["carteira","excel-b3","consolidado-b3","rendimento-carteira","carteira-consolidada","impostos"])require("../"+f);
 const U=window.RealTermsCarteiraConsolidada;
 const op={titulos:[{t:"TS290301",tipo:"selic",nome:"Tesouro Selic 2029",venc:"2029-03-01"}],
   classe:()=>"acoes",rotulo:t=>t,resolver:t=>t.trim().toUpperCase(),taxa:()=>5};
@@ -49,3 +49,35 @@ const doisAnos=calc({anuais:{...base.anuais,"2026":{
 assert.ok(!doisAnos.posicoes.some(x=>x.codigo==="CDBTESTE"));
 assert.ok(doisAnos.posicoes.some(x=>x.t==="TEST3"));
 console.log("OK · patrimônio sem duplicidade, posição inicial, vendas, renda fixa, Tesouro, proventos e moeda");
+
+// O saldo que atravessa a virada do ano só rende a diferença a partir do fechamento.
+const anual=(r,ano)=>r.resultados.anos.find(x=>x.ano===ano);
+const puro=calc({bens:[]},[compra,venda],{TEST3:acao});
+assert.deepEqual(puro.resultados.anos.map(x=>[x.ano,x.ganho]),[["2026",30],["2025",10]]);
+assert.ok(Math.abs(anual(puro,"2025").linhas[0].pct-1/9)<1e-9);
+assert.ok(Math.abs(anual(puro,"2026").linhas[0].pct-.30)<1e-9);
+assert.equal(puro.resultados.total.ganho,40);
+assert.equal(puro.resultados.total.parcial,false);
+const fechado=calc({bens:[]},[compra,{...venda,quantidade:10}],{TEST3:{...acao,pv:[[dias[1],.5,"dividendo",dias[2]]]}});
+assert.equal(fechado.posicoes.length,0);
+assert.equal(anual(fechado,"2026").linhas[0].p.encerrada,true);
+assert.equal(anual(fechado,"2026").ganho,35);
+assert.equal(fechado.resultados.total.ganho,45);
+const aporte=calc({bens:[]},[compra,{...compra,data:dias[1],preco:12,custos:2}],{TEST3:acao});
+assert.equal(anual(aporte,"2026").ganho,38);
+const perda=calc({bens:[]},[compra],{TEST3:{...acao,precos:[9,8,7]}});
+assert.equal(anual(perda,"2025").ganho,0);
+assert.equal(anual(perda,"2026").ganho,-20);
+assert.equal(perda.resultados.total.ganho,-20);
+
+// Saldo de abertura e proventos agregados do extrato não são um resultado anual.
+assert.equal(anual(semCompra,"2025").ganho,null);
+assert.equal(anual(semCompra,"2026").ganho,30);
+assert.equal(semCompra.resultados.total.parcial,true);
+const informado={...base,rendimentos:{"2026":{"codigo:cdbteste":{ganho:20,pct:.1},"codigo:test3":{ganho:99,pct:.99}}}};
+const completo=calc(informado,[venda],{TEST3:acao});
+assert.equal(anual(completo,"2026").ganho,50);
+assert.equal(anual(completo,"2026").linhas.find(x=>x.manual).pct,.1);
+assert.equal(completo.resultados.total.ganho,50);
+assert.equal(anual(calc(informado,[venda],{TEST3:acao},true),"2026").ganho,6);
+console.log("OK · rendimento por ano, ativo, aportes, vendas, proventos e informe em reais");

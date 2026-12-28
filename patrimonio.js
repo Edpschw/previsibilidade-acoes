@@ -12,6 +12,11 @@
       (x.codigo==null||typeof x.codigo==="string"&&x.codigo.length<=70)&&valido(x.valor)&&(x.aplicado==null||valido(x.aplicado))&&C.dataValida(x.dia)&&(!x.fim||C.dataValida(x.fim)))) throw Error("dados");
     if(base.meta!=null&&!valido(base.meta)) throw Error("meta");
     if(base.anuais)window.RealTermsConsolidado.validar(base.anuais);
+    for(const [ano,itens] of Object.entries(base.rendimentos||{})){
+      if(!/^(19|20)\d{2}$/.test(ano)||!itens||typeof itens!=="object"||Array.isArray(itens)||
+        !Object.values(itens).every(x=>Number.isFinite(x?.ganho)&&Math.abs(x.ganho)<=1e13&&
+          (x.pct==null||Number.isFinite(x.pct))))throw Error("rendimentos");
+    }
     if(base.foto){
       const {dia,itens}=base.foto;
       if(!C.dataValida(dia)||!Array.isArray(itens)||!itens.length||itens.length>500||
@@ -78,6 +83,17 @@
     };
     const {foto,bens,meta}=base;
     op.base=base;
+    op.guardar=(ano,valores,status)=>{
+      const rendimentos={...base.rendimentos};
+      const itens={...rendimentos[ano]};
+      for(const [chave,resultado] of Object.entries(valores)){
+        if(resultado)itens[chave]=resultado;
+        else delete itens[chave];
+      }
+      if(Object.keys(itens).length)rendimentos[ano]=itens;
+      else delete rendimentos[ano];
+      gravar({...base,rendimentos},status,L("Rendimentos salvos","Gains saved")+" · "+ano);
+    };
     op.complementos=!!foto||bens.length>0||Object.keys(base.anuais||{}).length>0;
     op.fotoSalva=!!foto;
     const local=L("Somente neste navegador. Os saldos não sincronizam com a conta.","This browser only. Balances do not sync with your account.");

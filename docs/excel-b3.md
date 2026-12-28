@@ -241,3 +241,18 @@ consulta falha. O catálogo mostra a última data por ativo.
 Retorno parcial sem dividendos, staking, taxas não lançadas nem impostos.
 Preços em dólar são convertidos na data de avaliação de cada posição.
 Testes em tests/mundo_carteira.js.
+
+## Rendimento por ano e ativo
+
+Em Desempenho, selecione um ano nas barras ou na lista acima dos ativos.
+O saldo e o peso mostram a composição atual. O resultado do ano inclui também
+posições encerradas. A conta de cada dia usa a variação do saldo mais vendas
+e proventos reconhecidos, menos compras, com os custos já aplicados aos fluxos.
+O percentual encadeia os retornos diários sobre o saldo anterior mais as compras.
+O acumulado soma os ganhos em dinheiro, arredondados por ativo e ano.
+
+Um saldo de fechamento abre a medição. Sozinho, não informa o rendimento
+daquele ano. O painel sinaliza a cobertura parcial e permite completar valores
+em reais pelo informe da instituição, com percentual opcional. Esses dados
+ficam no navegador, por conta. A apuração automática tem prioridade. Os
+proventos agregados da B3 servem para conferência e não entram em duplicidade.
