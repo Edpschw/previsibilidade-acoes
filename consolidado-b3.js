@@ -82,6 +82,7 @@
           x.vencimento=data("vencimento");
           x.codigo=texto(td?"codigo isin":"codigo");
         }
+        x.aplicado=dinheiro(get("valor aplicado"));
         if(rf){
           x.emissor=texto("emissor");
           x.emissao=data("data de emissao");
@@ -93,7 +94,6 @@
           if(td){
             x.bruto=dinheiro(get("valor bruto"));
             x.liquido=dinheiro(get("valor liquido"));
-            x.aplicado=dinheiro(get("valor aplicado"));
           }else{
             x.codigo=texto("codigo de negociacao").toUpperCase();
             exigir(/^[A-Z0-9]{4}\d{1,2}$/.test(x.codigo),"saldo");
@@ -135,6 +135,15 @@
     exigir(Number.isSafeInteger(patrimonio)&&Number.isSafeInteger(renda),"valor");
     return {patrimonio,renda,n:pos.length};
   }
+  function variacao(valor,base){
+    return base>0 ? {ganho:valor-base,pct:(valor-base)/base} : null;
+  }
+  function valorizacao(x){
+    const base=x.aplicado>0 ? x.aplicado : x.custoManual;
+    if(!(base>0))return null;
+    return {base,...variacao(x.valor,base),
+      liquida:x.liquido==null?null:variacao(x.liquido,base)};
+  }
   function validar(anuais){
     exigir(anuais&&typeof anuais==="object"&&!Array.isArray(anuais));
     for(const [ano,grupos] of Object.entries(anuais)){
@@ -143,6 +152,7 @@
         exigir(Object.hasOwn(classes,g)&&Array.isArray(itens)&&itens.length>0&&itens.length<=5000);
         for(const x of itens){
           exigir(typeof x.produto==="string"&&Number.isSafeInteger(x.valor)&&x.valor>=0);
+          if(x.custoManual!=null)exigir(Number.isSafeInteger(x.custoManual)&&x.custoManual>0&&x.custoManual<=1e15);
           for(const k of ["vencimento","emissao"])if(x[k])exigir(window.RealTermsCarteira.dataValida(x[k]));
           for(const k of ["mtm","curva","bruto","liquido","aplicado","fechamento"])if(x[k]!=null)exigir(Number.isSafeInteger(x[k])&&x[k]>=0);
         }
@@ -153,7 +163,29 @@
   }
   function atualizar(anuais,ano,grupos){
     exigir(Object.keys(grupos).length);
-    return validar({...anuais,[ano]:{...anuais[ano],...grupos}});
+    const anterior=anuais[ano]||{},novo={...anterior};
+    // Preserva o custo preenchido quando a linha é idêntica e única nas duas versões.
+    const chave=({custoManual,...linha})=>JSON.stringify(
+      Object.entries(linha).filter(([,v])=>v!=null).sort(([a],[b])=>a.localeCompare(b))
+    );
+    for(const [g,itens] of Object.entries(grupos)){
+      if(!anterior[g]?.some(x=>x.custoManual)){
+        novo[g]=itens;
+        continue;
+      }
+      const custos=new Map(),contagem=new Map();
+      for(const x of anterior[g]){
+        const k=chave(x);
+        custos.set(k,custos.has(k)?null:x.custoManual);
+      }
+      const chaves=itens.map(chave);
+      for(const k of chaves)contagem.set(k,(contagem.get(k)||0)+1);
+      novo[g]=itens.map((x,i)=>{
+        const k=chaves[i],custo=custos.get(k);
+        return custo&&contagem.get(k)===1?{...x,custoManual:custo}:x;
+      });
+    }
+    return validar({...anuais,[ano]:novo});
   }
   const ordem=grupos=>Object.keys(grupos).sort((a,b)=>
     Number(a==="proventos")-Number(b==="proventos")||somar(grupos[b])-somar(grupos[a]));
@@ -162,6 +194,13 @@
     const nome=g=>L(...classes[g]);
     const moeda=v=>v==null?"–":"R$ "+X.nf(2).format(v/100);
     const qtd=new Intl.NumberFormat(X.locale(),{maximumFractionDigits:8});
+    const sinal=v=>(v>0?"+":v<0?"−":"")+moeda(Math.abs(v));
+    const semCusto=L("Custo de aquisição pendente","Acquisition cost needed");
+    function ganho(r){
+      if(!r)return "–";
+      return '<span class="'+(r.ganho>0?"pos":r.ganho<0?"neg":"")+'">'+sinal(r.ganho)+' · '+
+        (r.pct>0?"+":"")+X.pct(r.pct,2)+'</span>';
+    }
     function resumo(grupos){
       const t=totais(grupos);
       return '<div class="b3-resumo"><span>'+L("Patrimônio no relatório","Statement holdings")+
@@ -176,9 +215,11 @@
       if(td)detalhes.push(L("Aplicado ","Invested ")+moeda(x.aplicado),L("Bruto ","Gross ")+moeda(x.bruto),L("Líquido ","Net ")+moeda(x.liquido));
       if(rf)detalhes.push("MTM "+moeda(x.mtm),L("Curva ","Accrual ")+moeda(x.curva));
       if(x.fechamento!=null)detalhes.push(L("Fechamento ","Close ")+moeda(x.fechamento));
+      const r=p?null:valorizacao(x);
       const criterio=rf?(x.mtm!=null?"MTM":L("Curva","Accrual")):p?L("Líquido","Net"):L("Atualizado","Statement value");
       return '<li><div><b>'+esc([x.codigo,x.produto].filter(Boolean).join(" · "))+'</b><small>'+
-        esc(detalhes.filter(Boolean).join(" · "))+'</small></div><div><strong>'+moeda(x.valor)+'</strong><small>'+criterio+'</small></div></li>';
+        esc(detalhes.filter(Boolean).join(" · "))+'</small></div><div><strong>'+moeda(x.valor)+'</strong><small>'+criterio+'</small>'+
+        (p?"":'<small>'+ (r?ganho(r):semCusto)+'</small>')+'</div></li>';
     }
     function lista(grupos,revisao){
       const t=totais(grupos);
@@ -191,9 +232,39 @@
           itens.map(x=>linha(x,g)).join("")+'</ul></details></div>';
       }).join("");
     }
+    const posicoes=grupos=>Object.entries(grupos).filter(([g])=>g!=="proventos").flatMap(([g,itens])=>
+      itens.map((x,i)=>({g,i,x,r:valorizacao(x)})));
+    function resultado(grupos){
+      const pos=posicoes(grupos);
+      if(!pos.length)return "";
+      pos.sort((a,b)=>(b.r?.ganho??-Infinity)-(a.r?.ganho??-Infinity)||b.x.valor-a.x.valor);
+      const linhas=pos.map(({x,g,r})=>'<tr><th scope="row">'+esc(x.produto)+'</th>'+
+        '<td>'+esc([nome(g),x.codigo,x.emissor].filter(Boolean).join(" · "))+'</td>'+
+        '<td class="num">'+moeda(r?.base)+'</td><td class="num">'+moeda(x.valor)+'</td>'+
+        '<td class="num">'+(r?ganho(r):semCusto)+
+        (r?.liquida?'<small class="cart-sub">'+L("Líquida ","Net ")+ganho(r.liquida)+'</small>':'')+'</td></tr>').join("");
+      return '<h3>'+L("Valorização por ativo","Gain by holding")+'</h3><p class="mudo">'+
+        L("Diferença entre o valor atualizado no relatório e o custo das unidades em carteira. O percentual é sobre esse custo. Para o Tesouro, mostramos também a diferença pelo valor líquido quando informado.",
+        "Change from the acquisition cost of the units held to the statement value. The percentage is based on that cost. Treasury holdings also show the change using the net statement value when supplied.")+'</p>'+
+        '<div class="tabela-wrap cart-tabela"><table><thead><tr>'+
+        [["Ativo","Asset"],["Classe / código","Class / code"],["Custo","Cost"],["Valor no relatório","Statement value"],["Valorização","Gain"]]
+          .map(k=>'<th scope="col">'+L(...k)+'</th>').join("")+
+        '</tr></thead><tbody>'+linhas+'</tbody></table></div>';
+    }
+    function editor(grupos){
+      const editaveis=posicoes(grupos).filter(({x})=>!(x.aplicado>0));
+      if(!editaveis.length)return "";
+      const campos=editaveis.map(({g,i,x})=>'<label><span>'+esc([nome(g),x.produto,x.codigo,x.emissor].filter(Boolean).join(" · "))+
+        ' <small>· '+L("Saldo ","Holding ")+moeda(x.valor)+'</small></span><input type="number" min="0.01" max="10000000000000" step="0.01" inputmode="decimal"'+
+        ' data-classe="'+g+'" data-posicao="'+i+'" value="'+(x.custoManual?x.custoManual/100:"")+'"></label>').join("");
+      return '<details class="anual-custos"><summary>'+L("Informar custos de aquisição","Enter acquisition costs")+'</summary><p>'+
+        L("Informe em reais o custo total das unidades de cada posição no encerramento do ano. Deixe em branco se o custo for desconhecido.",
+        "Enter the total BRL cost of the units held at year-end. Leave blank when the cost is unknown.")+'</p>'+
+        '<form>'+campos+'<button class="botao">'+L("Salvar custos","Save costs")+'</button><p role="status"></p></form></details>';
+    }
     const criterio=L("Somamos os valores atualizados das posições. Na renda fixa usamos o valor de mercado (MTM) quando disponível e o da curva nos demais casos. Proventos ficam à parte, sem criar pagamentos ou compras.",
       "Holdings use statement values. Fixed income uses market value (MTM) when available, otherwise accrual value. Payouts are separate. No payments or trades are created.");
-    return {nome,resumo,lista,criterio};
+    return {nome,resumo,lista,criterio,resultado,editor};
   }
 
   function revisar(c,op,dados){
@@ -252,7 +323,7 @@
     const {X,lista,area,fotoSalva}=op,{L}=X;
     const anos=Object.keys(anuais).sort().reverse();
     if(!anos.length)return;
-    const {resumo,lista:itens,criterio}=interfaceAnual(X);
+    const {resumo,lista:itens,criterio,resultado,editor}=interfaceAnual(X);
     const quadro=document.createElement("section");
     quadro.className="cartao anual-b3";
     c.append(quadro);
@@ -271,9 +342,20 @@
           saldos.set(t,(saldos.get(t)||0)+x.qtd);
         }
       corpo.innerHTML=resumo(grupos)+'<p class="mudo">'+L("Dados históricos em reais, só neste navegador. Não entram no saldo atual nem na rentabilidade.","Historical BRL values on this device only. Excluded from current balances and performance.")+'</p>'+
-        '<div class="anual-lista">'+itens(grupos,false)+'</div><p class="mudo">'+criterio+'</p>'+
+        resultado(grupos)+editor(grupos)+'<div class="anual-lista">'+itens(grupos,false)+'</div><p class="mudo">'+criterio+'</p>'+
         '<div class="cart-atalhos">'+(saldos.size&&area==="ativos"?'<button class="link" data-bolsa>'+(!lista.length&&!fotoSalva?L("Criar posição inicial dos ativos de bolsa","Start tracking exchange holdings"):L("Conferir ativos de bolsa","Check exchange holdings"))+'</button>':"")+
         '<button class="link perigo" data-remover-ano>'+L("Remover relatório","Remove statement")+" "+ano+'</button></div><div data-conferir hidden></div>';
+      const formulario=corpo.querySelector(".anual-custos form");
+      if(formulario)formulario.onsubmit=e=>{
+        e.preventDefault();
+        const novo=Object.fromEntries(Object.entries(grupos).map(([g,itens])=>[g,itens.map(x=>({...x}))]));
+        for(const campo of formulario.querySelectorAll("input")){
+          const x=novo[campo.dataset.classe][Number(campo.dataset.posicao)];
+          if(campo.value)x.custoManual=dinheiro(campo.valueAsNumber);
+          else delete x.custoManual;
+        }
+        gravar({...anuais,[ano]:novo},formulario.querySelector("[role=status]"),L("Custos salvos.","Costs saved."),ano);
+      };
       const bolsa=corpo.querySelector("[data-bolsa]");
       if(bolsa)bolsa.onclick=()=>{
         const lugar=corpo.querySelector("[data-conferir]");
@@ -293,5 +375,5 @@
     }
     seletor.onchange=mostrar;mostrar();
   }
-  window.RealTermsConsolidado={classe,reconhecer,extrair,totais,validar,atualizar,revisar,painel};
+  window.RealTermsConsolidado={classe,reconhecer,extrair,totais,variacao,valorizacao,validar,atualizar,revisar,painel};
 })();

@@ -89,7 +89,12 @@ O painel mostra os valores do relatório em reais. Para ações, ETFs e Tesouro
 Direto conta o valor atualizado. O Tesouro também mostra os valores aplicado,
 bruto e líquido. Na renda fixa entra o valor de mercado (MTM) ou, se estiver
 ausente, o valor na curva. A soma dos itens em centavos é conferida com os
-totais informados no rodapé de cada coluna. Proventos são um resumo anual
+totais informados no rodapé de cada coluna. Em **Desempenho**, a valorização por ativo compara o saldo na data do
+relatório com o custo das unidades que estavam em carteira. Usa o valor
+aplicado informado pela B3 e também mostra a valorização líquida dos títulos
+do Tesouro quando disponível. Para as demais posições, informe o custo em
+**Informar custos de aquisição**. O histórico sinaliza os custos pendentes.
+Proventos são um resumo anual
 líquido por produto e evento. Ficam fora do patrimônio, do caixa e da agenda.
 
 Os anos ficam neste navegador, separados por conta. O histórico não cria

@@ -9,7 +9,7 @@
     const C=window.RealTermsCarteira;
     if(!base||!Array.isArray(base.bens)||base.bens.length>500||!base.bens.every(x=>
       typeof x.nome==="string"&&x.nome.length<=70&&Number.isInteger(x.grupo)&&classes[x.grupo]&&
-      valido(x.valor)&&C.dataValida(x.dia)&&(!x.fim||C.dataValida(x.fim)))) throw Error("dados");
+      valido(x.valor)&&(x.aplicado==null||valido(x.aplicado))&&C.dataValida(x.dia)&&(!x.fim||C.dataValida(x.fim)))) throw Error("dados");
     if(base.meta!=null&&!valido(base.meta)) throw Error("meta");
     if(base.anuais)window.RealTermsConsolidado.validar(base.anuais);
     if(base.foto){
@@ -52,6 +52,13 @@
     const {X,uid,lista,area,hoje,conhecidos,carregar,vigente,atualizar,din,usd,I,curva}=op;
     const {esc,L}=X, chave="realterms-patrimonio-v1:"+(uid||"local");
     const brl=v=>"R$ "+X.nf(2).format(v);
+    const ganho=(valor,base,moeda)=>{
+      const r=window.RealTermsConsolidado.variacao(valor,base);
+      if(!r)return L("Custo de aquisição pendente","Acquisition cost needed");
+      const sinal=r.ganho>0?"+":r.ganho<0?"−":"";
+      const classe=r.ganho>0?"pos":r.ganho<0?"neg":"";
+      return '<span class="'+classe+'">'+sinal+moeda(Math.abs(r.ganho))+' · '+sinal+X.pct(Math.abs(r.pct),2)+'</span>';
+    };
     const aviso=L("Não foi possível salvar. Reabra a carteira e confira o armazenamento local.","Could not save. Reopen the portfolio and check local storage.");
     let antigo,base;
     try{
@@ -139,10 +146,25 @@
         op.mostrarSaldo(d,!!faltas.length);
         saida.innerHTML='<h3>'+din(d.valor.at(-1))+' · '+X.data(fim)+'</h3>'+
           (faltas.length?'<p class="des-cobertura">'+L("Preço defasado ou cobertura parcial","Stale price or partial coverage")+' · '+esc(faltas.map(p=>p.t).join(", "))+'</p>':"")+
-          '<div class="tabela-wrap"><table><thead><tr><th>'+L("Ativo","Asset")+'</th><th>'+L("Quantidade atual","Units now")+'</th><th>'+L("Valor","Value")+'</th><th>'+L("Peso","Weight")+'</th></tr></thead><tbody>'+
-          pos.map(p=>'<tr><td>'+esc(p.t)+'</td><td>'+new Intl.NumberFormat(X.locale(),{maximumFractionDigits:6}).format(p.qtd)+'</td><td>'+din(p.valor)+'</td><td>'+X.pct(p.peso,1)+'</td></tr>').join("")+'</tbody></table></div>';
+          '<div class="tabela-wrap"><table><thead><tr><th>'+L("Ativo","Asset")+'</th><th>'+L("Quantidade atual","Units now")+'</th><th>'+L("Valor","Value")+'</th><th>'+L("Peso","Weight")+'</th><th>'+L("Variação desde a posição inicial","Change since opening balance")+'</th></tr></thead><tbody>'+
+          pos.map(p=>'<tr><td>'+esc(p.t)+'</td><td>'+new Intl.NumberFormat(X.locale(),{maximumFractionDigits:6}).format(p.qtd)+'</td><td>'+din(p.valor)+'</td><td>'+X.pct(p.peso,1)+'</td><td>'+ganho(p.valor,p.custo,din)+'</td></tr>').join("")+'</tbody></table></div>';
         if(area==="inicio"||area==="desempenho")curva(painel.querySelector(".saldo-curva"),d);
       }).catch(()=>{saida.textContent=L("Dados insuficientes. Confira a moeda e as datas.","Insufficient data. Check currency and dates.");});
+    }
+    if(area==="desempenho"&&bens.length){
+      op.temBens=true;
+      const quadro=document.createElement("section");
+      quadro.className="cartao";
+      c.append(quadro);
+      const linhas=bens.slice().sort((a,b)=>b.valor-a.valor).map(x=>
+        '<tr><th scope="row">'+esc(x.nome)+'</th><td>'+L(...classes[x.grupo])+'</td><td>'+X.data(x.dia)+'</td><td class="num">'+
+        (x.aplicado?brl(x.aplicado):"–")+'</td><td class="num">'+brl(x.valor)+'</td><td class="num">'+ganho(x.valor,x.aplicado,brl)+'</td></tr>').join("");
+      quadro.innerHTML='<h2>'+L("Valorização dos saldos manuais","Gain on manual balances")+'</h2><p class="mudo">'+
+        L("Valores em reais. Cada saldo usa a data informada em Ativos.","Amounts in BRL. Each balance uses the date entered in Holdings.")+'</p>'+
+        '<div class="tabela-wrap"><table><thead><tr>'+
+        [["Ativo","Asset"],["Classe","Class"],["Data do saldo","As of"],["Custo","Cost"],["Saldo","Balance"],["Valorização","Gain"]]
+          .map(k=>'<th scope="col">'+L(...k)+'</th>').join("")+
+        '</tr></thead><tbody>'+linhas+'</tbody></table></div>';
     }
     if(!["inicio","ativos"].includes(area))return;
     const manual=document.createElement("section");
@@ -154,10 +176,11 @@
     const resumo=L("Outros saldos em reais","Other balances in BRL")+(bens.length?" · "+brl(soma):"");
     manual.innerHTML=(alertas.length?'<p class="des-cobertura">'+L("Revisar vencimentos ou saldos há mais de 30 dias sem atualizar","Review maturities or balances older than 30 days")+' · '+esc(alertas.map(x=>x.nome).join(", "))+'</p>':"")+
       '<details '+(area==="ativos"?"open":"")+'><summary>'+resumo+'</summary><p>'+local+' '+L("Valores manuais separados do desempenho e das posições cotadas. Evite repetir ativos.","Manual values stay separate from performance and quoted holdings. Avoid duplicates.")+'</p>'+
-      bens.map((x,i)=>({...x,i})).sort((a,b)=>b.valor-a.valor).map(x=>'<p><strong>'+esc(x.nome)+'</strong> · '+L(...classes[x.grupo])+' · '+brl(x.valor)+' · '+X.data(x.dia)+(x.fim?' · '+L("Vencimento","Maturity")+' '+X.data(x.fim):'')+
+      bens.map((x,i)=>({...x,i})).sort((a,b)=>b.valor-a.valor).map(x=>'<p><strong>'+esc(x.nome)+'</strong> · '+L(...classes[x.grupo])+' · '+brl(x.valor)+' · '+X.data(x.dia)+(x.aplicado?' · '+ganho(x.valor,x.aplicado,brl):"")+(x.fim?' · '+L("Vencimento","Maturity")+' '+X.data(x.fim):'')+
       ' <button class="link" data-alterar="'+x.i+'">'+L("Atualizar","Update")+'</button> <button class="link" data-remover="'+x.i+'">'+L("Remover","Remove")+'</button></p>').join("")+
       '<form class="cx-form"><label>'+L("Classe","Class")+'<select name="grupo">'+classes.map((x,i)=>'<option value="'+i+'">'+L(...x)+'</option>').join("")+'</select></label>'+
       '<label>'+L("Nome","Name")+'<input name="nome" maxlength="70" required></label><label>'+L("Saldo (R$)","Balance (BRL)")+'<input name="valor" type="number" min="0.01" step="0.01" required></label>'+
+      '<label>'+L("Custo de aquisição (R$, opcional)","Acquisition cost (BRL, optional)")+'<input name="aplicado" type="number" min="0.01" step="0.01"></label>'+
       '<label>'+L("Data do saldo","As of")+'<input name="dia" type="date" required max="'+hoje+'" value="'+hoje+'"></label>'+
       '<label>'+L("Vencimento opcional","Optional maturity")+'<input name="fim" type="date"></label><button class="botao">'+L("Adicionar saldo","Add balance")+'</button></form>'+
       (meta?'<p>'+L("Meta dos saldos manuais","Manual balances goal")+' · '+brl(meta)+' · '+X.pct(soma/meta,1)+'</p>':"")+
@@ -169,7 +192,7 @@
     });
     manual.querySelectorAll("[data-alterar]").forEach(b=>b.onclick=()=>{
       idx=+b.dataset.alterar;
-      for(const k of ["grupo","nome","dia","valor","fim"])form.elements[k].value=bens[idx][k]|| (k==="grupo"?0:"");
+      for(const k of ["grupo","nome","dia","valor","aplicado","fim"])form.elements[k].value=bens[idx][k]|| (k==="grupo"?0:"");
       form.querySelector("button").textContent=L("Salvar alteração","Save changes");
       form.elements.valor.focus();
     });
@@ -177,6 +200,7 @@
       e.preventDefault();
       const x=Object.fromEntries(new FormData(form));
       x.nome=x.nome.trim();x.valor=+x.valor;x.grupo=+x.grupo;
+      if(x.aplicado)x.aplicado=+x.aplicado;else delete x.aplicado;
       if(!x.nome||bens.some((y,i)=>i!==idx&&y.grupo===x.grupo&&y.nome.toLowerCase()===x.nome.toLowerCase())){
         status.textContent=L("Use um nome único nesta classe.","Use a unique name in this class.");return;
       }

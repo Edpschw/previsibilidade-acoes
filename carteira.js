@@ -1508,7 +1508,7 @@
       if (!estado.lista.length) {
         if(raiz.classList.contains("com-base")){c.replaceChildren();return;}
         if(area!=="movimentacoes"){
-          c.innerHTML = area==="inicio" ? "" : '<section class="cartao"><p>'+L("Registre a primeira operação para ver seus dados aqui.","Record your first trade to see your data here.")+'</p></section>';
+          c.innerHTML = area==="inicio" || raiz.classList.contains("com-base") ? "" : '<section class="cartao"><p>'+L("Registre a primeira operação para ver seus dados aqui.","Record your first trade to see your data here.")+'</p></section>';
           return;
         }
         c.innerHTML = '<section class="cartao vazio cart-vazio"><p>' + esc(L("Nenhum lançamento ainda.", "No entries yet.")) + "</p><p>" +
@@ -1555,7 +1555,7 @@
       html += '<section class="cartao" id="cart-evolucao"></section>';
       html += '<section class="cartao cart-renda" id="cart-renda"></section>';
       // posições
-      html += '<section class="cartao cart-posicoes"><div class="cart-titulo"><h2>' + esc(L("Posições", "Holdings")) + ' <span class="mudo">' + cart.posicoes.length + "</span></h2>" +
+      html += '<section class="cartao cart-posicoes"><div class="cart-titulo"><h2>' + esc(area==="desempenho"?L("Valorização por ativo","Gain by holding"):L("Posições","Holdings")) + ' <span class="mudo">' + cart.posicoes.length + "</span></h2>" +
         '<a href="#cart-novo" class="botao botao-p" data-acao="ir-form">+ ' + esc(L("Lançamento", "Entry")) + "</a></div>" +
         (cart.posicoes.length ? '<div class="tabela-wrap cart-tabela"><table><thead><tr>' +
           "<th>" + esc(L("Ativo", "Asset")) + "</th><th>" + esc(L("Quantidade", "Quantity")) + "</th><th>" + esc(L("Preço médio", "Avg. cost")) + "</th><th>" + esc(L("Cotação", "Price")) + "</th>" +
@@ -2270,7 +2270,7 @@
         window.RealTermsPatrimonio?.montar(patrimonio,contexto);
         conferencia.anual=contexto.anual;
         conferencia.oferecer=contexto.oferecer;
-        if(contexto.temAnual&& !estado.lista.length&&!contexto.fotoSalva){
+        if((contexto.temAnual||contexto.temBens)&&!estado.lista.length&&!contexto.fotoSalva){
           raiz.classList.add("com-base");
           if(area!=="movimentacoes")raiz.classList.remove("sem-ativos");
         }

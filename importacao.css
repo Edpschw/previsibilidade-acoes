@@ -63,7 +63,8 @@ body[data-pagina="carteira"] .assinar-rodape,
 .cart-pagina:not([data-area="movimentacoes"]):not(.importando):not(.sem-ativos) .cart-central,
 .cart-pagina:not([data-area="movimentacoes"]):not(.lancando) #cart-novo,
 .cart-pagina:not([data-area="movimentacoes"]) #cart-lista,
-.cart-pagina:not([data-area="ativos"]) :is(#cart-dre,.cart-posicoes,.cart-encerradas,#cart-acao),
+.cart-pagina:not([data-area="ativos"]) :is(#cart-dre,#cart-acao),
+.cart-pagina:not(:is([data-area="ativos"],[data-area="desempenho"])) :is(.cart-posicoes,.cart-encerradas),
 .cart-pagina:not([data-area="ativos"]):not(.sem-ativos) #cart-catalogo,
 .cart-pagina:not([data-area="desempenho"]) #cart-caixa,
 .cart-pagina:is([data-area="ativos"],[data-area="movimentacoes"]) :is(#cart-dia,#cart-evolucao,#cart-renda),
@@ -149,6 +150,11 @@ body[data-pagina="carteira"] .assinar-rodape,
 .anual-b3 p {font-size:14px;line-height:1.55;margin:12px 0}
 .anual-b3 :is(input[type=number],select) {font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);padding:8px;border-radius:7px}
 .anual-b3 input[type=checkbox] {width:18px;height:18px;accent-color:var(--accent)}
+.anual-custos {margin:16px 0}
+.anual-custos form {display:grid;gap:12px;max-width:620px}
+.anual-custos label {display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,140px);align-items:center;gap:8px}
+.anual-custos form button {justify-self:start}
+.anual-b3 .cart-tabela tbody th {text-align:left;font-weight:600}
 .anual-lista {font-variant-numeric:tabular-nums;border-top:1px solid var(--border)}
 .anual-grupo {padding:12px 0;border-bottom:1px solid var(--border)}
 .anual-grupo label {display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer;padding-bottom:8px}

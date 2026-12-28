@@ -40,6 +40,20 @@ assert.equal(grupos.fixa[1].indexador,"IPCA");
 assert.equal(grupos.tesouro[0].bruto,100000);
 assert.equal(grupos.tesouro[0].liquido,94000);
 assert.equal(grupos.tesouro[0].qtd,.5);
+assert.deepEqual(A.valorizacao(grupos.tesouro[0]),{
+  base:80000,ganho:20000,pct:.25,liquida:{ganho:14000,pct:.175}
+});
+assert.equal(A.valorizacao(grupos.fixa[0]),null);
+assert.deepEqual(A.valorizacao({...grupos.fixa[0],custoManual:40000}),{
+  base:40000,ganho:-10000,pct:-.25,liquida:null
+});
+const comCusto=structuredClone(grupos);
+comCusto.etf[0].custoManual=40000;
+const salvo=A.atualizar({},ano,comCusto);
+assert.equal(A.atualizar(salvo,ano,grupos)[ano].etf[0].custoManual,40000);
+const diferente=[{...grupos.etf[0],qtd:7}];
+assert.equal(A.atualizar(salvo,ano,{etf:diferente})[ano].etf[0].custoManual,undefined);
+assert.ok(A.atualizar(salvo,ano,{etf:[...grupos.etf,...grupos.etf]})[ano].etf.every(x=>x.custoManual===undefined));
 assert.ok(grupos.proventos.every(x=>!("data" in x)));
 assert.ok(!JSON.stringify(grupos).includes("conta-ficticia"));
 const base=A.atualizar({},ano,grupos);
