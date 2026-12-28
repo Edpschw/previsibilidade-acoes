@@ -87,12 +87,20 @@
     }
     const livro=new Map(porTicker),seriesLivro={...series},fixos=new Map(),repostos=new Map();
     const conflitos=[],semAtualizar=[];
+    const conferencia={comparadas:0,divergencias:[]};
     for(const a of ativos.values()){
       const s=series[a.t],xs=porTicker.get(a.t)||[];
       const q=xs.length?C.quantidadeEm(s,xs,a.dia):0;
-      const bate=xs.some(x=>x.data<=a.dia)&&Math.abs(q-a.qtd)<EPS;
+      const comparavel=a.t&&xs.some(x=>x.data<=a.dia);
+      const bate=comparavel&&Math.abs(q-a.qtd)<EPS;
+      if(comparavel){
+        conferencia.comparadas++;
+        if(!bate){
+          conflitos.push(a.nome);
+          conferencia.divergencias.push({nome:a.nome,dia:a.dia,extrato:a.qtd,lancamentos:q});
+        }
+      }
       if(s&&bate&&s.datas.at(-1)>=a.dia)continue;
-      if(a.t&&xs.some(x=>x.data<=a.dia)&&!bate)conflitos.push(a.nome);
       if(a.t)livro.delete(a.t);
       if(a.qtd<=EPS)continue;
       const lancs=abertura(a,s,xs);
@@ -178,7 +186,7 @@
     }
     const maisRecente=Object.keys(anuais).sort().reverse().find(ano=>anuais[ano].proventos?.length);
     const proventos=maisRecente?window.RealTermsConsolidado.totais(anuais[maisRecente]).renda/100:null;
-    const r={total,posicoes,data,incertos,calculo,historico,conflitos,substituidos,semAtualizar,
+    const r={total,posicoes,data,incertos,calculo,historico,conferencia,conflitos,substituidos,semAtualizar,
       retornoCompleto:!cobertura&&dias.length>0,fixos:listaFixa.length,repostos:repostos.size,
       proventos,anoProventos:maisRecente,series:seriesLivro};
     r.resultados=window.RealTermsRendimento.resultados(r,base,{...op,usd},fluxo.ativos);
@@ -261,7 +269,8 @@
     window.RealTermsRendimento.painel(c,r,{...op,nome});
     const ajuda=r.fixos?L("Inclui os últimos saldos informados. Confira a data de cada ativo.","Includes the latest reported balances. Check each holding’s date."):"";
     const qtdIncerta=r.incertos?'<p class="des-cobertura">'+r.incertos+
-      L(" posições sem valor confirmado. O total usa os valores disponíveis."," holdings lack verified values. The total uses available values.")+'</p>':"";
+      (r.incertos===1?L(" posição sem valor confirmado."," holding lacks a verified value."):L(" posições sem valor confirmado."," holdings lack verified values."))+
+      L(" O total usa os valores disponíveis."," The total uses available values.")+'</p>':"";
     if(qtdIncerta)c.querySelector(".ren-destaques").insertAdjacentHTML("afterend",qtdIncerta);
     c.insertAdjacentHTML("beforeend",'<details class="cartao ren-extra"><summary>'+L("Custos e fontes dos saldos","Costs and balance sources")+'</summary>'+
       (ajuda?'<p class="mudo">'+ajuda+'</p>':"")+

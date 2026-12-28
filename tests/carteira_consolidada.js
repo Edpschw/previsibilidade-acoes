@@ -81,3 +81,42 @@ assert.equal(anual(completo,"2026").linhas.find(x=>x.manual).pct,.1);
 assert.equal(completo.resultados.total.ganho,50);
 assert.equal(anual(calc(informado,[venda],{TEST3:acao},true),"2026").ganho,6);
 console.log("OK · rendimento por ano, ativo, aportes, vendas, proventos e informe em reais");
+
+// Saúde usa a posição consolidada, inclusive quando as operações divergem da B3.
+require("../agenda-carteira");
+require("../saude-carteira");
+const S=window.RealTermsSaude;
+const saude=r=>S.apurar(r,[],dias.at(-1));
+const cobertura=(r,ano="2026")=>S.cobertura(r,anual(r,ano));
+assert.deepEqual(puro.conferencia,{comparadas:0,divergencias:[]});
+assert.deepEqual(conciliada.conferencia,{comparadas:1,divergencias:[]});
+assert.deepEqual(parcial.conferencia.divergencias,[
+  {nome:"TEST3 · Ação de teste",dia:"2025-12-31",extrato:10,lancamentos:4}
+]);
+assert.equal(saude(parcial).custos.length,1);
+assert.equal(saude(parcial).custos[0].t,"TEST3");
+assert.equal(saude(semCotacao).cotacoes.length,1);
+assert.deepEqual(saude(semCotacao).semFonte,["TEST3"]);
+assert.equal(cobertura(semCotacao).fracao,null);
+assert.equal(cobertura(fechado).fracao,null);
+assert.equal(cobertura(perda,"2025").fracao,1);
+assert.equal(cobertura(perda).fracao,1);
+assert.equal(cobertura(conciliada).fracao,104/1424);
+assert.equal(cobertura(completo).fracao,344/1424);
+assert.equal(cobertura(completo,"2025").fracao,0);
+assert.equal(cobertura(calc(informado,[venda],{TEST3:acao},true)).fracao,104/1424);
+const soGanho=calc({...base,rendimentos:{"2026":{"codigo:cdbteste":{ganho:20}}}},[compra,venda],{TEST3:acao});
+assert.equal(cobertura(soGanho).valor,104);
+assert.equal(cobertura(comFoto).valor,0); // Saldo de abertura no ano, resultado parcial.
+const curta={...acao,datas:dias.slice(0,2),precos:[10,12]};
+assert.equal(saude(calc({},[compra],{TEST3:curta})).cotacoes.length,1);
+assert.equal(saude(calc({},[compra,venda],{TEST3:curta})).cotacoes.length,1);
+assert.equal(saude(calc({},[{...compra,data:dias[2]}],{TEST3:curta})).cotacoes[0].motivo,"pendente");
+const semSerie=calc(base,[compra,venda],{});
+assert.equal(saude(semSerie).cotacoes.filter(x=>x.p.t==="TEST3").length,1);
+assert.equal(saude(semSerie).custos.some(p=>p.g==="caixa"),false);
+const direitos=calc({},[compra,{...venda,quantidade:10}],{TEST3:{...acao,
+  pv:[[dias[1],.4,"jcp",null],[dias[1],.3,"dividendo",dias[2]]]}});
+assert.equal(saude(direitos).pendentes.length,1);
+assert.equal(saude(direitos).pendentes[0].motivo,"semData");
+console.log("OK · saúde, divergências, custos, preços, proventos e cobertura por peso");

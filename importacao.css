@@ -262,3 +262,34 @@ body[data-pagina="carteira"] :is(.assinar-rodape,.palco-fundo),
   #cart-lista .cart-botoes {grid-column:1/-1;text-align:left}
   #cart-lista .cart-botoes button {min-height:40px}
 }
+
+/* Saúde da carteira. Cada botão abre a conferência na própria visão geral. */
+.sau-painel {scroll-margin-top:calc(var(--topo-h,100px) + 12px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sau-topo,.sau-grupos>button,.sau-cobertura,.sau-detalhe li {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sau-topo {flex-wrap:wrap;margin:-6px 0 8px}
+.sau-topo h2 {font-size:19px;font-weight:600;margin:0}
+.sau-grupos {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px}
+.sau-grupos>button,.sau-cobertura {min-width:0;background:none;border:none;font:inherit;font-size:14px;color:inherit;cursor:pointer;min-height:44px;padding:8px 0;text-align:left}
+.sau-grupos>button {border-top:1px solid var(--border)}
+.sau-painel button:after {content:"";width:6px;height:6px;flex:none;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-right:3px}
+.sau-painel button[aria-expanded=true]:after {transform:translateY(2px) rotate(225deg);border-color:currentColor}
+.sau-painel button:is(:hover,[aria-expanded=true]) span,.sau-cobertura b {color:var(--accent)}
+.sau-painel b {flex:none;max-width:52%;overflow-wrap:normal;margin-left:auto;text-align:right;font-weight:600}
+.sau-painel .sau-alerta {color:var(--warn)}
+:root[data-theme="light"] .sau-painel .sau-alerta {color:#8c5510}
+.sau-detalhe {font-size:14px;line-height:1.5;padding-top:8px;border-top:1px solid var(--border)}
+.sau-detalhe p {max-width:76ch;margin:8px 0}
+.sau-detalhe ul {margin:8px 0;padding:0;max-height:18rem;overflow:auto}
+.sau-detalhe li {padding:7px 0;flex-wrap:wrap;gap:2px 12px}
+.sau-detalhe li+li {border-top:1px solid var(--border)}
+.sau-detalhe li span {color:var(--muted)}
+.sau-detalhe .link,.sau-detalhe a {display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.sau-detalhe button:after {display:none}
+@media(max-width:1050px){
+ .sau-grupos {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ .sau-topo {margin:0 0 4px;gap:4px}
+ .sau-cobertura {width:100%}
+ .sau-grupos {grid-template-columns:minmax(0,1fr)}
+}

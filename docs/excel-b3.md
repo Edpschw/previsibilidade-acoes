@@ -256,3 +256,24 @@ daquele ano. O painel sinaliza a cobertura parcial e permite completar valores
 em reais pelo informe da instituição, com percentual opcional. Esses dados
 ficam no navegador, por conta. A apuração automática tem prioridade. Os
 proventos agregados da B3 servem para conferência e não entram em duplicidade.
+
+## Saúde da carteira
+
+Na visão geral, abra cada indicador para ver os ativos e a origem do aviso.
+A conferência de quantidades usa o saldo aprovado da B3 e os lançamentos do
+mesmo ativo até a data desse saldo, considerando eventos. Sem pares
+comparáveis, o painel mostra “A comparar”. Uma posição inicial isolada
+não comprova o custo de aquisição. Caixa fica fora da contagem de custos.
+
+As cotações em atraso incluem ativos sem série, com histórico encerrado ou
+defasado e operações à espera de preço. Para a bolsa brasileira, também
+vale a última data de cotações da base. Saldos manuais e renda fixa privada
+não usam essa referência. Os proventos a conferir vêm da agenda pessoal,
+inclusive para posições vendidas. Não confirmam o crédito na corretora.
+
+Ao trocar o ano, a cobertura divide o saldo atual das posições com ganho e
+retorno percentual completos naquele ano pelo patrimônio atual. Um informe
+em reais com as duas medidas conta na visão em reais. Ganho zero e prejuízo
+também contam. Posições encerradas não têm peso e resultados parciais ficam
+fora do numerador. Sem patrimônio positivo ou com posição sem valor conhecido,
+a cobertura é indeterminada. Os demais avisos independem do ano escolhido.

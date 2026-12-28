@@ -63,19 +63,23 @@
     return [...grupos.values()].sort((a,b)=>a.mes.localeCompare(b.mes));
   }
 
-  function montar(c,op) {
-    const {X,cart,series,usd,din,qtd,nomeProvento,preferencias}=op;
-    const {L,esc}=X;
-    const a=apurar(cart,series,Object.values(window.AGENDA?.empresas||{}).flat());
-    const rotulos={receber:L("A receber","Upcoming"),pagos:L("Pagos","Paid"),
-      anuncios:L("Anunciados","Announced"),pendentes:L("A conferir","To review")};
-    const motivos={
+  function motivosPendencia(L){
+    return {
       estimada:L("Data estimada ou sem confirmação","Estimated or unconfirmed date"),
       posicao:L("Confira os lançamentos do ativo","Check the asset entries"),
       semData:L("Sem data de pagamento","No payment date"),
       divergente:L("Confira a divergência entre as fontes","Check source discrepancy"),
       cambio:L("Sem PTAX para a conversão","PTAX rate unavailable")
     };
+  }
+
+  function montar(c,op) {
+    const {X,cart,series,usd,din,qtd,nomeProvento,preferencias}=op;
+    const {L,esc}=X;
+    const a=apurar(cart,series,Object.values(window.AGENDA?.empresas||{}).flat());
+    const rotulos={receber:L("A receber","Upcoming"),pagos:L("Pagos","Paid"),
+      anuncios:L("Anunciados","Announced"),pendentes:L("A conferir","To review")};
+    const motivos=motivosPendencia(L);
     const dia=v=>v ? X.data(v) : "–";
     const porAcao=v=>"R$ "+new Intl.NumberFormat(X.locale(),{minimumFractionDigits:2,maximumFractionDigits:8}).format(v);
     const mes=v=>new Intl.DateTimeFormat(X.locale(),{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(v+"-01"));
@@ -132,5 +136,5 @@
     mostrar();
   }
 
-  window.RealTermsAgendaCarteira={apurar,meses,dataIncerta,montar};
+  window.RealTermsAgendaCarteira={apurar,meses,dataIncerta,montar,motivos:motivosPendencia};
 })();

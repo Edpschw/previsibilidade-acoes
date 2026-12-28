@@ -2048,7 +2048,7 @@
         if (ex.semTaxa) demo.textContent = L("Sem PTAX. Consulte em R$.","PTAX unavailable. Switch to BRL.");
         else {
           if(area==="inicio"){
-            unida.painel(demo,ilustracao,{X,din,sinal,pct,classe,area,hoje,usd,
+            unida.painel(demo,ilustracao,{X,din,sinal,pct,classe,area,hoje,usd,qtd,nomeProvento,
               anoSelecionado:painelExemplo.ano,selecionarAno:ano=>{painelExemplo.ano=ano;}});
             window.RealTermsFundamentos.montar(c.querySelector(".cart-dre"),{X,abertos:["PETR4"],preferencias:painelExemplo,exemplo:true});
           }else{
@@ -2329,7 +2329,7 @@
             return;
           }
           const anoSelecionado=ui.anoResultados;
-          unida.painel(pr,r,{X,din,sinal,pct,classe,area,hoje,usd,anoSelecionado,
+          unida.painel(pr,r,{X,din,sinal,pct,classe,area,hoje,usd,qtd,nomeProvento,anoSelecionado,
             selecionarAno:ano=>{ui.anoResultados=ano;},
             guardar:estado.guardar,
             desempenho:(quadro,d)=>desenharEvolucao(quadro,d,estado.I,ui,""),

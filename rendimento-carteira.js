@@ -164,6 +164,7 @@
       ${indicador(L("Rendimento acumulado","Cumulative gain"),total,desde)}
       ${indicador(L("Rendimento em ","Gain in ")+(atual?.ano||hoje),atual,ate)}
       </section>
+      <section class="cartao sau-painel"></section>
       <div class="ren-graficos">
         <section class="cartao"><h2>${L("Composição atual","Current allocation")}</h2>
           <div class="ren-faixa" aria-hidden="true">${faixa}</div>
@@ -176,7 +177,9 @@
       <section class="cartao ren-ativos" aria-live="polite"></section>`;
     const tabela=c.querySelector(".ren-ativos");
     const botaoAno=c.querySelectorAll("[data-ano]");
+    const atualizarSaude=window.RealTermsSaude.montar(c.querySelector(".sau-painel"),r,op);
     function mostrar(x){
+      atualizarSaude(x);
       if(!x){tabela.hidden=true;return;}
       op.selecionarAno?.(x.ano);
       botaoAno.forEach(b=>b.setAttribute("aria-pressed",String(x.ano===b.dataset.ano)));
