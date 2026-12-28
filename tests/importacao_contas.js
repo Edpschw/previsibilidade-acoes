@@ -76,3 +76,17 @@ const pr = (itens,salvas=[],aceitas=[]) => I.prever(itens,salvas,s,new Set(aceit
   await C.remoto(sb,"um").apagarLote(ids,lista);
   console.log("ok · importação, repetição, saldo, reconexão e reversão");
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// O guia é de consulta. Os links externos devem ir apenas a canais oficiais.
+require("../guia-importacao.js");
+const dominios=["www.itau.com.br","investimentos.bb.com.br","agorainvestimentos.com.br",
+  "app.btgpactual.com","www.caixa.gov.br","blog.inter.co","blog.nubank.com.br","cms.santander.com.br"];
+for(const L of [(pt,en)=>pt,(pt,en)=>en]){
+  const bancos=window.RealTermsGuia.bancos(L);
+  assert.deepEqual(bancos.map(b=>new URL(b.site).hostname),dominios);
+  for(const b of bancos){
+    assert.ok(b.link&&b.passos.length>=2&&b.passos.every(Boolean));
+    assert.equal(new URL(b.site).protocol,"https:");
+  }
+  assert.equal(new URL(bancos[0].extra[0]).origin,"https://ww5.itaucorretora.com.br");
+}

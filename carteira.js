@@ -1088,17 +1088,18 @@
           ${L("Abrir Área do Investidor da B3","Open B3’s Investor Area")}
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3H3v10h10v-3M9 2h5v5M14 2 7 9"/></svg>
         </a>
-        <span class="mudo">${L("Após entrar, baixe o relatório em Excel (.xlsx) e volte aqui para escolher o arquivo.","Sign in, download the Excel report (.xlsx), then return here to choose the file.")}</span>
+        <span class="mudo">${L("Baixe o Excel (.xlsx) da B3. Volte aqui, escolha o arquivo e confira a prévia antes de aprovar.","Download B3’s Excel file (.xlsx). Return here, choose the file and review the preview before approving.")}</span>
       </div>
       <details class="cart-ajuda"><summary>${L("Qual relatório da B3 usar?","Which B3 report should I use?")}</summary>
-      <p class="mudo">${L("Escolha um arquivo por vez. Para o consolidado, acesse Relatórios → Relatório Consolidado → Anual. Para compras e vendas, use a lista detalhada de negócios. O resumo sozinho não contém as operações.",
-        "Choose one file at a time. For the annual statement, go to Relatórios → Relatório Consolidado → Anual. For purchases and sales, select the detailed trade list. The summary alone omits individual trades.")}</p>
+      <p class="mudo">${L("Para começar com o saldo atual, use Posição. Para reconstruir o histórico, comece por Negociação. Escolha um arquivo por vez e confira os itens repetidos antes de aprovar.",
+        "Start with Posição for current holdings or Negociação for trade history. Choose one file at a time and review duplicates before approving.")}</p>
       <div class="cart-relatorios">
-        <div><strong>${L("Consolidado anual","Annual statement")}</strong>${L("Para ver o patrimônio no fim do ano. Inclui bolsa, renda fixa, Tesouro e proventos em separado. Aprove as classes desejadas.","Review year-end holdings. Includes exchange assets, fixed income, Treasury and separate payouts. Approve the classes you want.")}</div>
-        <div><strong>${L("Negociação","Trades")}</strong>${L("Para acompanhar desde a primeira compra. Carrega datas, códigos, quantidades, preços e custos de compras e vendas.","Track from your first purchase. Imports dates, symbols, quantities, prices and fees for buys and sells.")}</div>
-        <div><strong>${L("Posição","Holdings")}</strong>${L("Para começar com o saldo atual. Confere as quantidades por ativo. Com a carteira vazia, você pode salvar uma posição inicial neste navegador.","Start with your holdings. Checks units by asset. With no trades, you can save a local opening balance.")}</div>
-        <div><strong>${L("Movimentação","Activity")}</strong>${L("Para conferir dividendos, JCP e rendimentos. Compara datas e valores com a agenda, sem lançar pagamentos.","Check dividends and distributions. Compares amounts and dates with your calendar without recording payments.")}</div>
+        <div><strong>${L("Posição","Holdings")}</strong>${L("Em Minha carteira → Investimentos, baixe a posição. Confira a data e as quantidades. Com a carteira vazia, salve a posição inicial neste navegador.","Download holdings from Minha carteira → Investimentos. Check dates and units. With no trades, you can save an opening balance in this browser.")}</div>
+        <div><strong>${L("Negociação","Trades")}</strong>${L("Em Extratos → Negociação, filtre o período e baixe a versão detalhada, com uma linha por compra ou venda. Confira as taxas na nota de corretagem.","In Extratos → Negociação, filter by date and download the detailed list with one row per trade. Check fees on the trade confirmation.")}</div>
+        <div><strong>${L("Consolidado anual","Annual statement")}</strong>${L("Relatórios → Relatório Consolidado → Anual. Escolha as classes que deseja incluir no fechamento do ano. Os proventos ficam separados.","Relatórios → Relatório Consolidado → Anual. Choose the asset classes to include at year-end. Payouts are shown separately.")}</div>
+        <div><strong>${L("Movimentação","Activity")}</strong>${L("Em Extratos → Movimentação, escolha o período. Compare dividendos, JCP e rendimentos com a agenda sem lançar pagamentos.","Choose the period in Extratos → Movimentação. Compare payouts with your calendar without recording payments.")}</div>
       </div></details>
+      <details class="cart-ajuda cart-guia"></details>
       <div class="b3-arquivo">
         <button type="button" class="botao" data-acao="csv" id="cart-escolher" disabled>${L("Escolher arquivo","Choose file")}</button>
         <span>${L("Excel da B3 (.xlsx) ou CSV de operações","B3 Excel (.xlsx) or trade CSV")} · 8 MB</span>
@@ -1130,6 +1131,9 @@
     var el = function (id) { return document.getElementById(id); };
     var raiz = el("cart-pagina");
     raiz.dataset.area = area;
+    const guiaBancos=raiz.querySelector(".cart-guia");
+    if(window.RealTermsGuia)window.RealTermsGuia.montar(guiaBancos,X);
+    else guiaBancos.hidden=true;
     const entrada = raiz.querySelector(".cart-entrada");
     const atalhos = entrada.querySelector(".cart-atalhos");
     const botaoOperacao = atalhos.querySelector('[data-acao="comprar"]');
@@ -1958,6 +1962,13 @@
       }
       aviso.textContent="";
       aviso.closest("section").scrollIntoView({block:"start"});
+      if(/\.(pdf|ofx)$/i.test(arquivo.name)||arquivo.type==="application/pdf"){
+        aviso.textContent=L("PDF e OFX servem para conferência. Veja o guia do seu banco ou escolha o Excel da B3 ou o CSV de operações.",
+          "PDF and OFX files are for reference only. See your bank’s guide or choose a B3 Excel file or a trade CSV.");
+        guiaBancos.open=true;
+        guiaBancos.querySelector("summary")?.focus();
+        return;
+      }
       if(arquivo.size>8e6){aviso.textContent=L("Use um arquivo de até 8 MB.","Choose a file up to 8 MB.");return;}
       if(/\.xlsx$/i.test(arquivo.name)){
         aviso.textContent=L("Identificando relatório…","Identifying report…");

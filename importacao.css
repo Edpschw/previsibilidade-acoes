@@ -37,6 +37,23 @@
 
 .cart-central { min-width:0; scroll-margin-top:calc(var(--topo-h, 80px) + 18px); }
 .cart-central h2 { margin:0; font-size:20px; }
+.cart-guia {border-top:1px solid var(--border);padding-top:12px}
+.cart-guia summary {min-height:32px}
+.cart-guia[open] summary {color:var(--text)}
+.cart-guia a {display:inline-flex;gap:6px;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:550}
+.cart-guia svg {flex:none}
+.guia-banco {display:grid;grid-template-columns:minmax(170px,220px) minmax(0,1fr);gap:12px 28px;padding:16px 0;border-block:1px solid var(--border)}
+.guia-banco label {display:grid;align-self:start;gap:6px;font-weight:600}
+.guia-banco select {background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:8px;font:inherit;font-weight:500;min-height:44px;padding:8px 12px;width:100%;min-width:0}
+.guia-banco ol {line-height:1.55;margin:0;padding-left:22px;max-width:76ch}
+.guia-banco li+li {margin-top:7px}
+.guia-banco li::marker {font-weight:600;color:var(--muted)}
+.guia-links {display:flex;align-items:center;gap:0 20px;flex-wrap:wrap;margin-top:6px}
+.cart-guia>p:last-of-type {margin-bottom:0}
+@media(max-width:760px){
+ .guia-banco {grid-template-columns:minmax(0,1fr)}
+ .cart-guia summary {min-height:44px}
+}
 .b3-origem {display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;margin-top:8px;font-size:14px;line-height:1.5}
 .b3-origem a {display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .b3-origem svg {flex:none}

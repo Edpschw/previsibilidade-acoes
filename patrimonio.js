@@ -179,6 +179,17 @@
       (meta?'<p>'+L("Meta dos saldos manuais","Manual balances goal")+' · '+brl(meta)+' · '+X.pct(soma/meta,1)+'</p>':"")+
       '<form class="cx-form"><label>'+L("Meta para saldos manuais (R$)","Goal for manual balances (BRL)")+'<input type="number" step="0.01" min="0.01" value="'+(meta||"")+'"></label><button class="botao sec">'+L("Salvar meta","Save goal")+'</button></form><p role="status"></p></details>';
     const [form,alvo]=manual.querySelectorAll("form"),status=manual.querySelector("[role=status]");
+    if(location.hash==="#/movimentacoes/saldos"&&!c.closest(".reservado")){
+      fontes.open=true;
+      manual.querySelector("details").open=true;
+      history.replaceState(null,"","#/movimentacoes");
+      requestAnimationFrame(()=>{
+        if(!vigente()||!manual.isConnected)return;
+        const titulo=manual.querySelector("summary");
+        titulo.focus({preventScroll:true});
+        titulo.scrollIntoView({block:"center"});
+      });
+    }
     let idx=-1;
     manual.querySelectorAll("[data-remover]").forEach(b=>b.onclick=()=>{
       if(confirm(L("Remover este saldo?","Remove this balance?")))gravar({...base,bens:bens.filter((_,i)=>i!==+b.dataset.remover)},status);
