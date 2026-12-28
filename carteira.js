@@ -874,6 +874,7 @@
       return carregarScript("data/historico/_resultados.js?v="+encodeURIComponent(base),()=>window.RESULTADOS_ITR?.base===base);
     }
     return carregarScript("data/historico/" + nome + ".js?v=" + versao(), function () {
+      if (nome === "_sp500") return !!window.SP500;
       if (nome === "_ibov") return !!window.IBOV;
       return nome === "_indices" ? !!window.INDICES : !!(window.HIST && window.HIST[nome]);
     });
@@ -1072,13 +1073,22 @@
         "Track stocks, ETFs, BDRs, Fiagros, Brazilian Treasury bonds and " + Object.keys(fundos).length + " FIIs with verified distributions from January 2026. For US stocks, ETFs and crypto, enter prices and fees in BRL or USD.") + "</p></section>" +
       '<section class="cartao cart-caixa" id="cart-catalogo"></section>'+
       '<section class="cartao cart-central" aria-labelledby="cart-central-titulo">' +
-      '<h2 id="cart-central-titulo">'+L("Central de importação","Import center")+'</h2>'+
-      '<p class="mudo">'+L("Escolha um Excel da B3 ou um CSV de operações. O arquivo fica neste dispositivo e o tipo é identificado pelas colunas.","Choose a B3 workbook or a trade CSV. Files stay on this device. Columns identify the report type.")+'</p>'+
-      '<div class="cart-relatorios">'+
-      '<div><strong>'+L("Negociação","Trades")+'</strong>'+L("Revise compras, vendas e custos antes de salvar.","Review trades and fees before saving.")+'</div>'+
-      '<div><strong>'+L("Posição","Holdings")+'</strong>'+L("Confira quantidades por ativo sem alterar a carteira.","Check quantities without changing holdings.")+'</div>'+
-      '<div><strong>'+L("Movimentação","Activity")+'</strong>'+L("Compare proventos com a agenda sem alterar o caixa.","Check payouts against the calendar without changing cash.")+'</div></div>'+
-      '<button type="button" class="botao" data-acao="csv" id="cart-escolher" disabled>'+L("Escolher arquivo","Choose file")+'</button>'+
+      `<div class="b3-titulo"><h2 id="cart-central-titulo" tabindex="-1">${L("Importar investimentos","Import investments")}</h2>
+        <span>${L("Escolher arquivo → Revisar → Aprovar","Choose a file → Review → Approve")}</span></div>
+      <p class="mudo">${L("Na Área do Investidor da B3, baixe o Excel detalhado do relatório desejado. Escolha um arquivo por vez. O site identifica o tipo pelas colunas.","Download a detailed Excel report from B3’s Investor Area. Choose one file at a time. Columns identify the report type.")}</p>
+      <div class="cart-relatorios">
+        <div><strong>${L("Negociação","Trades")}</strong>${L("Para acompanhar desde a primeira compra. Carrega datas, códigos, quantidades, preços e custos de compras e vendas.","Track from your first purchase. Imports dates, symbols, quantities, prices and fees for buys and sells.")}</div>
+        <div><strong>${L("Posição","Holdings")}</strong>${L("Para começar com o saldo atual. Confere as quantidades por ativo. Com a carteira vazia, você pode salvar uma posição inicial neste navegador.","Start with your holdings. Checks units by asset. With no trades, you can save a local opening balance.")}</div>
+        <div><strong>${L("Movimentação","Activity")}</strong>${L("Para conferir dividendos, JCP e rendimentos. Compara datas e valores com a agenda, sem lançar pagamentos.","Check dividends and distributions. Compares amounts and dates with your calendar without recording payments.")}</div>
+      </div>
+      <div class="b3-arquivo">
+        <button type="button" class="botao" data-acao="csv" id="cart-escolher" disabled>${L("Escolher arquivo","Choose file")}</button>
+        <span>${L("Excel da B3 (.xlsx) ou CSV de operações","B3 Excel (.xlsx) or trade CSV")} · 8 MB</span>
+        <details><summary>${L("Como preparar o CSV","CSV format")}</summary><code>data;tipo;ticker;quantidade;preco;custos;moeda<br>2026-01-05;compra;PETR4;10;30,20;0;BRL</code>
+        <p>${L("Use compra ou venda. A moeda é opcional. Use USD para preços e custos do exterior ou cripto em dólares.","Use compra or venda. Currency is optional. Use USD for international or crypto prices and fees in dollars.")}</p></details>
+      </div>
+      <p class="mudo">${L("O arquivo fica neste dispositivo. Só salvamos os dados que você aprovar.","Your file stays on this device. Only approved data is saved.")}</p>
+      <div id="cart-arquivo" hidden></div>`+
       '<input type="file" id="cart-importar" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>'+
       '<div role="status" id="cart-leitura"></div>'+
       '<section class="cart-caixa" id="cart-conciliar" hidden></section>' +
@@ -1120,6 +1130,7 @@
       try {sessionStorage.setItem("rt-reservado",ativo?"1":"0");} catch {}
       if(!ativo) window.dispatchEvent(new Event("resize"));
     };
+    const capa=area==="inicio" ? window.RealTermsAbertura.montar(entrada,X,atalhos) : null;
     if(area!=="movimentacoes") {
       el("cart-resumo").after(el("cart-estrategias"),el("cart-conta"));
     }
@@ -1493,6 +1504,7 @@
     function desenharResumo() {
       var c = el("cart-resumo"), cart = estado.carteira, t = cart.total;
       if (!estado.lista.length) {
+        if(raiz.classList.contains("com-base")){c.replaceChildren();return;}
         if(area!=="movimentacoes"){
           c.innerHTML = area==="inicio" ? "" : '<section class="cartao"><p>'+L("Registre a primeira operação para ver seus dados aqui.","Record your first trade to see your data here.")+'</p></section>';
           return;
@@ -1795,10 +1807,10 @@
       var percentual = function(v) { return v == null ? null : v * 100; };
       var linhas = rent ? [
         { nome:L("Carteira","Portfolio"), cor:"--c1", v:d.cotas.map(percentual) },
-        { nome:d.ibov ? (usd?"Ibovespa · US$":"Ibovespa · R$") : window.RealTermsReferencias.nomeCdi(usd,en), cor:"--c3", v:d.referencia.map(percentual) }
+        { nome:d.sp ? (usd?"S&P 500 · US$":"S&P 500 · R$") : d.ibov ? (usd?"Ibovespa · US$":"Ibovespa · R$") : window.RealTermsReferencias.nomeCdi(usd,en), cor:"--c3", v:d.referencia.map(percentual) }
       ] : [
         { nome:L("Patrimônio","Value"), cor:"--c1", v:d.valor },
-        { nome:L("Custo","Cost"), cor:"--muted", v:d.custo, tracejada:true }
+        { nome:d.saldoInicial?L("Base inicial","Initial value"):L("Custo","Cost"), cor:"--muted", v:d.custo, tracejada:true }
       ];
       linhas = linhas.filter(function(l) { return l.v.some(Number.isFinite); }).sort(function(a,b) {
         return (b.v.at(-1) ?? -Infinity) - (a.v.at(-1) ?? -Infinity);
@@ -1880,6 +1892,13 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     }
     var abrirPrevia,conferencia;
+    function limparArquivo(){
+      el("cart-arquivo").hidden=true;
+      el("cart-arquivo").textContent="";
+      el("cart-leitura").textContent="";
+      el("cart-escolher").textContent=L("Escolher arquivo","Choose file");
+      raiz.classList.remove("importando");
+    }
     function ligarImportacao() {
       var destino = estado.origem === "conta" ? conta.usuario.id : "local";
       const dia=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
@@ -1890,6 +1909,7 @@
           if(r.error && r.error.code!=="23505") throw r.error;
           return !r.error;
         }:null,
+        limparArquivo,
         X:X, area:el("cart-previa"), entrada:el("cart-csv"), destino:destino, anterior:estado.lista,
         api:estado.api, limite:MAX_LANCAMENTOS, erros:ERROS, tipo:nomeTipo,
         carregar:t => estado.series[t] || carregarSerie(t), validar:x => problema(x,CONHECIDOS,hoje),
@@ -1928,11 +1948,16 @@
       raiz.querySelector(".cart-central").after(el("cart-previa"));
       const pedido=++lendo;
       const aviso=el("cart-leitura");
+      const arquivoAtual=el("cart-arquivo");
+      arquivoAtual.hidden=false;
+      arquivoAtual.textContent=arquivo.name;
+      el("cart-escolher").textContent=L("Trocar arquivo","Change file");
       for(const id of ["cart-conciliar","cart-proventos-b3"]){
         el(id).hidden=true;el(id).replaceChildren();
       }
       aviso.textContent="";
       aviso.closest("section").scrollIntoView({block:"start"});
+      if(arquivo.size>8e6){aviso.textContent=L("Use um arquivo de até 8 MB.","Choose a file up to 8 MB.");return;}
       if(/\.xlsx$/i.test(arquivo.name)){
         aviso.textContent=L("Identificando relatório…","Identifying report…");
         const mensagens={
@@ -1949,8 +1974,11 @@
         try{
           const {tipo,dados}=await window.RealTermsExcel.ler(arquivo);
           if(minha!==rodada||pedido!==lendo) return;
-          aviso.textContent="";
-          if(tipo==="negociacao") await abrirPrevia(dados,"Excel B3");
+          const relatorios={negociacao:L("Negociação","Trades"),posicao:L("Posição","Holdings"),movimentacao:L("Movimentação","Activity")};
+          arquivoAtual.textContent=arquivo.name+" · B3 · "+relatorios[tipo];
+          aviso.textContent=tipo==="movimentacao"?L("Somente conferência. Nenhum pagamento será adicionado.","Review only. No payments will be added."):
+            L("Prévia. Nada foi salvo.","Preview. Nothing saved.");
+          if(tipo==="negociacao") await abrirPrevia(dados,"B3 · "+relatorios[tipo]);
           else if(!conferencia?.vigente()) aviso.textContent=L("Reabra a carteira e tente novamente.","Reopen your portfolio and try again.");
           else if(tipo==="posicao") window.RealTermsExcel.montar(el("cart-conciliar"),conferencia,dados);
           else window.RealTermsProventosB3.montar(el("cart-proventos-b3"),conferencia,dados);
@@ -1959,12 +1987,13 @@
         }
         return;
       }
-      if(!/\.csv$/i.test(arquivo.name)&&!/^text\//.test(arquivo.type)){mostrarMsg(L("Escolha .xlsx ou CSV.","Choose .xlsx or CSV."),"erro");return;}
+      if(!/\.csv$/i.test(arquivo.name)&&!/^text\//.test(arquivo.type)){aviso.textContent=L("Escolha .xlsx ou CSV.","Choose .xlsx or CSV.");return;}
       var leitor = new FileReader();
-      leitor.onerror = () => mostrarMsg(L("Não foi possível ler o CSV.","Could not read CSV."),"erro");
+      leitor.onerror = () => {if(minha===rodada && pedido===lendo) aviso.textContent=L("Não foi possível ler o CSV.","Could not read CSV.");};
       leitor.onload = function () {
         if (minha !== rodada || pedido!==lendo) return;
         var itens = lerCsv(leitor.result).itens;
+        if(itens.length>MAX_LANCAMENTOS){aviso.textContent=ERROS.limite;return;}
         itens.forEach(it => {
           it.x.ticker=resolver(it.x.ticker);
           if(it.moeda&&it.moeda!=="BRL"){
@@ -1972,6 +2001,7 @@
             if(real) it.x=real; else it.falha="moeda";
           }
         });
+        if(!itens.length){aviso.textContent=L("Nenhuma operação encontrada. Confira o cabeçalho do CSV.","No trades found. Check the CSV header.");return;}
         abrirPrevia(itens,"CSV");
       };
       leitor.readAsText(arquivo);
@@ -2002,7 +2032,7 @@
       painelExemplo = painelExemplo || {evolucao:"rentabilidade"};
       c.textContent = L("Carregando exemplo…","Loading example…");
       try {
-        var r = await Promise.all([carregarSerie("PETR4"),carregarHist("_indices").catch(()=>null),carregarHist("_ibov").catch(()=>null),carregarHist("_resultados").catch(()=>null)]);
+        var r = await Promise.all([carregarSerie("PETR4"),carregarHist("_indices").catch(()=>null),carregarHist("_ibov").catch(()=>null),carregarHist("_sp500").catch(()=>null),carregarHist("_resultados").catch(()=>null)]);
         if (pedido !== pedidoExemplo || !c.isConnected || c.hidden) return;
         var s = r[0], k = Math.max(0,s.datas.length-253);
         var x = {ticker:s.t,tipo:"compra",quantidade:10,data:s.datas[k],preco:s.precos[k],custos:0};
@@ -2057,7 +2087,15 @@
         return;
       }
       if (acao === "comprar") { irCompra(compraDireta); return; }
-      if (acao === "csv") { el("cart-importar")?.click(); return; }
+      if (acao === "csv") {
+        if(b===el("cart-escolher")) el("cart-importar").click();
+        else {
+          raiz.classList.add("importando");
+          el("cart-central-titulo").focus({preventScroll:true});
+          raiz.querySelector(".cart-central").scrollIntoView({block:"start",behavior:window.RealTermsPalco.rolagem()});
+        }
+        return;
+      }
       if (acao === "exemplo") { exemplo(); return; }
       if (acao === "ir-form") { ev.preventDefault(); raiz.classList.add("lancando"); el("cart-novo").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "start" }); var t = el("cart-ticker"); if (t) t.focus({ preventScroll: true }); return; }
       if (acao === "nao") { ui.confirmar = ""; desenharLista(); desenharConta(); ligarLogin(); return; }
@@ -2173,17 +2211,13 @@
       estado.lista = lista;
       raiz.classList.toggle("sem-ativos", !lista.length);
       if(!lista.length && area==="inicio"){
-        entrada.after(el("cart-conta"));
-        el("cart-exemplo").after(raiz.querySelector(".cart-central"),el("cart-catalogo"));
-        entrada.querySelector("h1").textContent=L("Adicione seus investimentos","Add your investments");
-        entrada.querySelector("p").textContent=L("Importe as negociações da B3 ou um CSV. Você pode revisar cada operação antes de salvar.","Import B3 trades or a CSV. Review each trade before saving.");
-        atalhos.before(entrada.querySelector("p"));
+        el("cart-exemplo").after(raiz.querySelector(".cart-central"),el("cart-conta"),el("cart-catalogo"));
       }
       var tks = {}, nada = function () { return null; };
       lista.forEach(function (x) { tks[x.ticker] = 1; });
       const adicionais=Object.keys(tks).filter(t=>CONHECIDOS[t]?.catalogo);
       var acoes = Object.keys(tks).filter(function (t) { return !ehTitulo(t) && !fundos[t] && !extras[t] && !CONHECIDOS[t]?.catalogo && CONHECIDOS[t]; }), titulos = Object.keys(tks).filter(ehTitulo);
-      return Promise.all([carregarHist("_indices").catch(nada), listaTitulos, carregarHist("_ibov").catch(nada),carregarHist("_resultados").catch(nada)]
+      return Promise.all([carregarHist("_indices").catch(nada), listaTitulos, carregarHist("_ibov").catch(nada),carregarHist("_sp500").catch(nada),carregarHist("_resultados").catch(nada)]
         .concat(adicionais.map(t=>carregarSerie(t).catch(nada)))
         .concat(acoes.map(function (n) { return carregarHist(n).catch(nada); }))
         .concat(titulos.map(function (n) { return carregarTitulo(n).catch(nada); })));
@@ -2211,6 +2245,27 @@
         const fimCaixa = window.DADOS.cotacoes_em || estado.ultimoPregao;
         conferencia={X,lista:estado.lista,series:estado.series,conhecidos:CONHECIDOS,fim:fimCaixa,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa};
+        const patrimonio=document.createElement("div");
+        patrimonio.className="patrimonio-local";
+        if(!estado.lista.length || area==="ativos") el("cart-resumo").before(patrimonio);
+        else el("cart-resumo").after(patrimonio);
+        const contexto={...conferencia,uid:uidCaixa,area,hoje,carregar:carregarSerie,din,usd,I:estado.I,
+          atualizar:(mensagem)=>{
+            if(mensagem)ui.msg={texto:mensagem,tipo:"ok"};
+            esquecer();render(app);
+            if(mensagem)el("cart-msg").scrollIntoView({block:"center"});
+          },
+          mostrarSaldo:(d,parcial)=>{if(!estado.lista.length)capa?.pessoal(d,parcial);},
+          curva:(lugar,d)=>desenharEvolucao(lugar,d,estado.I,{evolucao:"rentabilidade"},"")};
+        window.RealTermsPatrimonio?.montar(patrimonio,contexto);
+        conferencia.oferecer=contexto.oferecer;
+        conferencia.limparArquivo=limparArquivo;
+        conferencia.fotoSalva=contexto.fotoSalva;
+        if(!estado.lista.length && patrimonio.querySelector(".saldo-dados")){
+          raiz.classList.remove("sem-ativos");
+          capa?.pessoal(null);
+          raiz.classList.add("com-base");
+        }
         if(area==="desempenho") window.RealTermsCaixa.montar(painelCaixa,{X,uid:uidCaixa,sb:conta.sb,lista:estado.lista,
           series:estado.series,indices:estado.I,fim:fimCaixa,usd,exportar,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});
@@ -2219,6 +2274,7 @@
           X,uid:uidCaixa,sb:conta.sb,cart:estado.carteira,usd,rotulo,
           vigente:()=>minha===rodada && raiz.isConnected && (conta.usuario?.id||null)===uidCaixa});
       }
+      if(estado.lista.length)capa?.pessoal(estado.semTaxa?null:estado.diaria,estado.carteira.total.parcial);
       if (estado.semTaxa) {
         el("cart-resumo").innerHTML = '<section class="cartao"><p class="des-cobertura">' +
           esc(L("PTAX indisponível em ", "PTAX unavailable on ") + X.data(estado.semTaxa) +
@@ -2229,7 +2285,7 @@
         return;
       }
       desenharResumo();
-      window.RealTermsFundamentos.montar(el("cart-dre"),{X,abertos:estado.carteira.posicoes.filter(p=>!fundos[p.t]&&!extras[p.t]&&!CONHECIDOS[p.t]?.catalogo).map(p=>p.t),preferencias:ui});
+      if(area==="ativos") window.RealTermsFundamentos.montar(el("cart-dre"),{X,abertos:estado.carteira.posicoes.filter(p=>!fundos[p.t]&&!extras[p.t]&&!CONHECIDOS[p.t]?.catalogo).map(p=>p.t),preferencias:ui});
       desenharLista();
       if (compraDireta) irCompra(compraDireta);
     }).catch(function (e) {

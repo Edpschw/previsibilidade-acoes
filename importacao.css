@@ -96,3 +96,51 @@ body[data-pagina="carteira"] .assinar-rodape,
  .cart-pagina .cart-atalhos .link{width:auto;min-height:40px}
  .distribuicao li{font-size:13px;grid-template-columns:1fr auto 4em}
 }
+.patrimonio-local > .cartao {margin:16px 0;min-width:0;overflow-wrap:anywhere}
+.patrimonio-local summary {cursor:pointer;font-weight:650}
+.patrimonio-local .cx-form {display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-top:16px}
+.patrimonio-local label {display:grid;gap:5px;max-width:100%}
+.patrimonio-local :is(input,select) {padding:9px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;min-width:0}
+.patrimonio-local .saldo-curva {margin-block:16px}
+.patrimonio-local button {min-height:36px}
+
+/* Abertura compartilhada com Mercado e Resumo. */
+.cart-pagina[data-area="inicio"] .cart-entrada.rt-capa {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center;
+  gap:clamp(24px,5vw,72px); padding:clamp(18px,4vh,48px) 0; margin:0 0 12px; border:0;
+}
+.cart-entrada .rt-abertura h1 {font-size:clamp(33px,4.9vw,72px);letter-spacing:.14em}
+.cart-entrada .rt-abertura h1:lang(en) {font-size:clamp(30px,4.5vw,66px);letter-spacing:.1em}
+.cart-pagina .rt-abertura .rt-pergunta {margin:20px 0 5px;overflow-wrap:anywhere}
+.cart-pagina .rt-abertura p.mudo {margin:6px 0 18px;font-size:16px;max-width:47ch}
+.cart-pagina:not(.sem-ativos) .rt-abertura .rt-pergunta {font:500 clamp(20px,2.4vw,34px)/1.2 var(--font);font-variant-numeric:tabular-nums}
+.cart-pulso .rd-topo a {margin-left:0;color:var(--accent);font-weight:600}
+.cart-pulso .rd-qtd {margin:14px auto 0;max-width:none;justify-content:space-around;text-align:center}
+.cart-pulso .rd-topo {justify-content:space-between}
+.cart-pagina.reservado .cart-entrada :is(.rt-abertura p,.cart-pulso) {display:none}
+.cart-pagina.reservado .cart-atalhos {margin-top:16px}
+.b3-titulo,.b3-arquivo {display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap}
+.b3-titulo span,.b3-arquivo span {font-size:14px;color:var(--muted)}
+.b3-arquivo {justify-content:flex-start;padding:14px 0;border-block:1px dashed var(--border)}
+.b3-arquivo details {margin-left:auto;max-width:100%;font-size:14px}
+.b3-arquivo summary {color:var(--accent);cursor:pointer}
+.b3-arquivo code {overflow-wrap:anywhere;display:block;margin-top:10px}
+.cart-central>p.mudo {font-size:14px;line-height:1.6;margin:12px 0}
+#cart-arquivo {font:500 14px/1.5 var(--mono);overflow-wrap:anywhere}
+.b3-resumo {display:flex;flex-wrap:wrap;gap:12px 30px;margin:16px 0;font-variant-numeric:tabular-nums}
+.b3-resumo span {color:var(--muted);font-size:13px}
+.b3-resumo b {display:block;color:var(--text);font-size:17px}
+.b3-aprovar {padding:14px 0 0;border-top:1px solid var(--border)}
+.b3-escolha {display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.b3-escolha strong {margin-left:auto}
+.b3-escolha input,#cart-previa input[type="checkbox"] {width:18px;height:18px;accent-color:var(--accent)}
+@media(max-width:780px) {
+  .cart-pagina[data-area="inicio"] .cart-entrada.rt-capa {grid-template-columns:minmax(0,1fr);gap:18px;padding:14px 0}
+  .cart-entrada .rt-abertura h1 {font-size:clamp(30px,8.7vw,54px)}
+  .cart-entrada .rt-abertura h1:lang(en) {font-size:clamp(28px,8.1vw,50px)}
+  .cart-pulso {width:100%;max-width:480px;margin:auto}
+  .b3-arquivo details {margin-left:0}
+  .cart-entrada .rt-abertura .cart-atalhos {justify-content:space-between;gap:6px}
+  .cart-pagina .rt-abertura .rt-pergunta {margin-top:12px}
+  .cart-pagina .rt-abertura p.mudo {font-size:14px;margin:4px 0 10px}
+}

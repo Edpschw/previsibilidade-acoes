@@ -25,7 +25,10 @@ contagem dupla. Em Carteira,
 escolha Importar Excel B3 ou CSV. O navegador descompacta o arquivo e lê os
 dados das operações. A planilha, instituição e outras colunas ficam de fora do
 lote. O site pode baixar séries públicas dos códigos cobertos para a prévia.
-Depois da confirmação, as operações são gravadas no navegador ou na conta.
+A prévia mostra período, compras, vendas, custos e destino do lote. Ao
+desmarcar uma linha, o site recalcula os totais e valida novamente as vendas.
+Só **Aprovar importação** grava as operações selecionadas no navegador ou na
+conta indicada. Cancelar descarta a prévia.
 A confirmação de custo zero só se aplica às linhas pendentes válidas. Uma
 repetição com custo diferente também exige seleção explícita. A reversão usa o
 mesmo fluxo do CSV.
@@ -74,7 +77,7 @@ necessários. A decisão de contratar exige orçamento e autorização separados
 
 ## Conferência de posições
 
-Em Carteira, abra a **Central de importação** e selecione o relatório de
+Em Carteira, abra a **Importar investimentos** e selecione o relatório de
 Posição em XLSX. A conferência é local e independente da importação e da
 pesquisa. Não cria transações, não altera custos e não envia dados da
 planilha ao servidor. O painel lê as abas visíveis de ações, ETFs e fundos
@@ -94,9 +97,25 @@ uma das fontes aparece separada de saldo zero. Histórico insuficiente ou
 venda sem saldo exige revisão. Liquidações, empréstimos e filtros do relatório
 podem explicar diferenças. O resultado não comprova custo ou rentabilidade.
 
+## Posição inicial e outros saldos
+
+Sem operações ou posição inicial salva, o relatório de Posição permite selecionar
+até 500 ativos com preço de fechamento na data exata. **Aprovar saldo inicial**
+guarda localmente a data, os códigos e as quantidades, separados por conta.
+As curvas começam nesse fechamento, sem aporte, ganho retroativo ou custo fiscal.
+O cálculo considera eventos e proventos disponíveis. A posição é independente
+das negociações posteriores para evitar dupla contagem. Remova a posição em
+Ativos para escolher outra base. Saldos manuais, metas e avisos de vencimento
+também são locais, em reais, e ficam fora do cálculo de rentabilidade.
+
+A referência S&P 500 usa o índice de preços em dólar (^GSPC, Yahoo Finance).
+Em reais, o fator de retorno multiplica a razão de fechamentos pela razão
+entre a PTAX final e a inicial. Períodos sem referência em uma das pontas
+ficam sem diferença calculada. A atualização preserva a última série válida.
+
 ## Conferência de proventos
 
-Em Carteira, abra a **Central de importação** e selecione o relatório de
+Em Carteira, abra a **Importar investimentos** e selecione o relatório de
 Movimentação em XLSX. A aba deve conter Entrada/Saída, Data, Movimentação,
 Produto e Valor da Operação. O produto deve começar pelo ticker. A comparação
 inicial usa as datas extremas das linhas até o fechamento disponível.

@@ -156,3 +156,26 @@ for (const retorno of [0.12904131125892726,0.1364672767200492]) {
   assert.equal(C.impactos(C.diaria([]),()=>"Outro"),null);
 }
 console.log("ok · desempenho por período e impactos por ativo e setor");
+
+// A foto não é uma compra. Não há aporte, ganho ou período anterior ao fechamento inicial.
+require("../patrimonio.js");
+(async()=>{
+  const P=window.RealTermsPatrimonio;
+  const foto={dia:datas[0],itens:[["TEST3",10]]};
+  assert.throws(()=>P.conferir({bens:[],foto:{...foto,itens:foto.itens.concat(foto.itens)}}));
+  assert.throws(()=>P.conferir({bens:[{nome:"X",valor:-10,dia:datas[0],grupo:0}]}));
+  assert.throws(()=>P.conferir({bens:[],meta:Infinity}));
+  const base=await P.preparar(datas[0],[...foto.itens,["NADA3",5]],{TEST3:{}},async()=>s);
+  assert.deepEqual(base.fora,["NADA3"]);
+  assert.equal(base.aceitos[0].tipo,"saldo");
+  const r=P.calcular(base,ind,false),v=D.periodo(r.diaria,{modo:"inicio"},ind,false);
+  perto(v.inicial,100);perto(v.liquido,0);perto(v.retorno,-.01);perto(v.ganho,-1);
+  const sp={d0:datas[0],dd:ind.ptax.dd,i:[100,101,105,107,109,110]};
+  perto(D.compararIbov(v,sp,ind,false,true).indice,.21);
+  perto(D.compararIbov(v,sp,ind,true,true).indice,.1);
+  assert.equal(D.compararIbov(v,sp,{},false,true).indice,null);
+  assert.equal((await P.preparar("2023-12-30",foto.itens,{TEST3:{}},async()=>s)).aceitos.length,0);
+  const split=await P.preparar(datas[1],foto.itens,{TEST3:{}},async()=>({...s,ev:[[datas[1],2],[datas[2],3]]}));
+  perto(P.calcular(split,ind,false).carteira.posicoes[0].qtd,30);
+  console.log("OK · posição sem compra, data exata, desdobramento e S&P 500 em BRL e USD");
+})().catch(e=>{console.error(e);process.exitCode=1;});

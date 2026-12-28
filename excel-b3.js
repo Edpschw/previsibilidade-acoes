@@ -288,17 +288,20 @@
     const nomes={igual:L("Confere","Match"),diverge:L("Divergência","Mismatch"),fora:L("Fora da cobertura","Outside coverage"),
       parcial:L("Revisar histórico","Review history"),soB3:L("Só no arquivo","File only"),soSite:L("Só na carteira","Portfolio only")};
     exigir(!foto.dia||foto.dia<=fim&&foto.dia>="1990-01-01","data");
+    const inicial=!!op.oferecer;
+    const nota=op.fotoSalva?L("Já existe uma posição inicial local. A conferência abaixo considera apenas as negociações registradas. Para trocar a base, remova a posição inicial em Ativos.","A local opening balance already exists. Reconciliation uses recorded trades only. To replace the snapshot, remove it under Holdings."):"";
     c.hidden=false;
-    c.innerHTML=`<h3>${L("Conferir posição da B3","Reconcile B3 holdings")}</h3>
+    c.innerHTML=`<h3>${inicial?L("Começar pela posição da B3","Start from B3 holdings"):L("Conferir posição da B3","Reconcile B3 holdings")}</h3>
       <p class="mudo">${L("Confira ações, BDRs, ETFs, Fiagros e FIIs de todas as instituições. Renda fixa, Tesouro e resumos de proventos ficam fora desta comparação. A leitura é local e não altera seus lançamentos.","Compare stocks, BDRs, ETFs, Fiagros and FIIs across institutions. Fixed income, Treasury bonds and payout summaries are excluded. Files stay on this device and your trades stay unchanged.")}</p>
+      ${nota?'<p class="des-cobertura">'+nota+'</p>':""}
       <form class="cx-form">
       <label>${L("Data da posição","Holdings date")}<input required type="date" min="1990-01-01" max="${fim}"></label>
-      <button type="submit" class="botao" disabled>${L("Comparar quantidades","Compare quantities")}</button>
+      <button type="submit" class="botao" disabled>${inicial?L("Ver posição","Show holdings"):L("Comparar quantidades","Compare quantities")}</button>
       <button type="reset" class="link">${L("Limpar","Clear")}</button></form>
       <p role="status"></p><div class="b3-resultado"></div>`;
     const form=c.querySelector("form"),[dia,botao]=form.elements;
     const aviso=c.querySelector("[role=status]"),area=c.querySelector(".b3-resultado");
-    form.onreset=()=>{c.hidden=true;c.replaceChildren();document.getElementById("cart-csv").focus();};
+    form.onreset=()=>{op.limparArquivo?.();c.hidden=true;c.replaceChildren();document.getElementById("cart-csv").focus();};
     dia.oninput=()=>{area.replaceChildren();aviso.textContent="";};
     if(foto.dia){dia.value=foto.dia;dia.readOnly=true;}
     botao.disabled=false;
@@ -318,6 +321,11 @@
       <th class="num">${L("Carteira","Portfolio")}</th><th class="num">${L("Diferença","Difference")}</th><th>${L("Situação","Status")}</th></tr></thead>
       <tbody>${linhas.map(x=>`<tr><td>${esc(x.t)}</td><td class="num">${valor(x.b3)}</td><td class="num">${valor(x.site)}</td>
       <td class="num">${x.dif>0?"+":""}${valor(x.dif)}</td><td>${nomes[x.estado]}</td></tr>`).join("")}</tbody></table></div>`;
+      if(inicial){
+        aviso.textContent=X.data(dia.value)+" · "+L("Abas lidas","Sheets read")+" "+foto.abas+" · "+L("Ignoradas","Skipped")+" "+foto.ignoradas;
+        area.replaceChildren();
+        op.oferecer(area,dia.value,linhas);
+      }
     };
     if(foto.dia) form.requestSubmit();
   }

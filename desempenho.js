@@ -10,7 +10,7 @@
 
   function trecho(d, a, b, indices, usd) {
     const base = d.datas[Math.max(0, a - 1)], fim = d.datas[b];
-    const inicial = a ? d.valor[a - 1] : 0, cota = a ? d.cota[a - 1] : 1;
+    const inicial = a ? d.valor[a - 1] : (d.saldoInicial || 0), cota = a ? d.cota[a - 1] : 1;
     const saldo = d.valor[b], compras = soma(d.entradas, a, b), vendas = soma(d.saidas, a, b);
     const distribuido = soma(d.distribuicoes, a, b), liquido = compras - vendas;
     const retorno = (inicial > 0 || compras > 0) && cota > 0 ? d.cota[b] / cota - 1 : null;
@@ -50,6 +50,7 @@
       curto = a === 0;
     }
     const p = trecho(d,a,b,indices,usd);
+    p.saldoInicial = d.saldoInicial;
     p.inicio = datas[a];
     p.curto = curto;
     const i = Math.max(0, a-1);
@@ -89,11 +90,12 @@
     return p;
   }
 
-  function compararIbov(p,serie,indices,usd) {
+  function compararIbov(p,serie,indices,usd,sp=false) {
     function retorno(a,b) {
-      const x=usd ? R.ptaxEm(indices,a) : 1, y=usd ? R.ptaxEm(indices,b) : 1;
+      const converter = sp ? !usd : usd;
+      const x=converter ? R.ptaxEm(indices,a) : 1, y=converter ? R.ptaxEm(indices,b) : 1;
       const inicio=R.ibovEm(serie,a), fim=R.ibovEm(serie,b);
-      return inicio && fim && x && y ? fim/inicio*x/y-1 : null;
+      return inicio && fim && x && y ? fim/inicio*(sp ? y/x : x/y)-1 : null;
     }
     for (const m of [p,...p.meses]) {
       m.indice=retorno(m.base,m.fim);
@@ -106,7 +108,12 @@
     p.incompleto=falta!==-1;
     p.ateComum=falta>1 && curva.slice(falta).every(v=>v==null) ? p.datas[falta-1] : null;
     p.referencia=p.incompleto && !p.ateComum ? curva.map(()=>null) : curva;
-    p.ibov=true;
+    if(sp) {
+      // Feriados dos EUA e da B3 podem divergir. Usar apenas fechamentos disponíveis.
+      p.referencia=curva;
+      p.sp=true;
+    }
+    p.ibov=!sp;
     return p;
   }
 
@@ -119,7 +126,7 @@
     const rotMes = m => new Intl.DateTimeFormat(X.locale(),{month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(m+"-01"));
     const pp = v => v == null ? "–" : (v > 0.00005 ? "+" : "") + X.nf(2).format(100*v) + L(" p.p."," pp");
     const modos = [["1m","1M"],["3m","3M"],["ano",L("Ano","YTD")],["12m","12M"],
-      ["inicio",L("Desde a compra","Since purchase")],["livre",L("Datas","Dates")]];
+      ["inicio",d.saldoInicial?L("Desde a posição","Since snapshot"):L("Desde a compra","Since purchase")],["livre",L("Datas","Dates")]];
     const graficos = [["rentabilidade",L("Rentabilidade","Return")],["patrimonio",L("Patrimônio","Value")]];
     const botoes = (lista,grupo) => lista.map(([id,rot]) =>
       `<button type="button" data-${grupo}="${id}">${rot}</button>`).join("");
@@ -131,7 +138,8 @@
       <form class="des-datas" hidden>${campo(L("De","From"),"inicio",escolha.inicio||d.datas[0])}
         ${campo(L("Até","To"),"fim",escolha.fim||d.datas.at(-1))}
         <button class="botao botao-p" type="submit">${L("Aplicar","Apply")}</button></form>
-      <div class="des-periodos" role="group" aria-label="${L("Referência","Benchmark")}">${botoes([["ibov","Ibovespa"],["cdi","CDI"]],"ref")}</div>
+      <div class="des-periodos" role="group" aria-label="${L("Referência","Benchmark")}">${botoes([["ibov","Ibovespa"],["cdi","CDI"],["sp","S&P 500"]],"ref")}</div>
+      <p class="des-sp cart-nota mudo" hidden>${window.SP500?.ate ? L("S&P 500 sem dividendos · Yahoo Finance · até ","S&P 500 price index · Yahoo Finance · through ")+X.data(window.SP500.ate) : L("S&P 500 indisponível.","S&P 500 unavailable.")}</p>
       <p class="des-ibov cart-nota mudo" hidden>
         <a href="https://sistemaswebb3-listados.b3.com.br/indexStatisticsPage/daily-evolution/IBOVESPA?language=${en?"en-us":"pt-br"}" target="_blank" rel="noopener noreferrer">B3 ↗</a>
         · ${window.IBOV?.ate ? L("Ibovespa atualizado até ","Ibovespa through ")+X.data(window.IBOV.ate) :
@@ -155,7 +163,7 @@
         <th>${L("Diferença","Difference")}</th><th>${L("Resultado","Gain")}</th>
         <th>${L("Compras − vendas","Buys − sells")}</th><th>${L("Saldo final","End value")}</th></tr></thead>
         <tbody>${p.meses.slice().reverse().map(m => `<tr><th scope="row">${rotMes(m.mes)}${m.parcial?" *":""}</th>
-          ${coluna(m.retorno,pct)}${coluna(ui.ibov?m.indice:m.cdi,pct)}${coluna(m.diferenca,pp)}${coluna(m.ganho,v=>sinal(v,din))}
+          ${coluna(m.retorno,pct)}${coluna(ui.ibov||ui.sp?m.indice:m.cdi,pct)}${coluna(m.diferenca,pp)}${coluna(m.ganho,v=>sinal(v,din))}
           <td class="num">${sinal(m.liquido,din)}</td><td class="num">${din(m.saldo)}</td></tr>`).join("")}</tbody></table></div>
         <p class="cart-nota mudo">${L("* Mês parcial. Sem capital investido, o retorno do mês fica em branco.",
         "* Partial month. Months without invested capital have no return.")}</p></details>`;
@@ -165,9 +173,11 @@
     const painel=c.querySelector(".des-ibov");
     function atualizarIndice(p) {
       painel.hidden=!ui.ibov;
-      c.querySelectorAll("[data-ref]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.ref==="ibov")===!!ui.ibov)));
-      ref=ui.ibov ? "Ibovespa · "+(usd?"US$":"R$") : R.nomeCdi(usd,en);
-      if (ui.ibov && p) compararIbov(p,window.IBOV,indices,usd);
+      c.querySelector(".des-sp").hidden=!ui.sp;
+      c.querySelectorAll("[data-ref]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ref===(ui.sp?"sp":ui.ibov?"ibov":"cdi"))));
+      ref=ui.sp ? "S&P 500 · "+(usd?"US$":"R$") : ui.ibov ? "Ibovespa · "+(usd?"US$":"R$") : R.nomeCdi(usd,en);
+      if (ui.sp && p) compararIbov(p,window.SP500,indices,usd,true);
+      else if (ui.ibov && p) compararIbov(p,window.IBOV,indices,usd);
     }
     function mostrarCurva() {
       const graf = c.querySelector(".des-curva");
@@ -191,9 +201,9 @@
       const ausente = p.referencia.some(x => x == null);
       dados.innerHTML = `<p class="mudo des-legenda">${faixa} · ${usd ? "US$":"R$"}${p.curto ? L(" · histórico mais curto que o período"," · shorter history than requested"):""}</p>
         <div class="des-indicadores">
-        ${titulo(L("Retorno por cotas","Time-weighted return"),pct(p.retorno),classe(p.retorno),L("Inclui proventos","Includes payouts"))}
-        ${titulo(ref,pct(ui.ibov?p.indice:p.cdi),"",L("Mesmas datas","Same dates"))}
-        ${titulo(ui.ibov?L("Diferença para o Ibovespa","Spread vs Ibovespa"):L("Diferença para o CDI","Spread vs CDI"),pp(p.diferenca),classe(p.diferenca),L("Pontos percentuais","Percentage points"))}
+        ${titulo(L("Retorno por cotas","Time-weighted return"),pct(p.retorno),classe(p.retorno),L("Proventos disponíveis","Available payouts"))}
+        ${titulo(ref,pct(ui.ibov||ui.sp?p.indice:p.cdi),"",L("Mesmas datas","Same dates"))}
+        ${titulo(ui.sp?L("Diferença para o S&P 500","Spread vs S&P 500"):ui.ibov?L("Diferença para o Ibovespa","Spread vs Ibovespa"):L("Diferença para o CDI","Spread vs CDI"),pp(p.diferenca),classe(p.diferenca),L("Pontos percentuais","Percentage points"))}
         ${titulo(L("Maior queda","Max drawdown"),pct(p.queda),classe(p.queda),L("Desde um pico","From a peak"))}</div>
         <dl class="des-fluxos">
           <div><dt>${L("Posição inicial","Opening value")}</dt><dd>${din(p.inicial)}</dd></div>
@@ -202,9 +212,9 @@
           <div><dt>${L("Proventos líquidos","Net payouts")}</dt><dd>${din(p.distribuido)}</dd></div>
           <div><dt>${L("Resultado no período","Period gain")}</dt><dd class="${classe(p.ganho)}">${sinal(p.ganho,din)}</dd></div>
         </dl>
-        ${p.ateComum ? `<p class="des-cobertura">${L("A curva do Ibovespa termina antes da carteira. A diferença exige a mesma data final.","The Ibovespa series ends earlier. Both returns need the same end date to calculate the spread.")}
+        ${p.ateComum ? `<p class="des-cobertura">${L("A referência termina antes da carteira. A diferença exige a mesma data final.","The benchmark ends earlier. Both returns need the same end date to calculate the spread.")}
           <button type="button" class="link" data-comum>${L("Comparar até ","Compare through ")}${X.data(p.ateComum)}</button></p>` :
-          ausente ? `<p class="cart-nota mudo">${ui.ibov ? L("Faltam dados do Ibovespa ou do câmbio no intervalo. Os valores sem cobertura ficam em branco.","Missing index or exchange rate data for this period. Unavailable values are left blank.") : L("CDI indisponível em parte do intervalo. Confira as datas da referência.","CDI unavailable for part of the range. Check the benchmark dates.")}</p>`:""}
+          ausente ? `<p class="cart-nota mudo">${ui.sp ? L("A referência só usa fechamentos disponíveis. Confira as datas e o câmbio.","Only available closes are used. Check dates and exchange rates.") : ui.ibov ? L("Faltam dados do Ibovespa ou do câmbio no intervalo. Os valores sem cobertura ficam em branco.","Missing index or exchange rate data for this period. Unavailable values are left blank.") : L("CDI indisponível em parte do intervalo. Confira as datas da referência.","CDI unavailable for part of the range. Check the benchmark dates.")}</p>`:""}
         ${p.lacuna ? '<p class="des-cobertura">'+L("Há meses sem cotação no intervalo. O IPCA foi omitido.",
             "There are months with no quotes in this period. IPCA was omitted.")+"</p>" : ""}
         ${p.zerou ? '<p class="cart-nota mudo">'+(p.reentrou ?
@@ -241,6 +251,7 @@
         mostrar();
         form.elements.fim.focus();
       } else if (b?.dataset.ref) {
+        ui.sp = b.dataset.ref === "sp";
         ui.ibov = b.dataset.ref === "ibov";
         mostrar();
       } else if (b?.dataset.periodo) {

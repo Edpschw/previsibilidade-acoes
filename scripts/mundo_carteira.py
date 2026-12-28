@@ -87,7 +87,39 @@ def juntar(antigo, precos, eventos):
                 dp=[b-a for a, b in zip(valores, valores[1:])], ev=ev, pv=None)
 
 
+def atualizar_sp():
+    """Índice de preços, em dólar. Manter a última série válida se a coleta falhar."""
+    arq = PASTA / "_sp500.js"
+    url = "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&range=5y"
+    with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as resp:
+        r = json.load(resp)["chart"]["result"][0]
+    if r["meta"]["symbol"] != "^GSPC" or r["meta"]["currency"] != "USD":
+        raise ValueError("Referência incorreta")
+    agora = datetime.now(NY)
+    limite = (agora.date() - timedelta(days=int(agora.hour < 17))).isoformat()
+    pontos = {}
+    for ts, v in zip(r["timestamp"], r["indicators"]["quote"][0]["close"], strict=True):
+        d = datetime.fromtimestamp(ts, NY).date().isoformat()
+        if d <= limite and v and math.isfinite(v) and v > 0:
+            pontos[d] = round(v, 2)
+    if len(pontos) < 1000 or (arq.exists() and max(pontos) < ler_js(arq)["ate"]):
+        raise ValueError("Histórico insuficiente ou desatualizado")
+    if arq.exists():
+        anterior = ler_js(arq)
+        d = datetime.fromisoformat(anterior["d0"])
+        for salto, v in zip([0] + anterior["dd"], anterior["i"], strict=True):
+            d += timedelta(days=salto)
+            pontos.setdefault(d.date().isoformat(), v)
+    datas = sorted(pontos)
+    salvar(arq, "SP500", dict(ate=datas[-1], **compactar_datas(datas), i=[pontos[d] for d in datas]))
+    print("S&P 500", len(datas), datas[0], datas[-1])
+
+
 def atualizar():
+    try:
+        atualizar_sp()
+    except Exception as e:
+        print(f"::warning::S&P 500: {e}", flush=True)
     agora = datetime.now(timezone.utc)
     meta = {}
     versoes = {}

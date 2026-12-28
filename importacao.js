@@ -5,17 +5,18 @@
   const retrato = lista => JSON.stringify(lista.map(x => JSON.stringify([x.id,assinatura(x)])).sort());
 
   // A validação reaproveita os eventos de desdobramento e os vencimentos da carteira.
-  function prever(itens, anteriores, series, aceitas, validar, limite) {
+  function prever(itens, anteriores, series, aceitas, validar, limite, omitidas=new Set()) {
     // Um mesmo negócio reimportado do Excel pode ter recebido custos na primeira prévia.
     const identidade=itens[0]?.excel ? x=>assinatura({...x,custos:0}) : assinatura;
     const vistos = new Set(anteriores.map(identidade)), grupos = new Map(), C = window.RealTermsCarteira;
     const linhas = itens.map(({linha,x,falha,pendente,original}) => {
       const problema=falha || validar(x) || (!series[x.ticker] ? "historico" : series[x.ticker].catalogo&&!series[x.ticker].datas.includes(x.data) ? "serieExtra" : "");
       const chave = identidade(x), repetida = !problema && vistos.has(chave);
-      const conferir=pendente && !problema && (!repetida || aceitas.has(linha));
+      const omitida=omitidas.has(linha);
+      const conferir=pendente && !omitida && !problema && (!repetida || aceitas.has(linha));
       const erro=problema || (conferir && x.custos==null ? "ausente" : "");
       if (!erro) vistos.add(chave);
-      const l = {linha,x,original,erro,repetida,pendente:conferir,selecionada:!erro && (!repetida || aceitas.has(linha))};
+      const l = {linha,x,original,erro,repetida,omitida,pendente:conferir,selecionada:!omitida && !erro && (!repetida || aceitas.has(linha))};
       if (l.selecionada) {
         if (!grupos.has(x.ticker)) grupos.set(x.ticker, []);
         grupos.get(x.ticker).push(l);
@@ -143,7 +144,7 @@
     async function abrir(itens, origem, conferirOrigem) {
       if (ocupado || !vigente()) return;
       const n = ++pedido, nome = L("Lote ","Batch ") + (++sequencia) + " · " + origem;
-      const aceitas = new Set(), series = Object.create(null);
+      const aceitas = new Set(), omitidas=new Set(), series = Object.create(null);
       const excel=itens[0]?.excel, pesquisa=excel&&op.pesquisa;
       let participar=false,interesse=false;
       area.textContent = L("Conferindo operações…","Checking trades…");
@@ -155,14 +156,24 @@
       }));
       if (n !== pedido || !vigente()) return;
       function desenhar(foco) {
-        const p = prever(itens,anterior,series,aceitas,validar,limite);
+        const p = prever(itens,anterior,series,aceitas,validar,limite,omitidas);
         const faltam=p.linhas.filter(l=>l.erro==="ausente");
         const erro = faltam.length ? L("Informe os custos pendentes antes de confirmar.","Enter missing fees before confirming.") : p.excesso ? erros.limite : p.conflito ?
           L("Uma venda já salva ficaria sem saldo. Revise a ordem das operações.",
             "An existing sale would exceed holdings. Check the trade dates.") : "";
         const cab = [L("Linha","Row"),L("Operação","Trade"),L("Quantidade","Quantity"),L("Preço","Price"),L("Custos","Fees"),L("Situação","Status")];
         const inval = p.linhas.filter(l => l.erro).length, repeticoes = p.linhas.filter(l=>l.repetida).length;
-        area.innerHTML = `<h2>${L("Prévia da importação","Import preview")}</h2>
+        const soma=tipo=>p.bons.filter(x=>x.tipo===tipo).reduce((a,x)=>a+x.quantidade*x.preco,0);
+        const total=v=>"R$ "+X.nf(2).format(v);
+        const periodo=p.bons.length?X.data(p.bons[0].data)+" – "+X.data(p.bons.at(-1).data):"–";
+        area.innerHTML = `<h2>${L("Revise as operações","Review trades")}</h2>
+          <p>${L("Marque as linhas que deseja salvar. A carteira só muda quando você aprovar.","Choose the rows to save. Your portfolio changes only on approval.")}</p>
+          <div class="b3-resumo">
+            <span>${L("Datas selecionadas","Selected dates")}<b>${periodo}</b></span>
+            <span>${L("Compras","Buys")}<b>${total(soma("compra"))}</b></span>
+            <span>${L("Vendas","Sales")}<b>${total(soma("venda"))}</b></span>
+            <span>${L("Custos","Fees")}<b>${total(p.bons.reduce((a,x)=>a+(x.custos||0),0))}</b></span>
+          </div>
           <p>${esc(nome)} → ${rotulo} · R$</p>
           ${conferirOrigem ? "<p>"+L("A cópia deste navegador será mantida.","The browser copy will be kept.")+"</p>" : ""}
           ${podeDesfazer ? "" : '<p class="des-cobertura">'+L("Não é possível desfazer o lote nesta conta agora. Confira as linhas antes de confirmar.","Batch undo is currently unavailable for this account. Check the rows before confirming.")+'</p>'}
@@ -178,16 +189,19 @@
             const valor = (x,fmt=preco) => Number.isFinite(x) ? fmt.format(x) : "–";
             const opcao = l.repetida ? `<label><input type="checkbox" data-linha="${l.linha}" ${aceitas.has(l.linha)?"checked":""}>
               ${L("Incluir repetição","Include duplicate")} #${l.linha}</label>` : "";
-            return `<tr><td>${l.linha}</td><td>${esc(x.data)} · ${esc(tipo)} · ${l.original?esc(l.original)+" → ":""}${esc(x.ticker)}${series[x.ticker]?.catalogo?L(" · Só preço"," · Price only"):""}</td>
+            const marcar=!l.repetida && (!l.erro||l.erro==="ausente") ?
+              `<input type="checkbox" aria-label="${L("Incluir linha","Include row")} ${l.linha}" data-incluir="${l.linha}" ${l.omitida?"":"checked"}>`:"";
+            return `<tr><td>${marcar} ${l.linha}</td><td>${esc(x.data)} · ${esc(tipo)} · ${l.original?esc(l.original)+" → ":""}${esc(x.ticker)}${series[x.ticker]?.catalogo?L(" · Só preço"," · Price only"):""}</td>
               <td data-campo="${cab[2]}">${valor(x.quantidade,numero)}</td><td data-campo="${cab[3]}">${valor(x.preco)}</td><td data-campo="${cab[4]}">${l.pendente?`<input class="b3-custo" inputmode="decimal" aria-label="${cab[4]} #${l.linha}" data-custo="${l.linha}" placeholder="–" value="${x.custos??""}">`:valor(x.custos)}</td>
-              <td>${opcao}${l.erro ? '<span class="neg">'+esc(avisos[l.erro])+'</span>' : opcao ? "" : L("Válida","Valid")}</td></tr>`;
+              <td>${opcao}${l.erro ? '<span class="neg">'+esc(avisos[l.erro])+'</span>' : l.omitida ? L("Desmarcada","Excluded") : opcao ? "" : L("Válida","Valid")}</td></tr>`;
           }).join("")}</tbody></table></div>
           ${pesquisa?`<div class="b3-pesquisa"><label><input type="checkbox" data-participar ${participar?"checked":""}> ${L("Participar da pesquisa de uso até 25/01/2027 (opcional)","Join the usage survey through Jan 25, 2027 (optional)")}</label>
             <p class="mudo">${L("Ao confirmar este lote, a pesquisa registra sua conta, o dia e o interesse abaixo, uma vez por dia. Nenhum ativo, valor ou arquivo entra na pesquisa. Você pode apagar as respostas na Carteira.","On confirmation, the survey records your account, day and interest below once per day. No holdings, amounts or files are included. Delete responses in Portfolio.")}</p>
             <label><input type="checkbox" data-interesse ${interesse?"checked":""} ${participar?"":"disabled"}> ${L("Quero sincronização diária com a B3","I would like daily B3 sync")}</label></div>`:""}
           <p role="alert" class="cart-erro">${esc(erro)}</p>
+          <div class="b3-aprovar">${L("Destino","Destination")} · <strong>${rotulo}</strong> · ${qtd(p.bons.length)} · ${p.linhas.length-p.bons.length} ${L("fora do lote","excluded")}</div>
           <div class="cart-atalhos"><button type="button" class="botao" data-ok ${erro || !p.bons.length ? "disabled" : ""}>
-          ${L("Confirmar importação","Confirm import")} (${p.bons.length})</button>
+          ${L("Aprovar importação","Approve import")} (${p.bons.length})</button>
           <button type="button" class="botao sec" data-cancelar>${L("Cancelar","Cancel")}</button></div>`;
         if(pesquisa){
           const a=area.querySelector("[data-participar]"),b=area.querySelector("[data-interesse]");
@@ -213,7 +227,18 @@
           };
           b.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();b.blur();}};
         });
-        area.querySelector("[data-cancelar]").onclick = () => { fechar(); entrada.focus(); };
+        area.querySelector("[data-cancelar]").onclick = () => { fechar(); op.limparArquivo?.(); entrada.focus(); };
+        area.querySelectorAll("[data-incluir]").forEach(b=>{
+          const linha=+b.dataset.incluir;
+          if(linha===foco)b.focus({preventScroll:true});
+          b.onchange=()=>{
+            if(b.checked)omitidas.delete(linha);else omitidas.add(linha);
+            const tabela=area.querySelector(".tabela-wrap");
+            const topo=tabela.scrollTop,esquerda=tabela.scrollLeft;
+            desenhar(linha);
+            area.querySelector(".tabela-wrap").scrollTo(esquerda,topo);
+          };
+        });
         area.querySelectorAll("[data-linha]").forEach(b => {
           const linha = +b.dataset.linha;
           if (linha === foco) b.focus();

@@ -94,7 +94,7 @@
     linhas.sort((a,b)=>Math.max(b.recebido,b.previsto)-Math.max(a.recebido,a.previsto)||b.dia.localeCompare(a.dia)||a.t.localeCompare(b.t));
     return {linhas,recebido,previsto,pendentes,semFonte:[...semFonte]};
   }
-  function montar(c,{X,lista,series,fim,vigente},rel){
+  function montar(c,{X,lista,series,fim,vigente,limparArquivo},rel){
     const {L,esc}=X;
     const formato=X.nf(2),din=v=>v==null?"–":"R$ "+formato.format(v/100);
     const rot={dividendo:L("Dividendo","Dividend"),jcp:L("JCP","Interest on equity"),rendimento:L("Rendimento","Income")};
@@ -123,7 +123,7 @@
     const aviso=c.querySelector("[role=status]"),area=c.querySelector(".b3-resultado"),periodo=c.querySelector("[data-periodo]");
     let agenda;
     function apagar(){aviso.textContent="";area.replaceChildren();}
-    form.onreset=()=>{c.hidden=true;c.replaceChildren();document.getElementById("cart-csv").focus();};
+    form.onreset=()=>{limparArquivo?.();c.hidden=true;c.replaceChildren();document.getElementById("cart-csv").focus();};
     de.oninput=ate.oninput=apagar;
     function erro(e){
       apagar();

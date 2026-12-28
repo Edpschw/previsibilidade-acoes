@@ -26,6 +26,15 @@ const pr = (itens,salvas=[],aceitas=[]) => I.prever(itens,salvas,s,new Set(aceit
   await local.apagarLote(outro.map(x=>x.id));
   assert.deepEqual(await local.listar(),ja);
   const linhas = C.lerCsv(base+"\n02/01/2024;compra;TEST3;10;10,50;0\n03/01/2024;venda;TEST3;21;10;0\n03/01/2024;venda;TEST3;20;10;0\n31/02/2024;venda;TEST3;20;10;0").itens;
+  const selecionar=omitidas=>I.prever([linhas[0],linhas[3]],[],s,new Set(),()=>"",5000,new Set(omitidas));
+  assert.equal(selecionar([]).bons.length,2);
+  assert.equal(selecionar([2]).bons.length,0);
+  assert.equal(selecionar([2]).linhas[1].erro,"venda_maior");
+  assert.deepEqual(selecionar([5]).bons.map(x=>x.tipo),["compra"]);
+  const pendente={linha:8,x:{...itens[0].x,custos:null},pendente:true};
+  const fora=I.prever([pendente],[],s,new Set(),()=>"",5000,new Set([8]));
+  assert.equal(fora.bons.length,0);
+  assert.equal(fora.linhas[0].erro,"");
   const p = pr(linhas.reverse());
   assert.equal(p.bons.length,2);
   assert.equal(p.linhas.filter(l=>l.repetida).length,1);
