@@ -1,6 +1,6 @@
 # Central de importação
 
-Em Carteira, selecione um arquivo por vez. Os três relatórios XLSX da B3
+Em Carteira, selecione um arquivo por vez. Os quatro relatórios XLSX da B3
 usam a mesma entrada. A identificação depende das colunas das abas visíveis,
 independentemente do nome do arquivo. Para posição, mantenha os nomes das
 abas de ações, ETFs e fundos. Relatórios de tipos diferentes no mesmo arquivo
@@ -74,6 +74,29 @@ em pelo menos uma resposta e participação em dias distintos são indicadores
 para estudo, sem constituir autorização de conexão ou compromisso comercial.
 Ao encerrar, revisar a retenção das respostas e manter apenas os agregados
 necessários. A decisão de contratar exige orçamento e autorização separados.
+
+## Consolidado anual
+
+Em **Importar Excel B3 ou CSV**, escolha o consolidado original e confira o
+ano sugerido pelo nome do arquivo. A aba Proventos Recebidos identifica
+o consolidado. Se ela estiver ausente, mantenha “consolidado-anual” no nome
+do arquivo para diferenciá-lo de um extrato de Posição. A prévia mostra as abas reconhecidas e
+as ignoradas. Abra os itens de cada classe e marque as que deseja guardar.
+**Aprovar consolidado** substitui apenas as classes selecionadas do mesmo
+ano e preserva os outros anos. Cancelar descarta a prévia.
+
+O painel mostra os valores do relatório em reais. Para ações, ETFs e Tesouro
+Direto conta o valor atualizado. O Tesouro também mostra os valores aplicado,
+bruto e líquido. Na renda fixa entra o valor de mercado (MTM) ou, se estiver
+ausente, o valor na curva. A soma dos itens em centavos é conferida com os
+totais informados no rodapé de cada coluna. Proventos são um resumo anual
+líquido por produto e evento. Ficam fora do patrimônio, do caixa e da agenda.
+
+Os anos ficam neste navegador, separados por conta. O histórico não cria
+negócios nem se soma à carteira corrente. Em **Ativos** é possível escolher
+o ano, remover o relatório ou abrir a conferência de ativos de bolsa e,
+se a carteira estiver vazia, informar a data de referência e aprovar uma
+posição inicial separada. A data de fechamento não é inferida pelo ano.
 
 ## Conferência de posições
 

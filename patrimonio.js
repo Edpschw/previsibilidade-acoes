@@ -11,6 +11,7 @@
       typeof x.nome==="string"&&x.nome.length<=70&&Number.isInteger(x.grupo)&&classes[x.grupo]&&
       valido(x.valor)&&C.dataValida(x.dia)&&(!x.fim||C.dataValida(x.fim)))) throw Error("dados");
     if(base.meta!=null&&!valido(base.meta)) throw Error("meta");
+    if(base.anuais)window.RealTermsConsolidado.validar(base.anuais);
     if(base.foto){
       const {dia,itens}=base.foto;
       if(!C.dataValida(dia)||!Array.isArray(itens)||!itens.length||itens.length>500||
@@ -114,6 +115,12 @@
         });
       };
     }
+    const anuais=base.anuais||{};
+    const salvarAnual=(valores,status,msg,ano)=>gravar({...base,anuais:valores,anoExibido:ano},status,msg);
+    op.anoExibido=Object.hasOwn(anuais,base.anoExibido)?base.anoExibido:Object.keys(anuais).sort().at(-1);
+    op.anual={anuais,hoje,gravar:salvarAnual};
+    op.temAnual=Object.keys(anuais).length>0;
+    if(op.temAnual&&area!=="movimentacoes")window.RealTermsConsolidado.painel(c,op,anuais,salvarAnual);
     if(foto){
       painel.className="cartao";
       painel.innerHTML='<h2>'+L("Posição inicial da B3","B3 opening balance")+' · '+X.data(foto.dia)+'</h2><p>'+local+'</p><p class="des-cobertura">'+

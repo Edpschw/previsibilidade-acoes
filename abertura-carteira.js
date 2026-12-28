@@ -52,7 +52,11 @@
         v=>(v>0?"+":"")+X.nf(2).format(v*100),"desempenho");
     }
     mercado();
-    return {pessoal};
+    function anual(ano,t){
+      frase.textContent=t.n?"R$ "+X.nf(2).format(t.patrimonio/100):L("Proventos recebidos","Payouts received");
+      texto.textContent=L("Consolidado da B3 de ","B3 annual statement ")+ano+L(" · Valores históricos em reais"," · Historical BRL values");
+    }
+    return {pessoal,anual};
   }
   window.RealTermsAbertura={montar};
 })();

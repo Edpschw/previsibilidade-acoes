@@ -1077,6 +1077,7 @@
         <span>${L("Escolher arquivo → Revisar → Aprovar","Choose a file → Review → Approve")}</span></div>
       <p class="mudo">${L("Na Área do Investidor da B3, baixe o Excel detalhado do relatório desejado. Escolha um arquivo por vez. O site identifica o tipo pelas colunas.","Download a detailed Excel report from B3’s Investor Area. Choose one file at a time. Columns identify the report type.")}</p>
       <div class="cart-relatorios">
+        <div><strong>${L("Consolidado anual","Annual statement")}</strong>${L("Para ver o patrimônio no fim do ano. Inclui bolsa, renda fixa, Tesouro e proventos em separado. Aprove as classes desejadas.","Review year-end holdings. Includes exchange assets, fixed income, Treasury and separate payouts. Approve the classes you want.")}</div>
         <div><strong>${L("Negociação","Trades")}</strong>${L("Para acompanhar desde a primeira compra. Carrega datas, códigos, quantidades, preços e custos de compras e vendas.","Track from your first purchase. Imports dates, symbols, quantities, prices and fees for buys and sells.")}</div>
         <div><strong>${L("Posição","Holdings")}</strong>${L("Para começar com o saldo atual. Confere as quantidades por ativo. Com a carteira vazia, você pode salvar uma posição inicial neste navegador.","Start with your holdings. Checks units by asset. With no trades, you can save a local opening balance.")}</div>
         <div><strong>${L("Movimentação","Activity")}</strong>${L("Para conferir dividendos, JCP e rendimentos. Compara datas e valores com a agenda, sem lançar pagamentos.","Check dividends and distributions. Compares amounts and dates with your calendar without recording payments.")}</div>
@@ -1091,6 +1092,7 @@
       <div id="cart-arquivo" hidden></div>`+
       '<input type="file" id="cart-importar" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>'+
       '<div role="status" id="cart-leitura"></div>'+
+      '<section class="cart-caixa anual-b3" id="cart-anual" hidden></section>'+
       '<section class="cart-caixa" id="cart-conciliar" hidden></section>' +
       '<section class="cart-caixa" id="cart-proventos-b3" hidden></section></section>' +
       '<section class="cartao" id="cart-exemplo" tabindex="-1" hidden></section>' +
@@ -1952,7 +1954,8 @@
       arquivoAtual.hidden=false;
       arquivoAtual.textContent=arquivo.name;
       el("cart-escolher").textContent=L("Trocar arquivo","Change file");
-      for(const id of ["cart-conciliar","cart-proventos-b3"]){
+      for(const id of ["cart-anual","cart-conciliar","cart-proventos-b3"]){
+        el(id).oninput=null;
         el(id).hidden=true;el(id).replaceChildren();
       }
       aviso.textContent="";
@@ -1961,6 +1964,8 @@
       if(/\.xlsx$/i.test(arquivo.name)){
         aviso.textContent=L("Identificando relatório…","Identifying report…");
         const mensagens={
+          anual:L("Confira os cabeçalhos do consolidado anual e use o arquivo original da B3.","Check the annual report headers and use the original B3 file."),
+          subtotal:L("O total informado pela B3 não confere com a soma dos itens. Nenhum dado foi salvo.","A B3 subtotal does not match the sum of its items. Nothing saved."),
           resumo:L("Este é o resumo de negociações. Para importar, escolha o Excel detalhado da B3 com a coluna Data do Negócio e uma linha por operação. Nenhum lançamento foi salvo.","This is a trading summary. Choose the detailed B3 workbook with a Data do Negócio column and one row per trade. No trades were saved."),
           formula:L("Use o relatório original sem fórmulas.","Use the original report without formulas."),
           limite:L("Use até 8 MB e 5.000 linhas por aba.","Use up to 8 MB and 5,000 rows per sheet."),
@@ -1974,12 +1979,16 @@
         try{
           const {tipo,dados}=await window.RealTermsExcel.ler(arquivo);
           if(minha!==rodada||pedido!==lendo) return;
-          const relatorios={negociacao:L("Negociação","Trades"),posicao:L("Posição","Holdings"),movimentacao:L("Movimentação","Activity")};
+          const relatorios={anual:L("Consolidado anual","Annual statement"),negociacao:L("Negociação","Trades"),posicao:L("Posição","Holdings"),movimentacao:L("Movimentação","Activity")};
           arquivoAtual.textContent=arquivo.name+" · B3 · "+relatorios[tipo];
           aviso.textContent=tipo==="movimentacao"?L("Somente conferência. Nenhum pagamento será adicionado.","Review only. No payments will be added."):
             L("Prévia. Nada foi salvo.","Preview. Nothing saved.");
           if(tipo==="negociacao") await abrirPrevia(dados,"B3 · "+relatorios[tipo]);
           else if(!conferencia?.vigente()) aviso.textContent=L("Reabra a carteira e tente novamente.","Reopen your portfolio and try again.");
+          else if(tipo==="anual"){
+            if(!conferencia.anual)aviso.textContent=L("Armazenamento local indisponível. Confira o navegador.","Local storage unavailable. Check browser settings.");
+            else window.RealTermsConsolidado.revisar(el("cart-anual"),{...conferencia,...conferencia.anual},dados);
+          }
           else if(tipo==="posicao") window.RealTermsExcel.montar(el("cart-conciliar"),conferencia,dados);
           else window.RealTermsProventosB3.montar(el("cart-proventos-b3"),conferencia,dados);
         }catch(e){
@@ -2255,10 +2264,16 @@
             esquecer();render(app);
             if(mensagem)el("cart-msg").scrollIntoView({block:"center"});
           },
+          exibirAno:capa?.anual,
           mostrarSaldo:(d,parcial)=>{if(!estado.lista.length)capa?.pessoal(d,parcial);},
           curva:(lugar,d)=>desenharEvolucao(lugar,d,estado.I,{evolucao:"rentabilidade"},"")};
         window.RealTermsPatrimonio?.montar(patrimonio,contexto);
+        conferencia.anual=contexto.anual;
         conferencia.oferecer=contexto.oferecer;
+        if(contexto.temAnual&& !estado.lista.length&&!contexto.fotoSalva){
+          raiz.classList.add("com-base");
+          if(area!=="movimentacoes")raiz.classList.remove("sem-ativos");
+        }
         conferencia.limparArquivo=limparArquivo;
         conferencia.fotoSalva=contexto.fotoSalva;
         if(!estado.lista.length && patrimonio.querySelector(".saldo-dados")){

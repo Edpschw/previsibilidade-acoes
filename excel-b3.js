@@ -141,6 +141,9 @@
     const textos=ref?elementos(ref,"si").map(textoCel):[];
     let itens,tipo,abaInvalida=false,resumo=false;
     const foto={saldos:new Map(),dia:null,abas:0,ignoradas:0};
+    const anual=window.RealTermsConsolidado;
+    const consolidado=anual&&anual.reconhecer(folhas.map(f=>f.getAttribute("name")),arquivo.name);
+    const abas=[];
     for(const folha of folhas){
       const custodia=abaCustodia(folha.getAttribute("name"));
       const id=folha.getAttribute("r:id")||folha.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
@@ -166,6 +169,11 @@
         linhas.push([n,cel]);
       }
       const detectado=identificar(linhas);
+      if(consolidado){
+        exigir(!detectado||detectado==="posicao"||detectado==="resumo","ambiguo");
+        abas.push({nome:folha.getAttribute("name"),linhas,formula:!!elementos(doc,"f").length});
+        continue;
+      }
       // Uma aba de totais pode acompanhar os negócios detalhados.
       if(detectado==="resumo"){resumo=true;foto.ignoradas++;continue;}
       if(!detectado&&custodia&&linhas.some(([,cel])=>cel.some(v=>norm(v)))) abaInvalida=true;
@@ -193,6 +201,7 @@
       exigir(!itens,"ambiguo");
       itens=tipo==="negociacao"?converter(linhas):window.RealTermsProventosB3.extrair(linhas);
     }
+    if(consolidado)return {tipo:"anual",dados:anual.extrair(abas,arquivo.name)};
     exigir(tipo!=="posicao"||!abaInvalida,"layout");
     if(tipo==="posicao"&&foto.abas) itens=foto;
     exigir(itens,!tipo&&resumo?"resumo":"layout");
