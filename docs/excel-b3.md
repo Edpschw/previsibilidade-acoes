@@ -110,8 +110,8 @@ com benchmarks exigem cobertura de posições e fluxos. As bases do extrato
 não são tratadas como compras nem como custo de aquisição.
 
 Em **Movimentações → Saldos manuais e extratos da B3**, é possível revisar os itens do
-relatório, corrigir custos e remover um ano. Na renda fixa usamos MTM quando
-disponível e o valor na curva nos demais casos. Quando ainda vale a posição
+relatório, corrigir custos e remover um ano. Na renda fixa usamos o primeiro
+valor disponível entre MTM, curva e fechamento. Quando ainda vale a posição
 do relatório, mostramos o ganho sobre o custo informado e, para o Tesouro,
 o ganho pelo valor líquido quando disponível. Proventos agregados são
 identificados pelo ano e ficam fora do saldo consolidado.
@@ -119,16 +119,29 @@ identificados pelo ano e ficam fora do saldo consolidado.
 ## Conferência de posições
 
 Em Carteira, abra **Importar B3 ou CSV** e selecione o relatório de
-Posição em XLSX. A conferência é local e independente da importação e da
-pesquisa. Não cria transações, não altera custos e não envia dados da
-planilha ao servidor. O painel lê as abas visíveis de ações, ETFs e fundos
-compatíveis, inclusive com o prefixo “Posição - ”. O total financeiro em
-duas linhas no fim da coluna Valor Atualizado não é uma posição. As abas
-de renda fixa, Tesouro e resumo de proventos não entram. Exige Produto, Instituição, Código de Negociação e Quantidade.
-Usa a quantidade total, sem somar novamente as disponíveis e indisponíveis.
-Um ticker pode aparecer em várias contas. Repetições na mesma instituição e
-conta ou em mais de uma aba exigem revisão. Posições vendidas e fracionárias
-menores que uma unidade não são tratadas. Tesouro e outras abas são ignorados.
+Posição em XLSX. A leitura é local, sem enviar a planilha ao servidor ou
+criar operações. O painel lê abas visíveis, inclusive com o prefixo “Posição - ”.
+
+Quando há **Renda Fixa** ou **Tesouro Direto**, a prévia mostra as classes
+encontradas, inclusive as de bolsa, e identifica as abas ignoradas. Abra
+**Ver itens** para conferir quantidades e valores. Os totais no rodapé
+são usados para conferência. Um fechamento vazio pode repetir o total
+da curva no rodapé, sem somá-lo novamente. O Tesouro admite quantidades
+fracionárias e usa Valor Atualizado. Aplicado, bruto e líquido são exibidos
+à parte.
+
+Informe a data de referência até hoje. **Aprovar posição** guarda neste
+navegador somente as classes marcadas e substitui a posição anterior dessas
+classes. A composição usa o extrato mais recente de cada classe e mantém
+o saldo informado até haver cotação posterior. Os relatórios anuais
+continuam disponíveis. Em **Movimentações → Saldos manuais e extratos da B3**
+é possível conferir ou remover as posições salvas.
+
+Para as abas de bolsa, a leitura exige Produto, Instituição, Código de
+Negociação e Quantidade. Usa a quantidade total, sem somar novamente as
+disponíveis e indisponíveis. Um ticker pode aparecer em várias contas.
+Repetições na mesma instituição e conta ou em mais de uma aba exigem
+revisão. Quantidades de bolsa devem ser inteiras e não negativas.
 
 Use o fechamento indicado no relatório. Se houver coluna de referência, as
 datas devem ser válidas e iguais. Caso contrário, preencha a data da posição.
@@ -140,7 +153,7 @@ podem explicar diferenças. O resultado não comprova custo ou rentabilidade.
 
 ## Posição inicial e outros saldos
 
-Sem operações ou posição inicial salva, o relatório de Posição permite selecionar
+Para arquivos só de bolsa, sem operações ou posição inicial salva, é possível selecionar
 até 500 ativos com preço de fechamento na data exata. **Aprovar saldo inicial**
 guarda localmente a data, os códigos e as quantidades, separados por conta.
 As curvas começam nesse fechamento, sem aporte, ganho retroativo ou custo fiscal.

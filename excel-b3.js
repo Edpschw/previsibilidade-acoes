@@ -124,12 +124,16 @@
       if(["data","tipo","mercado","ticker","quantidade","preco"].every(k=>tem(aliases[k]))) tipos.add("negociacao");
       if(tem(aliases.ticker)&&["periodo (inicial)","periodo (final)","quantidade (compra)","quantidade (venda)"].every(k=>c.includes(k))) tipos.add("resumo");
       if(["entrada/saida","data","movimentacao","produto","valor da operacao"].every(k=>c.includes(k))) tipos.add("movimentacao");
-      if(c.includes("produto")&&tem(aliases.ticker)&&tem(["instituicao","corretora"])&&tem(["quantidade","quantidade total","qtd. total"])) tipos.add("posicao");
+      const bolsa=tem(aliases.ticker)&&tem(["instituicao","corretora"]);
+      const titulo=tem(["valor atualizado mtm","valor atualizado curva","valor atualizado fechamento"])||
+        c.includes("codigo isin")&&c.includes("vencimento")&&c.includes("valor atualizado");
+      if(c.includes("produto")&&(bolsa||titulo)&&tem(["quantidade","quantidade total","qtd. total"])) tipos.add("posicao");
     }
     exigir(tipos.size<=1,"ambiguo");
     return [...tipos][0];
   }
   const abaCustodia=nome=>/^(bdrs?|fiagros?|etfs?|acoes|acao|fiis?|fundos?( imobiliarios?| de investimento(s)?( imobiliarios?)?)?)( - .*| \(.*\))?$/.test(norm(nome).replace(/^posicao\s*[-–]\s*/,""));
+  const referencias=["data da posicao","data de posicao","data de referencia","data base","data-base"];
   async function ler(arquivo){
     exigir(arquivo.size<=8e6,"limite");
     const abrir=zip(await arquivo.arrayBuffer());
@@ -142,7 +146,9 @@
     let itens,tipo,abaInvalida=false,resumo=false;
     const foto={saldos:new Map(),dia:null,abas:0,ignoradas:0};
     const anual=window.RealTermsConsolidado;
-    const consolidado=anual&&anual.reconhecer(folhas.map(f=>f.getAttribute("name")),arquivo.name);
+    const nomes=folhas.map(f=>f.getAttribute("name"));
+    const consolidado=anual&&anual.reconhecer(nomes,arquivo.name);
+    const comTitulos=anual&&nomes.some(n=>["fixa","tesouro"].includes(anual.classe(n)));
     const abas=[];
     for(const folha of folhas){
       const custodia=abaCustodia(folha.getAttribute("name"));
@@ -169,7 +175,7 @@
         linhas.push([n,cel]);
       }
       const detectado=identificar(linhas);
-      if(consolidado){
+      if(consolidado||comTitulos){
         exigir(!detectado||detectado==="posicao"||detectado==="resumo","ambiguo");
         abas.push({nome:folha.getAttribute("name"),linhas,formula:!!elementos(doc,"f").length});
         continue;
@@ -202,6 +208,7 @@
       itens=tipo==="negociacao"?converter(linhas):window.RealTermsProventosB3.extrair(linhas);
     }
     if(consolidado)return {tipo:"anual",dados:anual.extrair(abas,arquivo.name)};
+    if(comTitulos)return {tipo:"posicao",dados:anual.extrairPosicao(abas)};
     exigir(tipo!=="posicao"||!abaInvalida,"layout");
     if(tipo==="posicao"&&foto.abas) itens=foto;
     exigir(itens,!tipo&&resumo?"resumo":"layout");
@@ -227,7 +234,7 @@
         };
         const t=indice(aliases.ticker),q=indice(["quantidade","quantidade total","qtd. total"]);
         const inst=indice(["instituicao","corretora"]),conta=indice(["conta","conta de investimento"]);
-        const ref=indice(["data da posicao","data de posicao","data de referencia","data base","data-base"]);
+        const ref=indice(referencias);
         if(t>=0&&q>=0&&inst>=0&&campos.includes("produto")){
           mapa={t,q,inst,conta,ref};
           const i=campos.indexOf("valor atualizado");
@@ -301,7 +308,7 @@
     const nota=op.fotoSalva?L("Já existe uma posição inicial local. A conferência abaixo considera apenas as negociações registradas. Para trocar a base, remova a posição inicial em Ativos.","A local opening balance already exists. Reconciliation uses recorded trades only. To replace the snapshot, remove it under Holdings."):"";
     c.hidden=false;
     c.innerHTML=`<h3>${inicial?L("Começar pela posição da B3","Start from B3 holdings"):L("Conferir posição da B3","Reconcile B3 holdings")}</h3>
-      <p class="mudo">${L("Confira ações, BDRs, ETFs, Fiagros e FIIs de todas as instituições. Renda fixa, Tesouro e resumos de proventos ficam fora desta comparação. A leitura é local e não altera seus lançamentos.","Compare stocks, BDRs, ETFs, Fiagros and FIIs across institutions. Fixed income, Treasury bonds and payout summaries are excluded. Files stay on this device and your trades stay unchanged.")}</p>
+      <p class="mudo">${L("Confira ações, BDRs, ETFs, Fiagros e FIIs de todas as instituições. A leitura é local e não altera seus lançamentos.","Compare stocks, BDRs, ETFs, Fiagros and FIIs across institutions. Files stay on this device and your trades stay unchanged.")}</p>
       ${nota?'<p class="des-cobertura">'+nota+'</p>':""}
       <form class="cx-form">
       <label>${L("Data da posição","Holdings date")}<input required type="date" min="1990-01-01" max="${fim}"></label>
@@ -338,5 +345,5 @@
     };
     if(foto.dia) form.requestSubmit();
   }
-  window.RealTermsExcel={ler,abaCustodia,identificar,converter,custo,posicoes,comparar,montar,norm,numero,data};
+  window.RealTermsExcel={ler,abaCustodia,identificar,converter,custo,posicoes,comparar,montar,norm,numero,data,referencias};
 })();

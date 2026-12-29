@@ -120,3 +120,24 @@ const direitos=calc({},[compra,{...venda,quantidade:10}],{TEST3:{...acao,
 assert.equal(saude(direitos).pendentes.length,1);
 assert.equal(saude(direitos).pendentes[0].motivo,"semData");
 console.log("OK · saúde, divergências, custos, preços, proventos e cobertura por peso");
+
+// Uma posição por classe substitui o fechamento anterior, inclusive se
+// ainda não houver cotações para o dia. Um novo anual pode superá-la.
+{
+  const grupos={etf:[{produto:"ETF",codigo:"TEST11",qtd:2,valor:5001}],
+    fixa:[{produto:"LCI",codigo:"LCITESTE",qtd:1,valor:22000}],
+    tesouro:[{...base.anuais[2025].tesouro[0],valor:101000}]};
+  const A=window.RealTermsConsolidado;
+  const posicoes=A.atualizarPosicao({},dias[2],grupos);
+  const carteira={bens:[],posicoes,foto:{dia:dias[1],itens:[["TEST11",1]]},
+    anuais:{2025:{fixa:base.anuais[2025].fixa,tesouro:base.anuais[2025].tesouro}}};
+  const r=calc(carteira,[],{TEST11:{...acao,t:"TEST11",datas:dias.slice(0,2),precos:[10,12]}});
+  assert.equal(r.posicoes.length,3);
+  assert.equal(r.incertos,0);
+  assert.equal(Math.round(r.total*100),A.totais(grupos).patrimonio);
+  assert.equal(r.historico.valor.at(-1),r.total);
+  assert(Math.abs(r.posicoes.reduce((s,x)=>s+x.valor/r.total,0)-1)<1e-10);
+  assert(r.posicoes.every(x=>x.fonte==="posicao"&&x.dia===dias[2]));
+  assert.equal(r.posicoes.find(x=>x.g==="tesouro").custo,800);
+  assert.equal(calc({...carteira,anuais:{2026:{fixa:base.anuais[2025].fixa}}},[]).total,1260.01);
+}

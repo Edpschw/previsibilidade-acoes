@@ -1,5 +1,5 @@
-/* Relatório consolidado da B3. Valores em centavos, separados por ano.
- * A fotografia de encerramento não gera operações nem datas de pagamento. */
+/* Posição por data e consolidado anual da B3. Valores em centavos.
+ * Os saldos não geram operações nem datas de pagamento. */
 (function(){
   "use strict";
   const B=window.RealTermsExcel;
@@ -34,7 +34,7 @@
     return Math.round((n+Number.EPSILON)*100);
   }
   const somar=(a,k="valor")=>a.reduce((s,x)=>s+(x[k]??0),0);
-  function lerAba(g,linhas){
+  function lerAba(g,linhas,foto){
     const regs=linhas.map(([,r])=>r).filter(r=>r.some(v=>B.norm(v)));
     if(!regs.length)return [];
     const i=regs.slice(0,21).findIndex(r=>r.some(v=>B.norm(v)==="produto"));
@@ -46,7 +46,9 @@
       return j;
     };
     const rf=g==="fixa",td=g==="tesouro",pag=g==="proventos";
-    const campos=rf?["valor atualizado mtm","valor atualizado curva"]:[pag?"valor liquido":"valor atualizado"];
+    const refs=foto?cab.filter(k=>B.referencias.includes(k)):[];
+    exigir(refs.length<=1,"ambiguo");
+    const campos=rf?["valor atualizado mtm","valor atualizado curva","valor atualizado fechamento"]:[pag?"valor liquido":"valor atualizado"];
     const valores=campos.map(coluna);
     exigir(valores.some(j=>j>=0));
     const totais=new Map(),itens=[],vistos=new Set();
@@ -69,6 +71,11 @@
       }
       const produto=texto("produto");
       exigir(produto&&produto.length<=240);
+      if(refs.length){
+        const dia=data(refs[0]);
+        exigir(dia&&(!foto.dia||foto.dia===dia),"data");
+        foto.dia=dia;
+      }
       let x={produto};
       if(pag){
         x.evento=texto("tipo de evento");
@@ -88,7 +95,8 @@
           x.emissao=data("data de emissao");
           x.mtm=dinheiro(get("valor atualizado mtm"));
           x.curva=dinheiro(get("valor atualizado curva"));
-          x.valor=x.mtm??x.curva;
+          x.fechamento=dinheiro(get("valor atualizado fechamento"));
+          x.valor=x.mtm??x.curva??x.fechamento;
         }else{
           x.valor=dinheiro(get("valor atualizado"));
           if(td){
@@ -109,18 +117,20 @@
       itens.push(x);
     }
     for(const [j,total] of totais){
-      const campo=rf?(j===valores[0]?"mtm":"curva"):"valor";
+      const campo=rf?["mtm","curva","fechamento"][valores.indexOf(j)]:"valor";
+      // A B3 pode repetir o total da curva no fechamento sem preencher a coluna.
+      if(campo==="fechamento"&&itens.every(x=>x.fechamento==null)&&totais.get(valores[1])===total)continue;
       exigir(somar(itens,campo)===total,"subtotal");
     }
     return itens.sort((a,b)=>b.valor-a.valor);
   }
-  function extrair(abas,nome){
+  function extrair(abas,nome,foto){
     const grupos={},ignoradas=[];
     for(const aba of abas){
       const g=classe(aba.nome);
       if(!g){ignoradas.push(aba.nome);continue;}
       exigir(!aba.formula,"formula");
-      const itens=lerAba(g,aba.linhas);
+      const itens=lerAba(g,aba.linhas,foto);
       if(!itens.length){ignoradas.push(aba.nome);continue;}
       exigir(!grupos[g],"duplicada");
       grupos[g]=itens;
@@ -128,6 +138,20 @@
     exigir(Object.keys(grupos).length);
     const ano=String(nome).match(/(?:^|\D)((?:19|20)\d{2})(?=\D|$)/g)?.at(-1)?.slice(-4)||"";
     return {grupos,ano,ignoradas};
+  }
+  function extrairPosicao(abas){
+    const foto={saldos:new Map(),dia:null};
+    const {grupos,ignoradas}=extrair(abas,"",foto);
+    exigir(!grupos.proventos,"ambiguo");
+    for(const aba of abas){
+      if(!B.abaCustodia(aba.nome)||!grupos[classe(aba.nome)])continue;
+      for(const [t,q] of B.posicoes(aba.linhas).saldos){
+        exigir(!foto.saldos.has(t),"ambiguo");
+        foto.saldos.set(t,q);
+      }
+    }
+    totais(grupos);
+    return {...foto,grupos,abas:Object.keys(grupos).length,ignoradas:ignoradas.length,omitidas:ignoradas};
   }
   function totais(grupos){
     const pos=Object.entries(grupos).filter(([k])=>k!=="proventos").flatMap(([,v])=>v);
@@ -189,7 +213,7 @@
   }
   const ordem=grupos=>Object.keys(grupos).sort((a,b)=>
     Number(a==="proventos")-Number(b==="proventos")||somar(grupos[b])-somar(grupos[a]));
-  function interfaceAnual(X){
+  function interfaceAnual(X,datas){
     const {L,esc}=X;
     const nome=g=>L(...classes[g]);
     const moeda=v=>v==null?"–":"R$ "+X.nf(2).format(v/100);
@@ -203,9 +227,9 @@
     }
     function resumo(grupos){
       const t=totais(grupos);
-      return '<div class="b3-resumo"><span>'+L("Patrimônio no relatório","Statement holdings")+
-        ' ('+t.n+')<b>'+moeda(t.patrimonio)+'</b></span><span>'+L("Proventos líquidos no ano","Net annual payouts")+
-        ' ('+(grupos.proventos?.length||0)+')<b>'+moeda(t.renda)+'</b></span></div>';
+      return '<div class="b3-resumo"><span>'+(datas?L("Posições selecionadas","Selected holdings"):L("Patrimônio no relatório","Statement holdings"))+
+        ' ('+t.n+')<b>'+moeda(t.patrimonio)+'</b></span>'+(datas?"":'<span>'+L("Proventos líquidos no ano","Net annual payouts")+
+        ' ('+(grupos.proventos?.length||0)+')<b>'+moeda(t.renda)+'</b></span>')+'</div>';
     }
     function linha(x,g){
       const p=g==="proventos",rf=g==="fixa",td=g==="tesouro";
@@ -216,7 +240,7 @@
       if(rf)detalhes.push("MTM "+moeda(x.mtm),L("Curva ","Accrual ")+moeda(x.curva));
       if(x.fechamento!=null)detalhes.push(L("Fechamento ","Close ")+moeda(x.fechamento));
       const r=p?null:valorizacao(x);
-      const criterio=rf?(x.mtm!=null?"MTM":L("Curva","Accrual")):p?L("Líquido","Net"):L("Atualizado","Statement value");
+      const criterio=rf?(x.mtm!=null?"MTM":x.curva!=null?L("Curva","Accrual"):L("Fechamento","Close")):p?L("Líquido","Net"):L("Atualizado","Statement value");
       return '<li><div><b>'+esc([x.codigo,x.produto].filter(Boolean).join(" · "))+'</b><small>'+
         esc(detalhes.filter(Boolean).join(" · "))+'</small></div><div><strong>'+moeda(x.valor)+'</strong><small>'+criterio+'</small>'+
         (p?"":'<small>'+ (r?ganho(r):semCusto)+'</small>')+'</div></li>';
@@ -227,8 +251,8 @@
         const itens=grupos[g],valor=somar(itens);
         const peso=g!=="proventos"&&t.patrimonio?X.pct(valor/t.patrimonio,1):"";
         return '<div class="anual-grupo">'+(revisao?'<label><input type="checkbox" checked value="'+g+'"> '+L("Incluir ","Include ")+nome(g)+'</label>':"")+
-          '<details><summary>'+(revisao?L("Ver itens","View items"):nome(g))+' ('+itens.length+')'+
-          '<strong>'+(!revisao&&peso?peso+" · ":"")+moeda(valor)+'</strong></summary><ul>'+
+          '<details><summary>'+(revisao?L("Ver itens","View items"):nome(g))+' ('+itens.length+')'+(datas?.[g]?" · "+X.data(datas[g].dia):"")+
+          '<strong>'+(!revisao&&!datas&&peso?peso+" · ":"")+moeda(valor)+'</strong></summary><ul>'+
           itens.map(x=>linha(x,g)).join("")+'</ul></details></div>';
       }).join("");
     }
@@ -245,20 +269,37 @@
         "Enter the total BRL cost of the units held at year-end. Leave blank when the cost is unknown.")+'</p>'+
         '<form>'+campos+'<button class="botao">'+L("Salvar custos","Save costs")+'</button><p role="status"></p></form></details>';
     }
-    const criterio=L("Somamos os valores atualizados das posições. Na renda fixa usamos o valor de mercado (MTM) quando disponível e o da curva nos demais casos. Proventos ficam à parte, sem criar pagamentos ou compras.",
-      "Holdings use statement values. Fixed income uses market value (MTM) when available, otherwise accrual value. Payouts are separate. No payments or trades are created.");
+    const criterio=L("Somamos os valores atualizados das posições. Na renda fixa usamos o primeiro valor disponível entre mercado (MTM), curva e fechamento. Proventos ficam à parte, sem criar pagamentos ou compras.",
+      "Holdings use statement values. Fixed income uses the first available value from market (MTM), accrual and close. Payouts are separate. No payments or trades are created.");
     return {nome,resumo,lista,criterio,editor};
   }
 
+  function listarPosicoes(X,posicoes){
+    const grupos=Object.fromEntries(Object.entries(posicoes).map(([g,p])=>[g,p.xs]));
+    return interfaceAnual(X,posicoes).lista(grupos,false);
+  }
+  function atualizarPosicao(posicoes,dia,grupos){
+    exigir(window.RealTermsCarteira.dataValida(dia),"data");
+    const novo={...posicoes};
+    for(const [g,xs] of Object.entries(grupos)){
+      exigir(!novo[g]||novo[g].dia<=dia,"data");
+      novo[g]={dia,xs};
+    }
+    return novo;
+  }
   function revisar(c,op,dados){
     const {X,anuais,hoje,gravar,limparArquivo,vigente}=op,{L,esc}=X;
-    const {nome,resumo,lista,criterio}=interfaceAnual(X);
-    const {grupos,ano,ignoradas}=dados;
+    const posicao=Object.hasOwn(dados,"dia");
+    const {nome,resumo,lista,criterio}=interfaceAnual(X,posicao?{}:null);
+    const {grupos,ano}=dados,ignoradas=dados.omitidas||dados.ignoradas;
+    const referencia=posicao?
+      L("Data da posição","Holdings date")+' <input type="date" min="1990-01-01" max="'+hoje+'" required'+(dados.dia?' value="'+dados.dia+'" readonly':"")+'>':
+      L("Ano do relatório","Statement year")+' <input type="number" min="1900" max="'+hoje.slice(0,4)+'" step="1" required value="'+ano+'">';
     c.hidden=false;
-    c.innerHTML=`<h3 tabindex="-1">${L("Revise o consolidado anual","Review annual statement")}</h3>
+    c.innerHTML=`<h3 tabindex="-1">${posicao?L("Revise a posição da B3","Review B3 holdings"):L("Revise o consolidado anual","Review annual statement")}</h3>
       <p>${Object.keys(grupos).length} ${L("abas reconhecidas. Marque as classes que deseja guardar e abra os itens para conferir.","sheets recognized. Select the classes to save and expand them to review.")}</p>
       ${ignoradas.length?'<p class="des-cobertura">'+L("Abas vazias ou não reconhecidas","Empty or unsupported sheets")+' · '+esc(ignoradas.join(", "))+'</p>':""}
-      <label>${L("Ano do relatório","Statement year")} <input type="number" min="1900" max="${hoje.slice(0,4)}" step="1" required value="${ano}"></label>
+      <label>${referencia}</label>
       <p class="mudo">${criterio}</p>
       <div class="anual-lista">${lista(grupos,true)}</div>
       <div class="anual-aprovar" aria-live="polite"></div>
@@ -266,10 +307,33 @@
       <div class="cart-atalhos"><button class="botao" type="button" data-aprovar></button>
         <button type="button" class="botao sec" data-sair>${L("Cancelar","Cancel")}</button></div>
       <p role="status"></p>`;
-    const campo=c.querySelector("input[type=number]"),botao=c.querySelector("[data-aprovar]");
+    const campo=c.querySelector("input"),botao=c.querySelector("[data-aprovar]");
     const marcados=()=>Object.fromEntries(Array.from(c.querySelectorAll("input:checked"),b=>[b.value,grupos[b.value]]));
     function contar(){
       const selecao=marcados(),n=Object.keys(selecao).length;
+      if(posicao){
+        const dia=campo.value;
+        const valido=window.RealTermsCarteira.dataValida(dia)&&dia>="1990-01-01"&&dia<=hoje&&(!dados.dia||dados.dia===dia);
+        const repetidos=Object.keys(selecao).filter(g=>op.posicoes[g]);
+        const recentes=Object.keys(selecao).filter(g=>op.posicoes[g]?.dia>dia||
+          Object.entries(anuais).some(([ano,classes])=>classes[g]&&ano+"-12-31">dia));
+        let aviso="";
+        if(!valido)aviso=L("Informe a data de referência do relatório. A data não pode ser futura.","Enter the statement date. Future dates are unavailable.");
+        else if(recentes.length)aviso=L("Desmarque as classes que já têm extrato mais recente","Uncheck classes with newer statements")+" · "+recentes.map(nome).join(", ");
+        else if(repetidos.length)aviso=L("A aprovação substituirá as posições salvas destas classes","Approval will replace saved holdings in these classes")+" · "+repetidos.map(nome).join(", ");
+        let conferir="";
+        if(valido&&dia<=op.fim&&op.lista.length&&dados.saldos.size){
+          const codigos=new Set(Object.entries(selecao).filter(([g])=>g!=="fixa"&&g!=="tesouro")
+            .flatMap(([,xs])=>xs.map(x=>window.RealTermsCarteira.codigoAtual(x.codigo))));
+          const divergencias=B.comparar(dados,dia,op.lista,op.series,op.conhecidos,op.fim)
+            .filter(x=>codigos.has(x.t)&&x.estado==="diverge").map(x=>x.t);
+          if(divergencias.length)conferir='<p class="des-cobertura">'+L("Quantidades diferentes dos lançamentos. A carteira usará a posição da B3 nessa data.","Quantities differ from trades. The portfolio will use the B3 holdings on that date.")+" · "+esc(divergencias.join(", "))+'</p>';
+        }
+        c.querySelector(".anual-aprovar").innerHTML=resumo(selecao)+(aviso?'<p class="des-cobertura">'+esc(aviso)+'</p>':"")+conferir;
+        botao.textContent=L("Aprovar posição","Approve holdings");
+        botao.disabled=!valido||!n||!!recentes.length;
+        return;
+      }
       const valido=campo.validity.valid&&/^\d{4}$/.test(campo.value);
       const anterior=anuais[campo.value]||{};
       const repetidos=Object.keys(selecao).filter(g=>anterior[g]);
@@ -293,7 +357,8 @@
       if(!vigente()||botao.disabled)return;
       const status=c.querySelector("[role=status]");
       try{
-        gravar(atualizar(anuais,campo.value,marcados()),status,L("Consolidado salvo neste navegador","Statement saved in this browser")+" · "+campo.value,campo.value);
+        if(posicao)gravar(atualizarPosicao(op.posicoes,campo.value,marcados()),status,L("Posição salva neste navegador","Holdings saved in this browser")+" · "+X.data(campo.value));
+        else gravar(atualizar(anuais,campo.value,marcados()),status,L("Consolidado salvo neste navegador","Statement saved in this browser")+" · "+campo.value,campo.value);
       }catch{status.textContent=L("Reabra o relatório e confira os valores.","Reopen the report and check amounts.");}
     };
     c.querySelector("h3").focus({preventScroll:true});
@@ -357,5 +422,5 @@
     }
     seletor.onchange=mostrar;mostrar();
   }
-  window.RealTermsConsolidado={classe,reconhecer,extrair,totais,variacao,valorizacao,validar,atualizar,revisar,painel};
+  window.RealTermsConsolidado={classe,reconhecer,extrair,extrairPosicao,totais,variacao,valorizacao,validar,atualizar,atualizarPosicao,listarPosicoes,revisar,painel};
 })();

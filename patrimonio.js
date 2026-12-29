@@ -12,6 +12,11 @@
       (x.codigo==null||typeof x.codigo==="string"&&x.codigo.length<=70)&&valido(x.valor)&&(x.aplicado==null||valido(x.aplicado))&&C.dataValida(x.dia)&&(!x.fim||C.dataValida(x.fim)))) throw Error("dados");
     if(base.meta!=null&&!valido(base.meta)) throw Error("meta");
     if(base.anuais)window.RealTermsConsolidado.validar(base.anuais);
+    for(const [g,{dia,xs}] of Object.entries(base.posicoes||{})){
+      if(!C.dataValida(dia)||g==="proventos")throw Error("dados");
+      window.RealTermsConsolidado.validar({[dia.slice(0,4)]:{[g]:xs}});
+      if(!xs.every(x=>Number.isFinite(x.qtd)&&x.qtd>=0))throw Error("saldo");
+    }
     for(const [ano,itens] of Object.entries(base.rendimentos||{})){
       if(!/^(19|20)\d{2}$/.test(ano)||!itens||typeof itens!=="object"||Array.isArray(itens)||
         !Object.values(itens).every(x=>Number.isFinite(x?.ganho)&&Math.abs(x.ganho)<=1e13&&
@@ -94,7 +99,8 @@
       else delete rendimentos[ano];
       gravar({...base,rendimentos},status,L("Rendimentos salvos","Gains saved")+" · "+ano);
     };
-    op.complementos=!!foto||bens.length>0||Object.keys(base.anuais||{}).length>0;
+    const posicoes=base.posicoes||{};
+    op.complementos=!!foto||bens.length>0||Object.keys(base.anuais||{}).length>0||Object.keys(posicoes).length>0;
     op.fotoSalva=!!foto;
     const local=L("Somente neste navegador. Os saldos não sincronizam com a conta.","This browser only. Balances do not sync with your account.");
     if(!lista.length && !foto){
@@ -142,12 +148,24 @@
     const salvarAnual=(valores,status,msg,ano)=>gravar({...base,anuais:valores,anoExibido:ano},status,msg);
     op.anoExibido=Object.hasOwn(anuais,base.anoExibido)?base.anoExibido:Object.keys(anuais).sort().at(-1);
     op.anual={anuais,hoje,gravar:salvarAnual};
+    op.posicao={anuais,hoje,posicoes,gravar:(valores,status,msg)=>gravar({...base,posicoes:valores},status,msg)};
     if(area!=="movimentacoes")return;
     const fontes=document.createElement("details");
     fontes.className="cartao cons-fontes";
     fontes.innerHTML='<summary>'+L("Saldos manuais e extratos da B3","Manual balances and B3 statements")+'</summary><p>'+local+'</p>';
     c.append(fontes);
     if(Object.keys(anuais).length)window.RealTermsConsolidado.painel(fontes,op,anuais,salvarAnual);
+    if(Object.keys(posicoes).length){
+      const painel=document.createElement("div");
+      fontes.append(painel);
+      painel.innerHTML='<h3>'+L("Posições da B3","B3 holdings")+'</h3>'+
+        window.RealTermsConsolidado.listarPosicoes(X,posicoes)+
+        '<button type="button" class="link">'+L("Remover posições da B3","Remove B3 holdings")+'</button><p role="status"></p>';
+      painel.querySelector("button").onclick=()=>{
+        if(confirm(L("Remover essas posições deste navegador? Os consolidados anuais e lançamentos serão mantidos.","Remove these holdings from this browser? Annual statements and trades will be kept.")))
+          op.posicao.gravar({},painel.querySelector("[role=status]"));
+      };
+    }
     if(foto){
       const painel=document.createElement("div");
       fontes.append(painel);

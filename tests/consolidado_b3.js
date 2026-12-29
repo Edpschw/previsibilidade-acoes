@@ -78,3 +78,49 @@ assert.equal(vazio.ano,"");
 assert.deepEqual(vazio.ignoradas,["Notas"]);
 assert.equal(A.totais(vazio.grupos).patrimonio,0);
 console.log("OK · cinco classes, valores alternativos, totais, revisão por ano e reimportação");
+
+// Posição fora do encerramento anual. O fechamento repete o total da curva
+// embora as linhas não tenham valor de fechamento.
+const privada=aba("Renda Fixa",
+  ["Produto","Instituição","Código","Quantidade","Valor Atualizado MTM","Valor Atualizado CURVA","Valor Atualizado FECHAMENTO"],
+  ["CDB","Instituição fictícia","CDBTESTE",1,"-",110.23,"-"],
+  ["LCI","Instituição fictícia","LCITESTE",2,"-",120.34,"-"],
+  [],[,,,,,"Total","Total"],[,,,,,230.57,230.57]);
+const mista=[{...etf,nome:"ETF"},privada,{...td,nome:"Tesouro Direto"}];
+for(const a of mista)assert.equal(window.RealTermsExcel.identificar(a.linhas),"posicao");
+assert(!A.reconhecer(mista.map(a=>a.nome),"posicao.xlsx"));
+const foto=A.extrairPosicao(mista);
+assert.equal(foto.abas,3);
+assert.equal(foto.ignoradas,0);
+assert.equal(foto.dia,null);
+assert.equal(foto.saldos.get("TEST11"),5);
+assert.deepEqual(A.totais(foto.grupos),{patrimonio:173057,renda:0,n:4});
+assert.equal(foto.grupos.tesouro[0].qtd,.5);
+assert.equal(foto.grupos.fixa[0].valor,12034);
+assert(!JSON.stringify(foto).includes("Instituição fictícia"));
+assert(!JSON.stringify(foto).includes("conta-ficticia"));
+const faltante=aba("Notas",["Informativo"]);
+assert.deepEqual(A.extrairPosicao([privada,faltante]).omitidas,["Notas"]);
+const fechamento=aba("Renda Fixa",privada.linhas[0][1],
+  ["CDB","Teste","EXEMPLO",.1,"-","-",54.32],[,,,,,,"Total"],[,,,,,,54.32]);
+assert.equal(A.extrairPosicao([fechamento]).grupos.fixa[0].valor,5432);
+for(const coluna of [5,6]){
+  const conflito=structuredClone(privada);
+  conflito.linhas.at(-1)[1][coluna]=230.56;
+  assert.throws(()=>A.extrairPosicao([conflito]),/subtotal/);
+}
+assert.throws(()=>A.extrairPosicao([etf,{...privada,formula:true}]),/formula/);
+assert.throws(()=>A.extrairPosicao([...mista,td]),/duplicada/);
+const datada=aba("Tesouro Direto",[...td.linhas[0][1],"Data da posição"],[...td.linhas[1][1],"10/02/2026"]);
+assert.equal(A.extrairPosicao([datada]).dia,"2026-02-10");
+const outraData=aba("ETF",[...cab,"Data-base"],[...etf.linhas[1][1],"11/02/2026"]);
+assert.throws(()=>A.extrairPosicao([datada,outraData]),/data/);
+const posicoes=A.atualizarPosicao({},"2026-02-10",foto.grupos);
+assert.deepEqual(A.atualizarPosicao(posicoes,"2026-02-10",foto.grupos),posicoes);
+assert.throws(()=>A.atualizarPosicao(posicoes,"2026-02-09",foto.grupos),/data/);
+const parcial=A.atualizarPosicao(posicoes,"2026-03-01",{fixa:grupos.fixa});
+assert.equal(parcial.etf.dia,"2026-02-10");
+assert.equal(parcial.fixa.dia,"2026-03-01");
+assert.equal(window.RealTermsPatrimonio.conferir({bens:[],posicoes}).posicoes,posicoes);
+assert.throws(()=>window.RealTermsPatrimonio.conferir({bens:[],posicoes:{proventos:posicoes.etf}}));
+console.log("OK · posição com ETF, renda fixa, Tesouro, data, subtotais paralelos e reimportação");

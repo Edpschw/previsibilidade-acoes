@@ -25,15 +25,18 @@
     const porTipo=titulos.filter(t=>t.venc===x.vencimento&&t.tipo===tipo);
     return porTipo.length===1?porTipo[0].t:null;
   }
-  function extrato(anuais,foto,titulos,classe,rotulo){
+  function extrato(anuais,foto,titulos,classe,rotulo,posicoes={}){
     const porClasse=new Map();
     for(const ano of Object.keys(anuais).sort()){
       for(const [g,xs] of Object.entries(anuais[ano])){
-        if(g!=="proventos")porClasse.set(g,{dia:ano+"-12-31",xs});
+        if(g!=="proventos")porClasse.set(g,{dia:ano+"-12-31",xs,fonte:"anual"});
       }
     }
+    for(const [g,{dia,xs}] of Object.entries(posicoes)){
+      if(!porClasse.has(g)||porClasse.get(g).dia<=dia)porClasse.set(g,{dia,xs,fonte:"posicao"});
+    }
     const ativos=new Map(),C=window.RealTermsCarteira;
-    for(const [g,{dia,xs}] of porClasse){
+    for(const [g,{dia,xs,fonte}] of porClasse){
       for(const x of xs){
         const t=g==="tesouro"?codigoTesouro(x,titulos):g==="fixa"?null:C.codigoAtual(x.codigo);
         const chave=t?chaveCodigo(t):x.codigo?chaveCodigo(x.codigo):
@@ -42,7 +45,7 @@
         if(!a){
           ativos.set(chave,{chave,t,g,nome:t&&g!=="tesouro"?t+" · "+x.produto:x.produto,
             codigo:x.codigo,qtd:x.qtd,valor:x.valor/100,custo:base==null?null:base/100,
-            liquido:x.liquido==null?null:x.liquido/100,dia,fonte:"anual",venc:x.vencimento});
+            liquido:x.liquido==null?null:x.liquido/100,dia,fonte,venc:x.vencimento});
           continue;
         }
         a.qtd+=x.qtd;
@@ -70,7 +73,7 @@
   }
   function movimentos(base,t,s,xs,titulos,dia){
     if(!base)return xs;
-    const a=extrato(base.anuais||{},base.foto,titulos,()=>"acoes",String).get(chaveCodigo(t));
+    const a=extrato(base.anuais||{},base.foto,titulos,()=>"acoes",String,base.posicoes).get(chaveCodigo(t));
     if(!a||dia<=a.dia)return xs;
     const C=window.RealTermsCarteira;
     if(xs.some(x=>x.data<=a.dia)&&Math.abs(C.quantidadeEm(s,xs,a.dia)-a.qtd)<EPS)return xs;
@@ -79,7 +82,7 @@
   function conferir(base,lista,series,indices,usd,op){
     const C=window.RealTermsCarteira;
     const anuais=base.anuais||{};
-    const ativos=extrato(anuais,base.foto,op.titulos,op.classe,op.rotulo);
+    const ativos=extrato(anuais,base.foto,op.titulos,op.classe,op.rotulo,base.posicoes);
     const porTicker=new Map();
     for(const x of lista){
       if(!porTicker.has(x.ticker))porTicker.set(x.ticker,[]);
@@ -173,7 +176,7 @@
     const historico=seriePatrimonio(calculo.diaria,listaFixa,aPartirDe,taxa);
     if(!lista.length&&!base.foto&&!base.bens?.length&&aPartirDe){
       // Um encerramento anterior é comparável quando as mesmas classes foram aprovadas.
-      const classes=new Set(Object.values(anuais).flatMap(g=>Object.keys(g)).filter(g=>g!=="proventos"));
+      const classes=new Set([...Object.keys(base.posicoes||{}),...Object.values(anuais).flatMap(g=>Object.keys(g)).filter(g=>g!=="proventos")]);
       const observados=Object.entries(anuais).sort(([a],[b])=>a.localeCompare(b)).flatMap(([ano,g])=>{
         const dia=ano+"-12-31";
         if(dia>=historico.datas[0]||!Array.from(classes).every(k=>g[k]?.length)||!(taxa(dia)>0))return [];
@@ -211,7 +214,7 @@
   }
   async function montar(base,op){
     const {lista,series,conhecidos,carregar}=op;
-    const ativos=extrato(base.anuais||{},base.foto,op.titulos,op.classe,op.rotulo);
+    const ativos=extrato(base.anuais||{},base.foto,op.titulos,op.classe,op.rotulo,base.posicoes);
     const fila=Array.from(new Set(Array.from(ativos.values(),x=>x.t)))
       .filter(t=>t&&Object.hasOwn(conhecidos,t)&&!series[t]);
     const dados={...series};
