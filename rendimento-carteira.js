@@ -175,6 +175,7 @@
         </section>
       </div>
       <section class="cartao ren-ativos" aria-live="polite"></section>`;
+    window.RealTermsAbertura.montar(c.querySelector(".ren-destaques"),X,r,op);
     const tabela=c.querySelector(".ren-ativos");
     const botaoAno=c.querySelectorAll("[data-ano]");
     const atualizarSaude=window.RealTermsSaude.montar(c.querySelector(".sau-painel"),r,op);

@@ -141,3 +141,46 @@ console.log("OK · saúde, divergências, custos, preços, proventos e cobertura
   assert.equal(r.posicoes.find(x=>x.g==="tesouro").custo,800);
   assert.equal(calc({...carteira,anuais:{2026:{fixa:base.anuais[2025].fixa}}},[]).total,1260.01);
 }
+
+// A abertura mede o mês e o ano civis até a última data da carteira.
+require("../desempenho");
+require("../abertura-carteira");
+const {variacoes}=window.RealTermsAbertura;
+const conferirPeriodo=(p,ganho,taxa)=>{
+  assert.equal(p.ganho,ganho);
+  assert.ok(Math.abs(p.retorno-taxa)<1e-9,p.retorno+" ≠ "+taxa);
+};
+const fevereiro={...acao,datas:[...dias,"2026-01-30","2026-02-02","2026-02-03"],precos:[10,12,13,15,12,13.5]};
+const virada=variacoes(calc({},[compra,venda],{TEST3:fevereiro}));
+assert.equal(virada.fim,"2026-02-03");
+conferirPeriodo(virada.dia,12,.125);
+conferirPeriodo(virada.mes,-12,-.10);
+conferirPeriodo(virada.ano,34,.35);
+assert.equal(virada.ano.parcial,false);
+conferirPeriodo(variacoes(puro).dia,10,1/12);
+conferirPeriodo(variacoes(puro).ano,30,.30);
+conferirPeriodo(variacoes(aporte).ano,38,240/222*13/12-1);
+conferirPeriodo(variacoes(fechado).dia,15,.125);
+conferirPeriodo(variacoes(fechado).ano,35,.35);
+conferirPeriodo(variacoes(dolares).ano,6,.30);
+conferirPeriodo(variacoes(calc({},[compra],{TEST3:{...acao,precos:[10,11,11]}})).dia,0,0);
+assert.equal(variacoes(semCotacao),null);
+assert.equal(variacoes(completo).ano.parcial,true);
+assert.equal(variacoes(completo).ano.ganho,30); // Informe anual sem série fica fora.
+const inicial=variacoes(calc({foto:{dia:dias[2],itens:[["TEST3",10]]}},[],{TEST3:acao}));
+assert.deepEqual([inicial.dia,inicial.mes,inicial.ano],[null,null,null]);
+const aposFoto=variacoes(calc({foto},[],{TEST3:acao}));
+assert.equal(aposFoto.dia.parcial,false);
+assert.equal(aposFoto.mes.parcial,true);
+assert.equal(aposFoto.ano.desde,dias[1]);
+conferirPeriodo(aposFoto.ano,7,1/12);
+const depoisVenda=variacoes(calc({},[compra,{...venda,quantidade:10}],{TEST3:fevereiro}));
+assert.equal(depoisVenda.dia,null);
+assert.equal(depoisVenda.mes,null);
+conferirPeriodo(depoisVenda.ano,30,.30);
+console.log("OK · variação da carteira no dia, mês e ano civis");
+assert.equal(variacoes(puro,"2026-01-06").dia.parcial,true);
+const novaFoto=calc({foto:{dia:"2026-02-03",itens:[["NOVA3",2]]}},
+  [compra,{...venda,quantidade:10}],{TEST3:fevereiro,NOVA3:{...fevereiro,t:"NOVA3"}});
+assert.equal(variacoes(novaFoto).mes,null);
+conferirPeriodo(variacoes(novaFoto).ano,30,.30);

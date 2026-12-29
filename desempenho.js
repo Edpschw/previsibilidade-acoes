@@ -8,16 +8,19 @@
   const mes = data => data.slice(0, 7);
   const soma = (v, a, b) => v.slice(a, b + 1).reduce((x,y) => x+y, 0);
 
-  function trecho(d, a, b, indices, usd) {
+  function variacao(d, a, b) {
     const base = d.datas[Math.max(0, a - 1)], fim = d.datas[b];
     const inicial = a ? d.valor[a - 1] : (d.saldoInicial || 0), cota = a ? d.cota[a - 1] : 1;
     const saldo = d.valor[b], compras = soma(d.entradas, a, b), vendas = soma(d.saidas, a, b);
     const distribuido = soma(d.distribuicoes, a, b), liquido = compras - vendas;
     const retorno = (inicial > 0 || compras > 0) && cota > 0 ? d.cota[b] / cota - 1 : null;
-    const cdi = R.cdi(indices, base, fim, usd);
-    const diferenca = retorno == null || cdi == null ? null : retorno - cdi;
-    return {base, fim, inicial, saldo, compras, vendas, liquido, distribuido, ganho: saldo - inicial - liquido + distribuido,
-      retorno, cdi, diferenca};
+    return {base, fim, inicial, saldo, compras, vendas, liquido, distribuido, ganho: saldo - inicial - liquido + distribuido, retorno};
+  }
+
+  function trecho(d, a, b, indices, usd) {
+    const p = variacao(d, a, b);
+    const cdi = R.cdi(indices, p.base, p.fim, usd);
+    return {...p, cdi, diferenca: p.retorno == null || cdi == null ? null : p.retorno - cdi};
   }
 
   // Uma competência só entra no retorno real com o fechamento do mês anterior,
@@ -267,5 +270,5 @@
     mostrar();
   }
 
-  window.RealTermsDesempenho = {periodo, montar, compararIbov};
+  window.RealTermsDesempenho = {periodo, montar, compararIbov, variacao};
 })();
