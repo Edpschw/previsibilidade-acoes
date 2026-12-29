@@ -1,0 +1,344 @@
+{
+ "data": "2026-12-28",
+ "numero": 22,
+ "tipo": "dia",
+ "titulo": "Monday, December 28, 2026",
+ "gerado_em": "2026-12-29 04:42",
+ "publicado_em": "2026-12-29T01:50-03:00",
+ "pregao": "2026-12-28",
+ "cambio": {
+  "de": 5.6779,
+  "para": 5.6691,
+  "data": "2026-12-28",
+  "real": 0.001552
+ },
+ "ptax_hoje": {
+  "data": "2026-12-28",
+  "valor": 5.6691
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 23,
+  "desce": 49,
+  "mediana_brl": -0.005869,
+  "mediana_usd": -0.008027
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 10.07,
+    "data": "2026-12-28",
+    "brl": 0.123884,
+    "usd": 0.121445
+   },
+   {
+    "t": "CSNA3",
+    "pagina": "CSNA3",
+    "nome": "Cia Siderurgica Nacional",
+    "preco": 3.14,
+    "data": "2026-12-28",
+    "brl": 0.057239,
+    "usd": 0.054945
+   },
+   {
+    "t": "PRIO3",
+    "pagina": "PRIO3",
+    "nome": "Prio",
+    "preco": 58.63,
+    "data": "2026-12-28",
+    "brl": 0.037148,
+    "usd": 0.034898
+   },
+   {
+    "t": "BRAV3",
+    "pagina": "BRAV3",
+    "nome": "Brava Energia",
+    "preco": 10.93,
+    "data": "2026-12-28",
+    "brl": 0.016744,
+    "usd": 0.014538
+   },
+   {
+    "t": "BBSE3",
+    "pagina": "BBSE3",
+    "nome": "Bb Seguridade Participações",
+    "preco": 36.85,
+    "data": "2026-12-28",
+    "brl": 0.016271,
+    "usd": 0.014066
+   }
+  ],
+  "fim": [
+   {
+    "t": "VAMO3",
+    "pagina": "VAMO3",
+    "nome": "Vamos Locação de Caminhões, Máquinas e Equipamentos",
+    "preco": 2.84,
+    "data": "2026-12-28",
+    "brl": -0.034014,
+    "usd": -0.036109
+   },
+   {
+    "t": "RENT3",
+    "pagina": "RENT3",
+    "nome": "Localiza Rent A Car",
+    "preco": 28.22,
+    "data": "2026-12-28",
+    "brl": -0.035873,
+    "usd": -0.037965
+   },
+   {
+    "t": "MRVE3",
+    "pagina": "MRVE3",
+    "nome": "Mrv Engenharia e Participacoes",
+    "preco": 4.54,
+    "data": "2026-12-28",
+    "brl": -0.040169,
+    "usd": -0.042252
+   },
+   {
+    "t": "HAPV3",
+    "pagina": "HAPV3",
+    "nome": "Hapvida Participações e Investimentos",
+    "preco": 4.92,
+    "data": "2026-12-28",
+    "brl": -0.046512,
+    "usd": -0.04858
+   },
+   {
+    "t": "NATU3",
+    "pagina": "NATU3",
+    "nome": "Natura Cosméticos",
+    "preco": 3.87,
+    "data": "2026-12-28",
+    "brl": -0.046798,
+    "usd": -0.048866
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-29",
+   "2026-12-29"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-23",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [
+    {
+     "t": "CEAB3",
+     "pagina": "CEAB3",
+     "nome": "C&a Modas",
+     "tipo": "jcp",
+     "valor": 0.85116984,
+     "usd": 0.150142,
+     "yield": 0.12444,
+     "com": "2026-12-22",
+     "pag": null,
+     "outros": []
+    },
+    {
+     "t": "LREN3",
+     "pagina": "LREN3",
+     "nome": "Lojas Renner",
+     "tipo": "jcp",
+     "valor": 0.248519,
+     "usd": 0.043837,
+     "yield": 0.029411,
+     "com": "2026-12-22",
+     "pag": "2027-01-12",
+     "outros": []
+    },
+    {
+     "t": "POMO4",
+     "pagina": "POMO4",
+     "nome": "Marcopolo",
+     "tipo": "dividendo",
+     "valor": 0.08,
+     "usd": 0.014112,
+     "yield": 0.026059,
+     "com": "2026-12-22",
+     "pag": "2027-01-06",
+     "outros": [
+      "POMO3"
+     ]
+    },
+    {
+     "t": "PETR4",
+     "pagina": "PETR4",
+     "nome": "Petroleo Brasileiro",
+     "tipo": "jcp",
+     "valor": 0.59366387,
+     "usd": 0.104719,
+     "yield": 0.01426,
+     "com": "2026-12-21",
+     "pag": "2027-02-22",
+     "outros": [
+      "PETR3"
+     ]
+    },
+    {
+     "t": "ALOS3",
+     "pagina": "ALOS3",
+     "nome": "Allos",
+     "tipo": "dividendo",
+     "valor": 0.29192281,
+     "usd": 0.051494,
+     "yield": 0.010697,
+     "com": "2026-12-18",
+     "pag": "2027-01-05",
+     "outros": []
+    },
+    {
+     "t": "CMIG4",
+     "pagina": "CMIG4",
+     "nome": "Cia Energetica de Minas Gerais - Cemig",
+     "tipo": "jcp",
+     "valor": 0.11359687,
+     "usd": 0.020038,
+     "yield": 0.010518,
+     "com": "2026-12-22",
+     "pag": "2027-06-30",
+     "outros": [
+      "CMIG3"
+     ]
+    },
+    {
+     "t": "CMIG4",
+     "pagina": "CMIG4",
+     "nome": "Cia Energetica de Minas Gerais - Cemig",
+     "tipo": "jcp",
+     "valor": 0.11359687,
+     "usd": 0.020038,
+     "yield": 0.010518,
+     "com": "2026-12-22",
+     "pag": "2027-12-30",
+     "outros": [
+      "CMIG3"
+     ]
+    },
+    {
+     "t": "MOTV3",
+     "pagina": "MOTV3",
+     "nome": "Motiva Infraestrutura de Mobilidade",
+     "tipo": "jcp",
+     "valor": 0.1388953,
+     "usd": 0.0245,
+     "yield": 0.008791,
+     "com": "2026-12-21",
+     "pag": "2027-01-26",
+     "outros": []
+    },
+    {
+     "t": "PETR4",
+     "pagina": "PETR4",
+     "nome": "Petroleo Brasileiro",
+     "tipo": "dividendo",
+     "valor": 0.3619396,
+     "usd": 0.063844,
+     "yield": 0.008694,
+     "com": "2026-12-21",
+     "pag": "2027-03-22",
+     "outros": [
+      "PETR3"
+     ]
+    },
+    {
+     "t": "TIMS3",
+     "pagina": "TIMS3",
+     "nome": "Tim",
+     "tipo": "jcp",
+     "valor": 0.18301926,
+     "usd": 0.032284,
+     "yield": 0.008384,
+     "com": "2026-12-21",
+     "pag": "2027-01-22",
+     "outros": []
+    },
+    {
+     "t": "PETR4",
+     "pagina": "PETR4",
+     "nome": "Petroleo Brasileiro",
+     "tipo": "jcp",
+     "valor": 0.23172427,
+     "usd": 0.040875,
+     "yield": 0.005566,
+     "com": "2026-12-21",
+     "pag": "2027-03-22",
+     "outros": [
+      "PETR3"
+     ]
+    },
+    {
+     "t": "CSMG3",
+     "pagina": "CSMG3",
+     "nome": "Cia Saneamento de Minas Gerais-Copasa Mg",
+     "tipo": "jcp",
+     "valor": 0.17061613,
+     "usd": 0.030096,
+     "yield": 0.002985,
+     "com": "2026-12-22",
+     "pag": null,
+     "outros": []
+    },
+    {
+     "t": "WEGE3",
+     "pagina": "WEGE3",
+     "nome": "Weg",
+     "tipo": "jcp",
+     "valor": 0.08757576,
+     "usd": 0.015448,
+     "yield": 0.001858,
+     "com": "2026-12-18",
+     "pag": "2027-03-10",
+     "outros": []
+    },
+    {
+     "t": "EMBJ3",
+     "pagina": "EMBJ3",
+     "nome": "Embraer",
+     "tipo": "jcp",
+     "valor": 0.1489113,
+     "usd": 0.026267,
+     "yield": 0.001307,
+     "com": "2026-12-21",
+     "pag": "2027-05-24",
+     "outros": []
+    }
+   ],
+   "total": 14
+  }
+ },
+ "aula": {
+  "n": 4,
+  "total": 18,
+  "palavra": "PRICE",
+  "pergunta": "What moves a share price?"
+ },
+ "frase": "The real rose 0.2% against the dollar; 23 of 74 stocks gained in reais."
+}

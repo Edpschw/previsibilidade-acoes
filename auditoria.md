@@ -1,13 +1,13 @@
 # Auditoria da base
 
-Gerada em 26/12/2026 sobre `data/empresas.js` de 2026-12-26 03:08 (balanços até 2025, cotações até 2026-12-23). Refaça com `python3 scripts/auditar.py --externo`.
+Gerada em 29/12/2026 sobre `data/empresas.js` de 2026-12-29 04:42 (balanços até 2025, cotações até 2026-12-28). Refaça com `python3 scripts/auditar.py --externo`.
 
 ## 1. Cobertura
 
 | Etapa | Quantidade |
 |---|---|
 | Emissores com ação ON/PN/unit negociada na B3 nos últimos 21 pregões (raiz do ticker) | 299 |
-| Tickers de ação negociados nesse período | 384 |
+| Tickers de ação negociados nesse período | 383 |
 | Emissores de ações na lista oficial da B3 (tipo 1) | 564 |
 | Companhias ativas na CVM com ação na B3 (FCA + lista da B3) | 344 |
 | Empresas na base | 74 |
@@ -40,6 +40,7 @@ nenhuma
 | alta | LPA divergente | 1 |
 | média | ações B3 × DFP | 2 |
 | média | receita não positiva | 1 |
+| média | P/VP extremo | 1 |
 | média | margem líquida extrema | 1 |
 | média | DY acima de 30% | 1 |
 | baixa | receita salta | 6 |
@@ -63,7 +64,8 @@ nenhuma
 | Ticker | Empresa | Sev. | Regra | Detalhe |
 |---|---|---|---|---|
 | ENEV3 | ENEVA | alta | LPA divergente | 2025: calculado R$ 0.60 × declarado R$ 1.00 (razão 0.60) |
-| POMO4 | MARCOPOLO | média | DY acima de 30% | 37% (dividendo extraordinário ou valor de mercado subestimado) |
+| POMO4 | MARCOPOLO | média | DY acima de 30% | 38% (dividendo extraordinário ou valor de mercado subestimado) |
+| HAPV3 | HAPVIDA PARTICIPAÇÕES E INVESTIMENTOS | média | P/VP extremo | 0.05x |
 | NATU3 | NATURA COSMÉTICOS | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 0.78× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | SBSP3 | CIA SANEAMENTO BASICO EST SAO PAULO | média | ações B3 × DFP | valor de mercado com ações da B3 hoje é 5.04× o calculado com as da DFP de 2025 (emissão, recompra, grupamento depois do balanço, ou DFP errada); prevalece a B3 |
 | ITSA4 | ITAÚSA | média | margem líquida extrema | +201% em 2025 (holding, ganho não recorrente ou receita mal identificada) |
@@ -75,9 +77,9 @@ As de severidade baixa e informativas ficam em `auditoria.json`.
 
 | Ticker | Cotação base | Cotação brapi | Valor de mercado base | brapi | Diferença |
 |---|---|---|---|---|---|
-| PETR4 | 41.04 | 41.04 | 568.5 bi | 562.9 bi | +1.0% |
-| VALE3 | 55.1 | 55.1 | 229.7 bi | 219.6 bi | +4.6% |
-| ITUB4 | 39.23 | 39.23 | 460.4 bi | 459.5 bi | +0.2% |
-| MGLU3 | 8.96 | 8.96 | 6.9 bi | 7.0 bi | -0.1% |
+| PETR4 | 41.63 | 41.63 | 576.4 bi | 562.9 bi | +2.4% |
+| VALE3 | 55.22 | 55.22 | 230.2 bi | 219.6 bi | +4.8% |
+| ITUB4 | 39.34 | 39.34 | 462.6 bi | 459.5 bi | +0.7% |
+| MGLU3 | 10.07 | 10.07 | 7.8 bi | 7.0 bi | +12.2% |
 
 A base usa a quantidade de ações atual informada pela B3, menos as ações em tesouraria do último balanço (mesmo critério do LPA). Fontes de mercado variam: algumas usam o total emitido, outras uma contagem defasada. A cotação é o teste mais direto, e deve bater exatamente.
