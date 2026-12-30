@@ -1,0 +1,288 @@
+{
+ "data": "2026-12-29",
+ "numero": 23,
+ "tipo": "dia",
+ "titulo": "Tuesday, December 29, 2026",
+ "gerado_em": "2026-12-30 03:35",
+ "publicado_em": "2026-12-30T00:40-03:00",
+ "pregao": "2026-12-29",
+ "cambio": {
+  "de": 5.6691,
+  "para": 5.6797,
+  "data": "2026-12-29",
+  "real": -0.001866
+ },
+ "ptax_hoje": {
+  "data": "2026-12-29",
+  "valor": 5.6797
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 58,
+  "desce": 13,
+  "mediana_brl": 0.010547,
+  "mediana_usd": 0.00866
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "HAPV3",
+    "pagina": "HAPV3",
+    "nome": "Hapvida Participações e Investimentos",
+    "preco": 5.25,
+    "data": "2026-12-29",
+    "brl": 0.067073,
+    "usd": 0.065082
+   },
+   {
+    "t": "ASAI3",
+    "pagina": "ASAI3",
+    "nome": "Sendas Distribuidora",
+    "preco": 10.28,
+    "data": "2026-12-29",
+    "brl": 0.042596,
+    "usd": 0.040651
+   },
+   {
+    "t": "VBBR3",
+    "pagina": "VBBR3",
+    "nome": "Vibra Energia",
+    "preco": 33.68,
+    "data": "2026-12-29",
+    "brl": 0.039506,
+    "usd": 0.037566
+   },
+   {
+    "t": "UGPA3",
+    "pagina": "UGPA3",
+    "nome": "Ultrapar Participacoes",
+    "preco": 33.17,
+    "data": "2026-12-29",
+    "brl": 0.03851,
+    "usd": 0.036572
+   },
+   {
+    "t": "CSAN3",
+    "pagina": "CSAN3",
+    "nome": "Cosan",
+    "preco": 3.24,
+    "data": "2026-12-29",
+    "brl": 0.038462,
+    "usd": 0.036523
+   }
+  ],
+  "fim": [
+   {
+    "t": "BBDC4",
+    "pagina": "BBDC4",
+    "nome": "Bco Bradesco",
+    "preco": 14.02,
+    "data": "2026-12-29",
+    "brl": -0.022315,
+    "usd": -0.02414
+   },
+   {
+    "t": "BEEF3",
+    "pagina": "BEEF3",
+    "nome": "Minerva",
+    "preco": 3.62,
+    "data": "2026-12-29",
+    "brl": -0.026882,
+    "usd": -0.028698
+   },
+   {
+    "t": "VAMO3",
+    "pagina": "VAMO3",
+    "nome": "Vamos Locação de Caminhões, Máquinas e Equipamentos",
+    "preco": 2.75,
+    "data": "2026-12-29",
+    "brl": -0.03169,
+    "usd": -0.033497
+   },
+   {
+    "t": "DIRR3",
+    "pagina": "DIRR3",
+    "nome": "Direcional Engenharia",
+    "preco": 8.82,
+    "data": "2026-12-29",
+    "brl": -0.053648,
+    "usd": -0.055414
+   },
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 8.08,
+    "data": "2026-12-29",
+    "brl": -0.197617,
+    "usd": -0.199114
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-30",
+   "2026-12-30"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "YDUQ3",
+     "pagina": "YDUQ3",
+     "nome": "Yduqs Participacoes",
+     "tipo": "dividendo",
+     "valor": 0.74611504,
+     "usd": 0.131365,
+     "yield": 0.074537,
+     "com": "2026-12-17",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "TEND3",
+     "pagina": "TEND3",
+     "nome": "Construtora Tenda",
+     "tipo": "dividendo",
+     "valor": 0.63632873,
+     "usd": 0.112036,
+     "yield": 0.039524,
+     "com": "2026-08-13",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "ABEV3",
+     "pagina": "ABEV3",
+     "nome": "Ambev",
+     "tipo": "jcp",
+     "valor": 0.227,
+     "usd": 0.039967,
+     "yield": 0.015103,
+     "com": "2026-12-17",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "ABEV3",
+     "pagina": "ABEV3",
+     "nome": "Ambev",
+     "tipo": "dividendo",
+     "valor": 0.1881,
+     "usd": 0.033118,
+     "yield": 0.012515,
+     "com": "2026-12-17",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "CMIG4",
+     "pagina": "CMIG4",
+     "nome": "Cia Energetica de Minas Gerais - Cemig",
+     "tipo": "jcp",
+     "valor": 0.11840132,
+     "usd": 0.020846,
+     "yield": 0.010872,
+     "com": "2025-12-23",
+     "pag": "2026-12-30",
+     "outros": [
+      "CMIG3"
+     ]
+    },
+    {
+     "t": "CMIG4",
+     "pagina": "CMIG4",
+     "nome": "Cia Energetica de Minas Gerais - Cemig",
+     "tipo": "dividendo",
+     "valor": 0.11817794,
+     "usd": 0.020807,
+     "yield": 0.010852,
+     "com": "2026-04-30",
+     "pag": "2026-12-30",
+     "outros": [
+      "CMIG3"
+     ]
+    },
+    {
+     "t": "TOTS3",
+     "pagina": "TOTS3",
+     "nome": "Totvs",
+     "tipo": "jcp",
+     "valor": 0.16,
+     "usd": 0.028171,
+     "yield": 0.005092,
+     "com": "2026-12-16",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "RDOR3",
+     "pagina": "RDOR3",
+     "nome": "Rede D'or São Luiz",
+     "tipo": "jcp",
+     "valor": 0.18457182,
+     "usd": 0.032497,
+     "yield": 0.005025,
+     "com": "2026-12-17",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "ABEV3",
+     "pagina": "ABEV3",
+     "nome": "Ambev",
+     "tipo": "jcp",
+     "valor": 0.0713,
+     "usd": 0.012553,
+     "yield": 0.004744,
+     "com": "2026-09-21",
+     "pag": "2026-12-30",
+     "outros": []
+    },
+    {
+     "t": "ABEV3",
+     "pagina": "ABEV3",
+     "nome": "Ambev",
+     "tipo": "jcp",
+     "valor": 0.0449,
+     "usd": 0.007905,
+     "yield": 0.002987,
+     "com": "2026-06-22",
+     "pag": "2026-12-30",
+     "outros": []
+    }
+   ],
+   "total": 10
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-28",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 5,
+  "total": 18,
+  "palavra": "DIVIDENDS",
+  "pergunta": "How do shareholders get paid?"
+ },
+ "frase": "The real fell 0.2% against the dollar; 58 of 74 stocks gained in reais; 10 dividend payments are due in the next session."
+}
