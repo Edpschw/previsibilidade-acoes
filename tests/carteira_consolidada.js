@@ -184,3 +184,40 @@ const novaFoto=calc({foto:{dia:"2026-02-03",itens:[["NOVA3",2]]}},
   [compra,{...venda,quantidade:10}],{TEST3:fevereiro,NOVA3:{...fevereiro,t:"NOVA3"}});
 assert.equal(variacoes(novaFoto).mes,null);
 conferirPeriodo(variacoes(novaFoto).ano,30,.30);
+
+// Média aritmética dos cinco anos civis encerrados. O primeiro ano parcial
+// e o ano em andamento aparecem individualmente e não entram na média.
+const anuaisDe=r=>window.RealTermsRendimento.retornosAnuais(r,"2026-12-29");
+const longa={...acao,datas:["2020-12-30","2021-12-30","2022-12-29","2023-12-28","2024-12-30","2025-12-30","2026-01-02"],
+  precos:[100,110,88,88,132,145.2,290.4]};
+const primeira={...compra,data:longa.datas[0],preco:100};
+const anosLongos=anuaisDe(calc({},[primeira],{TEST3:longa}));
+const aproximarTaxa=(v,t)=>assert.ok(Number.isFinite(v)&&Math.abs(v-t)<1e-9,v+" ≠ "+t);
+assert.deepEqual([anosLongos.inicio,anosLongos.fim,anosLongos.quantidade],[2021,2025,5]);
+aproximarTaxa(anosLongos.media,.1);
+[1,.1,.5,0,-.2,.1,0].forEach((t,i)=>aproximarTaxa(anosLongos.anos[i].retorno,t));
+assert.equal(anosLongos.anos.at(-1).parcialPct,true);
+const curtaMedia=anuaisDe(calc({},[{...primeira,data:longa.datas[1]}],{TEST3:longa}));
+assert.equal(curtaMedia.media,null);
+assert.equal(curtaMedia.quantidade,4);
+const lacuna=anuaisDe(calc({},[primeira,{...venda,data:longa.datas[2],quantidade:10,preco:88},
+  {...primeira,data:longa.datas[4],preco:132}],{TEST3:longa}));
+assert.equal(lacuna.media,null);
+assert.equal(lacuna.quantidade,4);
+assert.equal(anuaisDe(semCotacao).anos[0].retorno,null);
+assert.equal(anuaisDe(completo).anos[0].parcialPct,true);
+aproximarTaxa(anuaisDe(fechado).anos[0].retorno,.35);
+aproximarTaxa(anuaisDe(aporte).anos[0].retorno,240/222*13/12-1);
+aproximarTaxa(anuaisDe(dolares).anos[0].retorno,.3);
+const outra={...acao,t:"OUTR3",precos:[30,30,30]};
+const misto=calc({},[compra,{...compra,ticker:"OUTR3",preco:30}],{TEST3:acao,OUTR3:outra});
+aproximarTaxa(anuaisDe(misto).anos[0].retorno,.075);
+console.log("OK · percentuais por ano, cinco anos completos e média sem o ano atual");
+
+require("../referencias");
+window.IBOV={d0:"2025-12-30",dd:[],i:[1]};
+const semFechamento={...longa,datas:longa.datas.map(d=>d==="2025-12-30"?"2025-12-09":d)};
+const dezembro=anuaisDe(calc({},[primeira],{TEST3:semFechamento}));
+assert.equal(dezembro.media,null);
+assert.equal(dezembro.quantidade,4);
+assert.equal(dezembro.anos.find(x=>x.ano==="2025").parcialPct,true);

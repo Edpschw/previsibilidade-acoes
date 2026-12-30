@@ -231,8 +231,12 @@ body[data-pagina="carteira"] .palco-fundo,
 .ren-graficos li {display:grid;grid-template-columns:10px minmax(0,1fr) 56px minmax(90px,auto);align-items:center;gap:10px;padding:6px 0;font-size:14px}
 .ren-graficos li i {width:10px;height:10px;border-radius:3px}
 .ren-graficos li :is(b,span:last-child) {text-align:right}
+.ren-media {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:12px 0 2px;font-size:15px}
+.ren-media strong {font-size:20px;letter-spacing:-.02em}
+.ren-nota {color:var(--muted);font-size:13px;margin:0 0 10px}
+.ren-anos .ren-periodo {grid-column:1/-1;text-align:left}
 .ren-anos {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;margin-top:16px}
-.ren-anos button {grid-column:1/-1;font:inherit;display:grid;grid-template-columns:auto 1fr minmax(125px,auto);align-items:center;gap:10px;padding:10px;border-radius:7px;border:1px solid transparent;background:transparent;text-align:right;cursor:pointer}
+.ren-anos button {grid-column:1/-1;font:inherit;display:grid;grid-template-columns:auto 1fr minmax(125px,auto);align-items:center;gap:0 10px;padding:8px 10px;border-radius:7px;border:1px solid transparent;background:transparent;text-align:right;cursor:pointer}
 .ren-anos button[aria-pressed=true],.ren-anos button:hover {background:var(--accent-soft);border-color:var(--accent)}
 .ren-anos small,.ren-ativos small {display:block}
 .ren-eixo {height:13px;position:relative}

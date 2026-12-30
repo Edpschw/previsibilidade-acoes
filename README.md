@@ -112,6 +112,8 @@ Os dados trimestrais (ITR) entram nos indicadores de 12 meses: último exercíci
 
 ## Carteira e login (Supabase)
 
+A visão geral mostra a variação no dia, mês e ano e o retorno de cada ano civil. Os percentuais usam as cotas diárias da aba Desempenho, com compras, vendas, custos e proventos. Os ganhos em dinheiro também podem incluir informes anuais sem cotações diárias. A média anual é a média aritmética dos retornos dos cinco anos civis anteriores ao atual, sem arredondamento intermediário. Só aparece com os cinco anos completos. Um saldo inicial isolado ou um ano sem posição não equivale a retorno zero.
+
 A aba Carteira funciona sem login: os lançamentos ficam no navegador (`localStorage`) e podem ser exportados em CSV. Com login (e-mail e senha), ficam na conta da pessoa e aparecem em qualquer aparelho; ao entrar, é possível revisar e copiar os lançamentos locais para a conta, mantendo os originais. A pessoa pode apagar a conta, e os lançamentos vão junto.
 
 - **Projeto separado.** As contas ficam num projeto do Supabase só para elas (`real-terms-contas`, região São Paulo, plano grátis), não no projeto da base de dados (`DATABASE_URL`). A chave publicável vai no site, à vista de todos; quem protege os dados são as regras de acesso por linha de `db/carteira.sql`.

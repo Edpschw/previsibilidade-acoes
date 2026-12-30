@@ -98,11 +98,65 @@
     }).sort((a,b)=>b.ano.localeCompare(a.ano));
     return {anos:lista,total:resumir(lista)};
   }
+  // Retorno da carteira por cotas. O ganho em dinheiro pode incluir informes
+  // anuais sem série diária, que não fornecem pesos para calcular o percentual.
+  function retornosAnuais(r,hoje){
+    const d=r.calculo.diaria;
+    const atual=Number(hoje.slice(0,4));
+    // Quando houver calendário da B3, confira que dezembro alcança o
+    // último pregão. Uma série que parou no começo do mês ainda é parcial.
+    const fechamentos=new Map();
+    function fechaAno(i,ano){
+      const data=d.datas[i];
+      if(data?.slice(0,7)!==ano+"-12")return false;
+      if(!fechamentos.has(ano)){
+        let ultimo=null;
+        if(window.IBOV&&window.RealTermsReferencias){
+          for(let dia=31;dia>=1;dia--){
+            const candidato=ano+"-12-"+String(dia).padStart(2,"0");
+            if(window.RealTermsReferencias.ibovEm(window.IBOV,candidato)){
+              ultimo=candidato;
+              break;
+            }
+          }
+        }
+        fechamentos.set(ano,ultimo);
+      }
+      const ultimo=fechamentos.get(ano);
+      return !ultimo||data>=ultimo;
+    }
+    const intervalos=new Map();
+    d.datas.forEach((dia,i)=>{
+      const ano=dia.slice(0,4);
+      if(!intervalos.has(ano))intervalos.set(ano,{inicio:i});
+      intervalos.get(ano).fim=i;
+    });
+    const anos=r.resultados.anos.map(x=>{
+      const intervalo=intervalos.get(x.ano);
+      const medido=x.linhas.some(y=>y.inicio&&Number.isFinite(y.ganho));
+      if(!intervalo||!medido||r.calculo.semTaxa)return {...x,retorno:null};
+      const {inicio,fim}=intervalo;
+      const {retorno}=window.RealTermsDesempenho.variacao(d,inicio,fim);
+      const abertura=fechaAno(inicio-1,Number(x.ano)-1);
+      const encerrado=Number(x.ano)<atual;
+      const parcialPct=x.parcial||x.linhas.some(y=>y.manual)||!abertura||
+        (encerrado&&!fechaAno(fim,x.ano));
+      return {...x,retorno:Number.isFinite(retorno)?retorno:null,parcialPct,
+        desde:!abertura?d.datas[inicio]:null};
+    });
+    const inicio=atual-5,fim=atual-1;
+    const completos=anos.filter(x=>Number(x.ano)>=inicio&&Number(x.ano)<=fim&&
+      !x.parcialPct&&x.retorno!=null);
+    const media=completos.length===5?completos.reduce((s,x)=>s+x.retorno,0)/5:null;
+    return {anos,inicio,fim,quantidade:completos.length,media};
+  }
+
   const cores=["--c2","--c1","--c3","--c4","--c5","--warn","--muted"];
   function painel(c,r,op){
     const {X,din,pct,sinal,classe,nome,guardar}=op;
     const {L,esc}=X;
-    const {anos,total}=r.resultados;
+    const {total}=r.resultados;
+    const {anos,inicio,fim,quantidade,media}=retornosAnuais(r,op.hoje);
     const atual=anos[0];
     const valor=v=>Number.isFinite(v)?sinal(v,din):"—";
     const hoje=op.hoje.slice(0,4);
@@ -147,14 +201,22 @@
     const faixa=fatias.map(({v},i)=>'<i style="flex:'+v+';background:'+cor(i)+'"></i>').join("");
     const composicao=fatias.map(({g,v},i)=>
       '<li><i style="background:'+cor(i)+'"></i><span>'+nome(g)+'</span><b>'+peso(v)+'</b><span>'+din(v)+'</span></li>').join("");
-    const maior=Math.max(.01,...anos.map(x=>Math.abs(x.ganho||0)));
-    // A lista de seleção segue o calendário. As barras destacam os maiores ganhos.
-    const porGanho=[...anos].sort((a,b)=>(b.ganho??-Infinity)-(a.ganho??-Infinity));
-    const barras=porGanho.map(x=>{
-      const marca=x.ganho==null?"":'<i class="'+(x.ganho<0?"perda":"")+'" style="width:'+Math.abs(x.ganho)*50/maior+'%"></i>';
-      return '<button type="button" data-ano="'+x.ano+'"><b>'+x.ano+'</b><span class="ren-eixo">'+marca+'</span>'+
-        '<span class="'+classe(x.ganho)+'">'+valor(x.ganho)+'<small>'+indicacao(x)+'</small></span></button>';
+    const taxa=v=>v==null?"—":pct(Math.abs(v)<.00005?0:v);
+    const maior=Math.max(.00005,...anos.map(x=>Math.abs(x.retorno||0)));
+    const porRetorno=[...anos].sort((a,b)=>(b.retorno??-Infinity)-(a.retorno??-Infinity));
+    const barras=porRetorno.map(x=>{
+      const t=x.retorno;
+      const marca=t==null?"":'<i class="'+(t<0?"perda":"")+'" style="width:'+Math.abs(t)*50/maior+'%"></i>';
+      const nota=t==null?L("Sem retorno calculável","Return unavailable"):
+        x.desde?L("Desde ","Since ")+X.data(x.desde):x.parcialPct?L("Parcial","Partial"):
+        x.ano===hoje?L("Em curso","In progress"):"";
+      return '<button type="button" data-ano="'+x.ano+'"><b>'+x.ano+'</b><span class="ren-eixo" aria-hidden="true">'+marca+'</span>'+
+        '<span><b class="'+classe(t*100)+'">'+taxa(t)+'</b><small>'+valor(x.ganho)+'</small></span>'+
+        (nota?'<small class="ren-periodo">'+nota+'</small>':'')+'</button>';
     }).join("");
+    const explicacao=media==null?L(quantidade+" de 5 anos com histórico completo.",quantidade+" of 5 years with complete history."):
+      L("Média aritmética dos cinco anos encerrados.","Arithmetic mean of the five completed years.");
+    const parcial=anos.some(x=>x.parcialPct&&x.retorno!=null&&!x.desde);
     const primeiro=anos.filter(x=>x.ganho!=null).at(-1);
     const desde=primeiro?L("Desde ","Since ")+primeiro.ano:"";
     const ate=atual?.ano===hoje&&r.data?.startsWith(hoje)&&atual.ganho!=null?L("Até ","Through ")+X.data(r.data):"";
@@ -170,8 +232,12 @@
           <div class="ren-faixa" aria-hidden="true">${faixa}</div>
           <ul>${composicao}</ul>${!fatias.length?L("Sem posições com saldo disponível.","No holdings with a known value."):""}
         </section>
-        <section class="cartao"><h2>${L("Rendimento por ano","Gain by year")}</h2>
+        <section class="cartao"><h2>${L("Rendimento por ano","Return by year")}</h2>
+          <div class="ren-media"><span>${L("Média anual","Annual average")} · ${inicio}–${fim}</span>
+            <strong class="${classe(media*100)}">${taxa(media)}</strong></div>
+          <p class="ren-nota">${explicacao}</p>
           <div class="ren-anos" role="group" aria-label="${L("Escolher ano","Choose year")}">${barras}</div>
+          ${parcial?'<p class="ren-nota">'+L("O percentual parcial considera apenas os ativos com histórico diário.","Partial returns include only holdings with daily history.")+'</p>':""}
         </section>
       </div>
       <section class="cartao ren-ativos" aria-live="polite"></section>`;
@@ -247,5 +313,5 @@
     botaoAno.forEach(b=>b.onclick=()=>mostrar(anos.find(a=>a.ano===b.dataset.ano)));
     mostrar(anos.find(a=>a.ano===op.anoSelecionado)||atual);
   }
-  window.RealTermsRendimento={acumulador,resultados,painel};
+  window.RealTermsRendimento={acumulador,resultados,retornosAnuais,painel};
 })();
