@@ -140,7 +140,7 @@
       : falta ? L(`Variação disponível para ${p.n} de ${linhas.length} ações.`, `Daily change available for ${p.n} of ${linhas.length} stocks.`) : "";
     app.innerHTML = `<div class="rd">
       <header class="rd-topo"><h1>${titulo}</h1><span>${data(f.data)}${setor ? " · " + esc(setor.nome) : ""}</span>
-        <a href="resumo/">${L("Boletins em inglês","Newsletter archive")}</a></header>
+        <a href="resumo/">${L("Boletins em inglês","Daily archive")}</a></header>
       <section class="rd-painel" aria-label="${L("Fechamento","Close")}">
         <div class="rd-mercado">
           <div class="rd-med">${L("Variação mediana","Median move")} (${X.estado.moeda === "usd" ? "US$" : "R$"})</div>

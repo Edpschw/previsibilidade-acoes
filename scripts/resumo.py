@@ -1,9 +1,7 @@
-"""Resumo diário em inglês (Real Terms Daily): uma edição por pregão, no site, num feed RSS e por e-mail
-(Buttondown).
+"""Resumo diário em inglês (Real Terms Daily): uma edição por pregão, no site e no feed RSS.
 
     python3 scripts/resumo.py                      # no CI, todo dia útil
     python3 scripts/resumo.py --data 2026-11-25    # gera a edição desse pregão (--refazer se já existe)
-    python3 scripts/resumo.py --enviar             # manda a edição mais recente pelo Buttondown
 
 Roda depois de scripts/processar.py e scripts/historico.py e antes de scripts/gerar_paginas.py, que põe
 as edições no sitemap. Escreve:
@@ -11,9 +9,8 @@ as edições no sitemap. Escreve:
     resumo/<pregão>/resumo.json   conteúdo da edição; fica como foi publicado
     resumo/<pregão>/estado.json   retrato da base no dia, que a edição seguinte usa para achar o que mudou
     resumo/<pregão>/index.html    a edição, no visual das páginas de empresa
-    resumo/<pregão>/envio.json    registro do envio pelo Buttondown (com --enviar)
     resumo/index.html             a edição mais recente e o arquivo
-    resumo/feed.xml               RSS 2.0 com as últimas edições completas, em HTML de e-mail
+    resumo/feed.xml               RSS 2.0 com as últimas edições completas, em HTML
 
 Quando sai: uma edição por pregão, com a data do último pregão da base (cotacoes_em), na primeira
 execução que o traz. O agendamento do GitHub atrasa umas cinco horas: o pregão de quarta sai na
@@ -21,8 +18,7 @@ madrugada de quinta. Pregão de mais de JANELA_DIAS atrás não ganha edição a
 dia no histórico diário (data/historico) a edição espera a execução seguinte. Nos outros casos o script
 só redesenha as páginas e o feed a partir dos resumo.json guardados.
 
-A primeira edição (2026-11-20) é semanal, sem "tipo" no resumo.json: a newsletter começou semanal e
-virou diária. Ela continua desenhada com os rótulos de semana.
+A primeira edição (2026-11-20) é semanal, sem "tipo" no resumo.json: ela mantém os rótulos de semana.
 
 O que entra, tudo com dados que o site já tem:
   - câmbio do dia (PTAX) e quantas ações subiram e caíram, com a mediana em reais e em dólares;
@@ -31,21 +27,12 @@ O que entra, tudo com dados que o site já tem:
   - desde a edição anterior: proventos anunciados, balanços entregues à CVM, índice de previsibilidade
     que mudou 3 pontos ou mais, empresas que entraram ou saíram da base;
   - uma aula do curso da página inicial por edição, em ordem.
-
-Envio por e-mail (--enviar, passo do CI depois da publicação): cria a edição mais recente no Buttondown
-pela API, como rascunho enquanto ENVIO_AUTOMATICO for False, ou já mandando aos inscritos. Precisa do
-segredo BUTTONDOWN_API_KEY. Manda uma vez só: envio.json e a busca pelo assunto no Buttondown impedem a
-repetição. O formulário de inscrição das páginas usa BUTTONDOWN, em scripts/gerar_paginas.py.
 """
 
 import argparse
 import json
-import os
 import re
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 from bisect import bisect_right
 from datetime import date, datetime, timedelta, timezone
 from email.utils import format_datetime
@@ -82,11 +69,6 @@ TRIMESTRE = {3: "Q1", 6: "Q2", 9: "Q3", 12: "Q4"}
 # virada de sinal do lucro, sem variação percentual: posição na ordem do melhor para o pior
 VIRADA = {"back to profit": 1e6, "loss narrowed": 0.0, "loss unchanged": 0.0, "loss widened": -1e6 + 1, "to a loss": -1e6}
 EDICAO = re.compile(r"\d{4}-\d{2}-\d{2}")
-API_BUTTONDOWN = "https://api.buttondown.com/v1"
-VERSAO_API = "2026-11-10"   # versão fixa da API do Buttondown: o formato das respostas não muda sem aviso
-# True: sai para os inscritos assim que o CI gera a edição (ligado em 26/11/2026, depois de conferida a
-# edição de 25/11). False: entra como rascunho no Buttondown, para conferir antes de mandar.
-ENVIO_AUTOMATICO = True
 # no site, ".stat span" (rótulo do quadro de números) pintaria de cinza o sinal da variação
 ESTILO_PAGINA = ("<style>.stat b span{font-size:inherit}.stat b .pos{color:var(--pos)}"
                  ".stat b .neg{color:var(--neg)}.stat b .mudo{color:var(--muted)}</style>")
@@ -303,7 +285,7 @@ def comparar(ant, atual):
 
 
 def frase(r):
-    """uma linha com o essencial do período (abre a edição, vai na descrição do RSS e do e-mail)"""
+    """uma linha com o essencial do período (abre a edição, vai na descrição do RSS)"""
     partes, c, u = [], r.get("cambio"), r.get("universo")
     quando = "next week" if semanal(r) else "in the next session"
     if c:
@@ -421,27 +403,27 @@ def montar(d, agenda, indices, F, anterior, numero, tipo="dia", hist=ler_hist, l
     return r, estado
 
 
-# ---------------------------------------------------------------- HTML: página do site e e-mail
+# ---------------------------------------------------------------- HTML: página do site e RSS
 
 class Estilo:
     """O mesmo conteúdo em dois formatos: página do site (classes do style.css, links relativos) e
-    e-mail/RSS (estilos na própria tag, cores fixas do tema claro, links absolutos)."""
+    RSS (estilos na própria tag, cores fixas do tema claro, links absolutos)."""
     TEXTO, MUDO, POS, NEG, LINHA, LINK = "#0e1a24", "#5b6b7a", "#16803c", "#c0362c", "#e1e6ea", "#0b7a6b"
 
-    def __init__(self, email, raiz):
-        self.email, self.raiz = email, raiz
+    def __init__(self, rss, raiz):
+        self.rss, self.raiz = rss, raiz
 
     def secao(self, titulo, corpo):
-        if self.email:
+        if self.rss:
             return f'<h2 style="font-size:18px;line-height:1.3;margin:32px 0 8px;color:{self.TEXTO}">{esc(titulo)}</h2>{corpo}'
         return f'<section class="cartao" style="margin-top:16px"><h2>{esc(titulo)}</h2>{corpo}</section>'
 
     def sub(self, titulo):
-        estilo = f"font-size:15px;margin:22px 0 6px;color:{self.TEXTO}" if self.email else "font-size:15px;margin:20px 0 8px"
+        estilo = f"font-size:15px;margin:22px 0 6px;color:{self.TEXTO}" if self.rss else "font-size:15px;margin:20px 0 8px"
         return f'<h3 style="{estilo}">{esc(titulo)}</h3>'
 
     def p(self, conteudo, mudo=False):
-        if self.email:
+        if self.rss:
             cor, tam = (self.MUDO, 13) if mudo else (self.TEXTO, 15)
             return f'<p style="margin:8px 0;font-size:{tam}px;line-height:1.5;color:{cor}">{conteudo}</p>'
         classe = ' class="mudo"' if mudo else ""
@@ -451,7 +433,7 @@ class Estilo:
         if v is None:
             return "–"
         txt = f"{v * 100:+.{casas}f}%".replace("-", "−")
-        if self.email:
+        if self.rss:
             cor = self.POS if v > 0 else self.NEG if v < 0 else self.MUDO
             return f'<span style="color:{cor}">{txt}</span>'
         classe = "pos" if v > 0 else "neg" if v < 0 else "mudo"
@@ -459,7 +441,7 @@ class Estilo:
 
     def link(self, caminho, texto):
         href = caminho if caminho.startswith("http") else self.raiz + caminho
-        estilo = f' style="color:{self.LINK}"' if self.email else ""
+        estilo = f' style="color:{self.LINK}"' if self.rss else ""
         return f'<a href="{esc(href)}"{estilo}>{texto}</a>'
 
     def empresa(self, x):
@@ -468,12 +450,12 @@ class Estilo:
         return self.link(f"acao/{x['pagina']}/", rotulo) if x.get("pagina") else rotulo
 
     def pequeno(self, texto):
-        if self.email:
+        if self.rss:
             return f'<br><span style="font-size:12px;color:{self.MUDO}">{texto}</span>'
         return f'<br><span class="mudo" style="font-size:12px">{texto}</span>'
 
     def numeros(self, pares):
-        if self.email:
+        if self.rss:
             celula = lambda r, v: (f'<td style="padding:8px 24px 8px 0;vertical-align:top"><div style="font-size:12px;color:{self.MUDO}">{r}</div>'
                                    f'<div style="font-size:18px;font-weight:600;color:{self.TEXTO};white-space:nowrap">{v}</div></td>')
             linhas = "".join("<tr>" + "".join(celula(r, v) for r, v in pares[i:i + 2]) + "</tr>" for i in range(0, len(pares), 2))
@@ -485,7 +467,7 @@ class Estilo:
         """cab: títulos; linhas: listas de células em HTML; num: colunas numéricas.
         Uma linha None separa os melhores dos piores."""
         num = set(num)
-        if self.email:
+        if self.rss:
             def cel(tag, i, c):
                 al = "right" if i in num else "left"
                 if tag == "th":
@@ -510,7 +492,7 @@ class Estilo:
 def bloco_cabecalho(r, E, nivel=1):
     rotulo = f"{TITULO} · Issue {r['numero']}"
     h = f"h{nivel}"
-    if E.email:
+    if E.rss:
         return (f'<p style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:{E.MUDO}">{esc(rotulo)}</p>'
                 f'<h1 style="font-size:24px;line-height:1.25;margin:6px 0 10px;color:{E.TEXTO}">{esc(titulo_edicao(r))}</h1>' + E.p(esc(r["frase"])))
     return (f'<section class="intro"><p style="margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase">{esc(rotulo)}</p>'
@@ -663,8 +645,8 @@ def conteudo(r, E, nivel=1):
                     bloco_proventos(r, E), bloco_mudancas(r, E), bloco_aula(r, E)])
 
 
-def html_email(r):
-    """a edição em HTML de e-mail: vai no RSS e no Buttondown"""
+def html_rss(r):
+    """a edição em HTML para leitores de RSS"""
     E = Estilo(True, G.SITE_URL + "/")
     web = f"resumo/{r['data']}/"
     rodape = (f'<hr style="border:0;border-top:1px solid {E.LINHA};margin:32px 0 12px">' +
@@ -680,8 +662,7 @@ def pagina_edicao(r):
     E = Estilo(False, raiz)
     url = f"{G.SITE_URL}/resumo/{r['data']}/"
     corpo = ('<a class="voltar" href="../">← All issues</a>' + conteudo(r, E) +
-             E.secao("Every trading day", E.p(f"{esc(DESCRICAO)} {E.link('resumo/feed.xml', 'Follow by RSS')}.") +
-                     G.form_assinatura("edicao")))
+             E.secao("Every trading day", E.p(f"{esc(DESCRICAO)} {E.link('resumo/feed.xml', 'Follow by RSS')}.")))
     return (G.cabeca(f"{titulo_edicao(r)} · {TITULO}", r["frase"], url, ESTILO_PAGINA) + corpo + G.RODAPE) \
         .replace("{raiz}", raiz).replace("{data}", esc(r["gerado_em"][:10]))
 
@@ -690,7 +671,7 @@ def pagina_arquivo(eds):
     raiz = "../"
     E = Estilo(False, raiz)
     intro = (f'<section class="intro"><h1>{TITULO}</h1><p>{esc(DESCRICAO)} '
-             f'{E.link("resumo/feed.xml", "Follow by RSS")} or read the latest issue below.</p>{G.form_assinatura("arquivo")}</section>')
+             f'{E.link("resumo/feed.xml", "Follow by RSS")} or read the latest issue below.</p></section>')
     if eds:
         itens = "".join(f'<li>{E.link("resumo/" + r["data"] + "/", esc(titulo_edicao(r)))} <span class="mudo">· Issue {r["numero"]}</span></li>'
                         for r in eds)
@@ -708,7 +689,7 @@ def feed(eds):
     itens = []
     for r in eds[:ITENS_FEED]:
         url = f"{G.SITE_URL}/resumo/{r['data']}/"
-        corpo = html_email(r).replace("]]>", "]]]]><![CDATA[>")
+        corpo = html_rss(r).replace("]]>", "]]]]><![CDATA[>")
         itens.append("  <item>\n"
                      f"    <title>{xesc(titulo_edicao(r) + ' · ' + TITULO)}</title>\n"
                      f"    <link>{url}</link>\n"
@@ -726,83 +707,6 @@ def feed(eds):
             f'  <atom:link href="{G.SITE_URL}/resumo/feed.xml" rel="self" type="application/rss+xml"/>\n'
             f"  <description>{xesc(DESCRICAO)}</description>\n"
             "  <language>en</language>\n" + ultima + "".join(itens) + "</channel>\n</rss>\n")
-
-
-# ---------------------------------------------------------------- envio pelo Buttondown
-
-def assunto(r):
-    """assunto do e-mail; único por edição, o que também serve para achar uma edição já enviada"""
-    return f"{TITULO}: {titulo_edicao(r)}"
-
-
-def http_buttondown(metodo, caminho, chave, corpo=None):
-    """chamada à API do Buttondown → (status HTTP, JSON da resposta ou None)"""
-    req = urllib.request.Request(API_BUTTONDOWN + caminho, method=metodo,
-                                 data=json.dumps(corpo).encode() if corpo is not None else None,
-                                 headers={"Authorization": f"Token {chave}", "Content-Type": "application/json",
-                                          "Accept": "application/json", "X-API-Version": VERSAO_API,
-                                          "User-Agent": "real-terms-daily"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            texto = resp.read()
-            return resp.status, (json.loads(texto) if texto else None)
-    except urllib.error.HTTPError as erro:
-        texto = erro.read()
-        try:
-            return erro.code, (json.loads(texto) if texto else None)
-        except ValueError:
-            return erro.code, {"detail": texto[:300].decode("utf-8", "replace")}
-
-
-def conferir_chave(chave, http=http_buttondown):
-    """Leitura simples com a chave, a cada execução do CI: uma chave recusada vira erro (e um issue)
-    no mesmo dia, e não só quando houver edição para mandar."""
-    st, corpo = http("GET", "/emails?" + urllib.parse.urlencode({"page": 1}), chave)
-    if st != 200:
-        raise RuntimeError(f"Buttondown respondeu {st} ao conferir a chave: {corpo}")
-
-
-def gravar_envio(caminho, email, titulo):
-    email = email or {}
-    caminho.write_text(json.dumps({"servico": "buttondown", "id": email.get("id"), "status": email.get("status"),
-                                   "assunto": titulo, "em": datetime.now(FUSO).isoformat(timespec="minutes")},
-                                  ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-
-
-def enviar(chave, hoje, http=http_buttondown, automatico=None):
-    """Manda a edição mais recente pelo Buttondown, uma vez só, e grava resumo/<pregão>/envio.json.
-    Não manda quando: a edição tem mais de JANELA_DIAS; já existe envio.json; ou o Buttondown já tem um
-    e-mail com o mesmo assunto (o registro local pode não ter chegado ao git).
-    Devolve (resultado, mensagem); o resultado é "enviado", "rascunho", "registrado" ou "nada"."""
-    automatico = ENVIO_AUTOMATICO if automatico is None else automatico
-    eds = edicoes()
-    if not eds:
-        return "nada", "nenhuma edição em resumo/"
-    r = eds[0]
-    F = date.fromisoformat(r["data"])
-    registro = SAIDA / r["data"] / "envio.json"
-    if registro.exists():
-        return "nada", f"a edição de {F} já foi para o Buttondown"
-    if (hoje - F).days > JANELA_DIAS:
-        return "nada", f"a edição de {F} é antiga para mandar agora"
-    titulo = assunto(r)
-    st, pagina = http("GET", "/emails?" + urllib.parse.urlencode({"subject": titulo}), chave)
-    if st != 200:
-        raise RuntimeError(f"Buttondown: a lista de e-mails respondeu {st}: {pagina}")
-    iguais = [e for e in (pagina or {}).get("results", []) if e.get("subject") == titulo and e.get("status") != "deleted"]
-    if iguais:
-        gravar_envio(registro, iguais[0], titulo)
-        return "registrado", f"o Buttondown já tinha a edição de {F} ({iguais[0].get('status')}); só registrei"
-    corpo = {"subject": titulo, "body": html_email(r), "status": "about_to_send" if automatico else "draft",
-             "description": r["frase"], "canonical_url": f"{G.SITE_URL}/resumo/{r['data']}/",
-             "secondary_id": r["numero"], "metadata": {"real_terms_edicao": r["data"]}}
-    st, email = http("POST", "/emails", chave, corpo)
-    if st not in (200, 201):
-        raise RuntimeError(f"Buttondown: criar o e-mail respondeu {st}: {email}")
-    gravar_envio(registro, email, titulo)
-    if automatico:
-        return "enviado", f"edição de {F} enviada aos inscritos"
-    return "rascunho", f"edição de {F} criada como rascunho no Buttondown"
 
 
 # ---------------------------------------------------------------- arquivos
@@ -860,21 +764,8 @@ def main():
     ap = argparse.ArgumentParser(description="Resumo diário em inglês (resumo/ e resumo/feed.xml)")
     ap.add_argument("--data", help="pregão da edição (AAAA-MM-DD), em geral o último da base; gera mesmo fora da janela")
     ap.add_argument("--refazer", action="store_true", help="refaz a edição se ela já existe")
-    ap.add_argument("--enviar", action="store_true",
-                    help="manda a edição mais recente pelo Buttondown (precisa de BUTTONDOWN_API_KEY no ambiente)")
     a = ap.parse_args()
     hoje = datetime.now(FUSO).date()
-    if a.enviar:
-        chave = os.environ.get("BUTTONDOWN_API_KEY", "").strip()
-        if chave:
-            conferir_chave(chave)
-            print("chave do Buttondown conferida")
-        resultado, msg = enviar(chave, hoje) if chave else ("nada", "sem BUTTONDOWN_API_KEY: nada a enviar")
-        print(msg)
-        if os.environ.get("GITHUB_OUTPUT"):  # o passo seguinte do CI abre um aviso quando sai um rascunho
-            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-                f.write(f"resultado={resultado}\n")
-        return
     F = date.fromisoformat(a.data or ler_js(BASE)["cotacoes_em"])
     if F.weekday() >= 5:
         sys.exit(f"{F} cai no fim de semana; não há pregão")

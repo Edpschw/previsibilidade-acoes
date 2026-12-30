@@ -2,7 +2,6 @@
 # Ordem: processa → histórico diário → FIIs (cotações, depois rendimentos e imóveis) → resumo e páginas → audita → gera destaques → versiona → testa
 # → resume mudanças → commita (o Pages publica o commit)
 # → carrega a mesma base no Postgres (só se o segredo DATABASE_URL existir)
-# → manda a edição nova do resumo diário pelo Buttondown (só se o segredo BUTTONDOWN_API_KEY existir).
 # Se a trava ou os testes falharem, nada é commitado e um issue avisa.
 name: Atualizar base
 
@@ -23,10 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Os segredos só entram no env da etapa que os usa: pip install, processamento e testes não os
-    # enxergam. No nível do job ficam apenas os indicadores de que existem ('true'/'false').
+    # enxergam. No nível do job ficam apenas o indicador de que DATABASE_URL existe e a conexão de teste.
     env:
       TEM_DATABASE_URL: ${{ secrets.DATABASE_URL != '' }}
-      TEM_BUTTONDOWN: ${{ secrets.BUTTONDOWN_API_KEY != '' }}
       DATABASE_URL_TESTE: postgresql://postgres:teste@localhost:5432/postgres
     # Postgres descartável para os testes da base (tests/test_base.py)
     services:
@@ -153,41 +151,6 @@ jobs:
         run: |
           gh issue create --title "Real Terms: carga no Postgres falhou ($(date -u +%d/%m/%Y))" \
             --body "O site foi publicado normalmente; a carga no Postgres foi desfeita e nada foi gravado nela. Detalhes: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-
-      # Resumo diário por e-mail: cria a edição nova no Buttondown (rascunho ou envio, conforme
-      # ENVIO_AUTOMATICO em scripts/resumo.py), uma vez só, e commita o registro
-      # (resumo/<pregão>/envio.json). Só roda com o segredo BUTTONDOWN_API_KEY. Depois da publicação,
-      # para os links do e-mail já funcionarem, e mesmo se a carga no Postgres falhar; se o envio
-      # falhar, o site já está no ar e um issue avisa.
-      - name: Resumo diário por e-mail (Buttondown)
-        id: newsletter
-        if: ${{ !cancelled() && steps.publicar.outcome == 'success' && env.TEM_BUTTONDOWN == 'true' }}
-        continue-on-error: true
-        env:
-          BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
-        run: |
-          python3 scripts/resumo.py --enviar
-          git add resumo
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Registra envio do resumo diário ($(date -u +%F))"
-          git pull --rebase -q
-          git push
-
-      - name: Avisar rascunho do resumo no Buttondown
-        if: ${{ !cancelled() && steps.newsletter.outputs.resultado == 'rascunho' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh issue create --title "Real Terms: resumo diário pronto no Buttondown ($(date -u +%d/%m/%Y))" \
-            --body "A edição nova entrou como rascunho no Buttondown. Confira a aparência e mande pelo próprio Buttondown. Quando estiver tudo certo, ENVIO_AUTOMATICO = True em scripts/resumo.py passa a mandar sozinho."
-
-      - name: Avisar falha no envio do resumo
-        if: ${{ !cancelled() && steps.newsletter.outcome == 'failure' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh issue create --title "Real Terms: envio do resumo diário falhou ($(date -u +%d/%m/%Y))" \
-            --body "O site e a edição foram publicados normalmente; o e-mail não saiu. Detalhes: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
       - name: Avisar falha
         if: failure() && steps.base.outcome != 'failure'

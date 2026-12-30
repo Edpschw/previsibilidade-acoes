@@ -30,9 +30,6 @@ PASTAS = {"en": "acao/", "pt": "pt/acao/"}
 IDIOMAS = {"en": "en", "pt": "pt-BR"}
 SITE_URL = os.environ.get("SITE_URL", "https://edpschw.github.io/previsibilidade-acoes").rstrip("/")
 MARCA = "<!-- gerado por scripts/gerar_paginas.py -->"
-# Nome da newsletter no Buttondown (buttondown.com/<nome>), que entra no endereço do formulário de
-# inscrição do resumo diário. Vazio: as páginas ficam sem formulário e mostram só o RSS.
-BUTTONDOWN = "RealTerms"
 
 
 def carregar():
@@ -206,31 +203,12 @@ def escopo(d, idioma):
 
 # ---------------------------------------------------------------- HTML
 
-def form_assinatura(origem, idioma="en"):
-    """Formulário em HTML puro, sem script. A confirmação é feita no Buttondown."""
-    if not BUTTONDOWN:
-        return ""
-    tr = traduzir(idioma)
-    campo = f"assinar-{esc(origem)}"
-    return (f'<form class="assinar" action="https://buttondown.com/api/emails/embed-subscribe/{esc(BUTTONDOWN)}" method="post">'
-            f'<label for="{campo}">{tr("Receba o Real Terms Daily por e-mail", "Get Real Terms Daily by email")}</label>'
-            f'<div class="assinar-linha"><input type="email" name="email" id="{campo}" required placeholder="{tr("voce@exemplo.com", "you@example.com")}" autocomplete="email">'
-            '<input type="hidden" name="embed" value="1">'
-            f'<input type="hidden" name="metadata__origem" value="{esc(origem)}">'
-            f'<button type="submit" class="botao">{tr("Assinar", "Subscribe")}</button></div>'
-            '<p class="mudo">' + tr("Grátis, em inglês, após cada pregão. Envio pelo Buttondown. Cancele quando quiser.",
-                                    "Free after each trading day. Sent through Buttondown. Unsubscribe anytime.") + '</p></form>')
-
-
-def bloco_assinatura(origem, raiz, idioma="en"):
-    form = form_assinatura(origem, idioma)
-    if not form:
-        return ""
+def bloco_resumo(raiz, idioma):
     tr = traduzir(idioma)
     desc = tr("Câmbio, maiores variações, proventos e novos balanços em um resumo em inglês.",
               "The real against the dollar, the biggest moves in Brazilian stocks, dividends and new filings.")
     return (f'<section class="cartao" style="margin-top:16px"><h2>{tr("Resumo diário", "Daily briefing")}</h2>'
-            f'<p class="mudo" style="margin:0">{desc} <a href="{raiz}resumo/">{tr("Ver última edição", "See the latest issue")}</a>.</p>{form}</section>')
+            f'<p class="mudo" style="margin:0">{desc} <a href="{raiz}resumo/">{tr("Ver última edição", "See the latest issue")}</a>.</p></section>')
 
 
 def versao(asset):
@@ -477,7 +455,7 @@ def pagina_empresa(e, d, idioma="en"):
 {lucro_ajustado(e, idioma, raiz)}
 {historico}
 {pagamentos(e, d, idioma)}
-{bloco_assinatura("empresa", raiz, idioma)}
+{bloco_resumo(raiz, idioma)}
 """
     topo = cabeca(titulo, descricao, url, extra, idioma=idioma, ficha=tk + "/")
     return topo.replace("{raiz}", raiz) + corpo + rodape(d, idioma)

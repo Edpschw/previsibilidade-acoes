@@ -3,15 +3,12 @@
     python3 -m unittest tests.test_resumo -v
 """
 
-import json
 import re
 import sys
-import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import resumo as S  # noqa: E402
@@ -178,9 +175,9 @@ class Edicao(unittest.TestCase):
         self.assertIn("<h1>Week of November 16–20, 2026</h1>", pagina)
         self.assertIn('href="../../acao/AAA3/"', pagina)
         self.assertNotIn("{raiz}", pagina)
-        email = S.html_email(r)
-        self.assertNotIn("class=", email)                        # e-mail: só estilo na própria tag
-        for href in re.findall(r'href="([^"]+)"', email):         # e-mail: só links absolutos
+        rss = S.html_rss(r)
+        self.assertNotIn("class=", rss)                        # RSS: só estilo na própria tag
+        for href in re.findall(r'href="([^"]+)"', rss):         # RSS: só links absolutos
             self.assertTrue(href.startswith("http"), href)
         canal = ET.fromstring(S.feed([r])).find("channel")
         item = canal.find("item")
@@ -206,7 +203,7 @@ class EdicaoDiaria(unittest.TestCase):
 
     def test_titulo_e_tipo(self):
         self.assertEqual((self.r["tipo"], self.r["titulo"]), ("dia", "Friday, November 20, 2026"))
-        self.assertEqual(S.assunto(self.r), "Real Terms Daily: Friday, November 20, 2026")
+        self.assertEqual(S.titulo_edicao(self.r), "Friday, November 20, 2026")
 
     def test_variacao_do_dia(self):
         mov = self.r["movimentos"]["topo"]
@@ -230,147 +227,23 @@ class EdicaoDiaria(unittest.TestCase):
         self.assertNotIn("Week", pagina.split("<main", 1)[1].replace("Weekly", ""))
 
 
-class Inscricao(unittest.TestCase):
-    """formulário do Buttondown nas páginas estáticas: só com o nome da newsletter, em HTML puro"""
+class ApenasSiteERss(unittest.TestCase):
+    def test_sem_disparo_no_fluxo_diario(self):
+        fluxo = (S.RAIZ / ".github/workflows/atualizar.yml").read_text()
+        self.assertIn("python3 scripts/resumo.py", fluxo)
+        self.assertNotIn("--enviar", fluxo)
+        self.assertNotIn("BUTTONDOWN", fluxo)
+        self.assertFalse(hasattr(S, "enviar"))
 
-    def setUp(self):
-        self.antes = S.G.BUTTONDOWN
-
-    def tearDown(self):
-        S.G.BUTTONDOWN = self.antes
-
-    def test_sem_nome_nao_ha_formulario(self):
-        S.G.BUTTONDOWN = ""
-        self.assertEqual(S.G.form_assinatura("empresa"), "")
-        self.assertEqual(S.G.bloco_assinatura("empresa", "../../"), "")
-
-    def test_formulario_do_site_usa_a_mesma_newsletter(self):
-        # o rodapé do site interativo (e a cópia na página da empresa) e as páginas estáticas apontam para a mesma
-        raiz = Path(__file__).resolve().parent.parent
-        html = (raiz / "index.html").read_text(encoding="utf-8")
-        form = re.search(r'<form class="assinar[^"]*" action="([^"]+)"[\s\S]*?</form>', html)
-        self.assertIsNotNone(form)
-        self.assertEqual(form.group(1), f"https://buttondown.com/api/emails/embed-subscribe/{S.G.BUTTONDOWN}")
-        for campo in ('name="email"', 'name="embed" value="1"', 'name="metadata__origem"'):
-            self.assertIn(campo, form.group(0))
-        i18n = (raiz / "i18n.js").read_text(encoding="utf-8")
-        for chave in ("assinar_rotulo", "assinar_ph", "assinar_botao", "assinar_nota"):
-            self.assertEqual(i18n.count(chave + ":"), 2, chave)   # português e inglês
-
-    def test_formulario_em_html_puro(self):
-        S.G.BUTTONDOWN = "realterms"
-        f = S.G.form_assinatura("empresa")
-        self.assertIn('action="https://buttondown.com/api/emails/embed-subscribe/realterms" method="post"', f)
-        self.assertIn('name="email"', f)
-        self.assertIn('name="embed" value="1"', f)
-        self.assertIn('name="metadata__origem" value="empresa"', f)
-        self.assertNotIn("<script", f)
-        self.assertNotIn("onsubmit", f)
-
-
-class FakeButtondown:
-    """faz o papel da API: lista os e-mails já criados e aceita (ou recusa) a criação"""
-
-    def __init__(self, existentes=(), status_criar=201):
-        self.existentes, self.status_criar, self.chamadas = list(existentes), status_criar, []
-
-    def __call__(self, metodo, caminho, chave, corpo=None):
-        self.chamadas.append((metodo, caminho, corpo))
-        if metodo == "GET":
-            return 200, {"results": self.existentes, "next": None}
-        if self.status_criar >= 400:
-            return self.status_criar, {"code": "email_invalid", "detail": "recusado"}
-        return self.status_criar, {"id": "em_novo", "status": corpo["status"], "subject": corpo["subject"]}
-
-
-class EnvioButtondown(unittest.TestCase):
-    """envio da edição mais recente: rascunho por padrão, uma vez só, nunca uma edição velha"""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.saida = mock.patch.object(S, "SAIDA", Path(self.tmp.name))
-        self.saida.start()
-        d = base([empresa("c1", "AAA3", 11.0), empresa("c2", "BBB3", 18.0)])
-        self.r, _ = S.montar(d, {}, INDICES, SEXTA, None, 1, hist=HIST.get, lista_aulas=AULAS, agora=AGORA)
-        (S.SAIDA / "2026-11-20").mkdir()
-        (S.SAIDA / "2026-11-20" / "resumo.json").write_text(json.dumps(self.r), encoding="utf-8")
-        self.registro = S.SAIDA / "2026-11-20" / "envio.json"
-
-    def tearDown(self):
-        self.saida.stop()
-        self.tmp.cleanup()
-
-    def test_rascunho_por_padrao(self):
-        api = FakeButtondown()
-        resultado, _ = S.enviar("chave", date(2026, 11, 21), http=api, automatico=False)
-        self.assertEqual(resultado, "rascunho")
-        (m1, c1, _), (m2, c2, corpo) = api.chamadas
-        self.assertEqual((m1, m2, c2), ("GET", "POST", "/emails"))
-        self.assertIn("subject=Real+Terms+Daily", c1)
-        self.assertEqual(corpo["status"], "draft")
-        self.assertEqual(corpo["subject"], "Real Terms Daily: Friday, November 20, 2026")
-        self.assertTrue(corpo["canonical_url"].endswith("/resumo/2026-11-20/"))
-        self.assertEqual(corpo["secondary_id"], 1)
-        self.assertTrue(corpo["body"].startswith("<div"))
-        self.assertEqual(json.loads(self.registro.read_text())["id"], "em_novo")
-
-    def test_automatico_manda_na_hora(self):
-        api = FakeButtondown()
-        self.assertEqual(S.enviar("chave", date(2026, 11, 21), http=api, automatico=True)[0], "enviado")
-        self.assertEqual(api.chamadas[-1][2]["status"], "about_to_send")
-
-    def test_nao_manda_duas_vezes(self):
-        S.enviar("chave", date(2026, 11, 21), http=FakeButtondown(), automatico=True)
-        api = FakeButtondown()
-        self.assertEqual(S.enviar("chave", date(2026, 11, 22), http=api, automatico=True)[0], "nada")
-        self.assertEqual(api.chamadas, [])
-
-    def test_ja_no_buttondown_so_registra(self):
-        # o envio saiu, mas o commit do registro falhou: a busca pelo assunto evita mandar de novo
-        api = FakeButtondown(existentes=[{"id": "em_antigo", "status": "sent", "subject": S.assunto(self.r)}])
-        self.assertEqual(S.enviar("chave", date(2026, 11, 23), http=api, automatico=True)[0], "registrado")
-        self.assertEqual([m for m, _, _ in api.chamadas], ["GET"])
-        self.assertEqual(json.loads(self.registro.read_text())["id"], "em_antigo")
-
-    def test_edicao_velha_nao_sai(self):
-        api = FakeButtondown()
-        self.assertEqual(S.enviar("chave", date(2026, 11, 25), http=api, automatico=True)[0], "nada")
-        self.assertEqual(api.chamadas, [])
-
-    def test_recusa_da_api_falha_sem_registrar(self):
-        with self.assertRaises(RuntimeError):
-            S.enviar("chave", date(2026, 11, 21), http=FakeButtondown(status_criar=400), automatico=True)
-        self.assertFalse(self.registro.exists())
-
-    def test_chave_recusada_vira_erro(self):
-        S.conferir_chave("chave", http=lambda *a: (200, {"results": []}))
-        with self.assertRaises(RuntimeError):
-            S.conferir_chave("chave", http=lambda *a: (401, {"detail": "Invalid token."}))
-
-    def test_chamada_http(self):
-        visto = {}
-
-        class Resposta:
-            status = 200
-
-            def read(self):
-                return b'{"results": []}'
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *erro):
-                return False
-
-        def urlopen(req, timeout=None):
-            visto.update(url=req.full_url, metodo=req.get_method(), auth=req.get_header("Authorization"),
-                         versao=req.get_header("X-api-version"))
-            return Resposta()
-
-        with mock.patch.object(S.urllib.request, "urlopen", urlopen):
-            self.assertEqual(S.http_buttondown("GET", "/emails?subject=x", "chave-teste"), (200, {"results": []}))
-        self.assertEqual(visto, {"url": "https://api.buttondown.com/v1/emails?subject=x", "metodo": "GET",
-                                 "auth": "Token chave-teste", "versao": S.VERSAO_API})
+    def test_sem_inscricao_nas_paginas(self):
+        paginas = [S.RAIZ / "index.html"]
+        for pasta in ("acao", "pt/acao", "resumo"):
+            paginas.extend((S.RAIZ / pasta).rglob("index.html"))
+        for pagina in paginas:
+            html = pagina.read_text()
+            self.assertNotIn("buttondown", html.lower(), pagina)
+            self.assertNotIn('class="assinar', html, pagina)
+        self.assertIn('href="resumo/feed.xml"', paginas[0].read_text())
 
 
 class CursoDaPaginaInicial(unittest.TestCase):

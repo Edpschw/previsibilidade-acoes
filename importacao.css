@@ -75,7 +75,7 @@
 #cart-divisa:not([hidden]) { display:grid; gap:6px; }
 #cart-moeda { font:inherit; padding:8px 10px; background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:9px; }
 /* Carteira. Cada aba abre na informação principal, formulários sob demanda. */
-body[data-pagina="carteira"] :is(.assinar-rodape,.palco-fundo),
+body[data-pagina="carteira"] .palco-fundo,
 .cart-pagina.reservado > :not(.cart-entrada),
 .cart-pagina.reservado .cart-entrada :is(p,.cart-pulso),
 .cart-pagina .cart-atalhos [hidden],
