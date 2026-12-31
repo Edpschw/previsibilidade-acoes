@@ -1,0 +1,200 @@
+{
+ "data": "2026-12-30",
+ "numero": 24,
+ "tipo": "dia",
+ "titulo": "Wednesday, December 30, 2026",
+ "gerado_em": "2026-12-31 03:45",
+ "publicado_em": "2026-12-31T00:52-03:00",
+ "pregao": "2026-12-30",
+ "cambio": {
+  "de": 5.6797,
+  "para": 5.6768,
+  "data": "2026-12-30",
+  "real": 0.000511
+ },
+ "ptax_hoje": {
+  "data": "2026-12-30",
+  "valor": 5.6768
+ },
+ "universo": {
+  "n": 74,
+  "sobe": 41,
+  "desce": 28,
+  "mediana_brl": 0.001646,
+  "mediana_usd": 0.002157
+ },
+ "movimentos": {
+  "topo": [
+   {
+    "t": "MBRF3",
+    "pagina": "MBRF3",
+    "nome": "Marfrig Global Foods",
+    "preco": 20.01,
+    "data": "2026-12-30",
+    "brl": 0.079288,
+    "usd": 0.079839
+   },
+   {
+    "t": "BEEF3",
+    "pagina": "BEEF3",
+    "nome": "Minerva",
+    "preco": 3.79,
+    "data": "2026-12-30",
+    "brl": 0.046961,
+    "usd": 0.047496
+   },
+   {
+    "t": "AZZA3",
+    "pagina": "AZZA3",
+    "nome": "Azzas 2154",
+    "preco": 14.52,
+    "data": "2026-12-30",
+    "brl": 0.029787,
+    "usd": 0.030313
+   },
+   {
+    "t": "MGLU3",
+    "pagina": "MGLU3",
+    "nome": "Magazine Luiza",
+    "preco": 8.29,
+    "data": "2026-12-30",
+    "brl": 0.02599,
+    "usd": 0.026514
+   },
+   {
+    "t": "RAIL3",
+    "pagina": "RAIL3",
+    "nome": "Rumo",
+    "preco": 16.07,
+    "data": "2026-12-30",
+    "brl": 0.016445,
+    "usd": 0.016965
+   }
+  ],
+  "fim": [
+   {
+    "t": "GOAU4",
+    "pagina": "GOAU4",
+    "nome": "Metalurgica Gerdau",
+    "preco": 11.5,
+    "data": "2026-12-30",
+    "brl": -0.007765,
+    "usd": -0.007258
+   },
+   {
+    "t": "SMFT3",
+    "pagina": "SMFT3",
+    "nome": "Smartfit Escola de Ginástica e Dança",
+    "preco": 20.1,
+    "data": "2026-12-30",
+    "brl": -0.009852,
+    "usd": -0.009346
+   },
+   {
+    "t": "VALE3",
+    "pagina": "VALE3",
+    "nome": "Vale",
+    "preco": 54.06,
+    "data": "2026-12-30",
+    "brl": -0.014223,
+    "usd": -0.01372
+   },
+   {
+    "t": "HAPV3",
+    "pagina": "HAPV3",
+    "nome": "Hapvida Participações e Investimentos",
+    "preco": 5.14,
+    "data": "2026-12-30",
+    "brl": -0.020952,
+    "usd": -0.020452
+   },
+   {
+    "t": "BRAV3",
+    "pagina": "BRAV3",
+    "nome": "Brava Energia",
+    "preco": 10.75,
+    "data": "2026-12-30",
+    "brl": -0.040179,
+    "usd": -0.039688
+   }
+  ]
+ },
+ "proventos": {
+  "semana": [
+   "2026-12-31",
+   "2026-12-31"
+  ],
+  "direito": {
+   "itens": [],
+   "total": 0
+  },
+  "pagamentos": {
+   "itens": [
+    {
+     "t": "CMIN3",
+     "pagina": "CMIN3",
+     "nome": "Csn Mineração",
+     "tipo": "dividendo",
+     "valor": 0.14149298,
+     "usd": 0.024925,
+     "yield": 0.028817,
+     "com": "2026-04-16",
+     "pag": "2026-12-31",
+     "outros": []
+    },
+    {
+     "t": "CMIN3",
+     "pagina": "CMIN3",
+     "nome": "Csn Mineração",
+     "tipo": "dividendo",
+     "valor": 0.0478111,
+     "usd": 0.008422,
+     "yield": 0.009737,
+     "com": "2026-01-02",
+     "pag": "2026-12-31",
+     "outros": []
+    },
+    {
+     "t": "CMIN3",
+     "pagina": "CMIN3",
+     "nome": "Csn Mineração",
+     "tipo": "jcp",
+     "valor": 0.03019082,
+     "usd": 0.005318,
+     "yield": 0.006149,
+     "com": "2026-01-02",
+     "pag": "2026-12-31",
+     "outros": []
+    }
+   ],
+   "total": 3
+  }
+ },
+ "mudancas": {
+  "escopo": "ibovespa",
+  "desde": "2026-12-29",
+  "balancos": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "indice": {
+   "topo": [],
+   "fim": [],
+   "total": 0
+  },
+  "entraram": [],
+  "sairam": [],
+  "anunciados": {
+   "itens": [],
+   "total": 0
+  }
+ },
+ "aula": {
+  "n": 6,
+  "total": 18,
+  "palavra": "FILINGS",
+  "pergunta": "Where do the numbers come from?"
+ },
+ "frase": "The real rose 0.1% against the dollar; 41 of 74 stocks gained in reais; 3 dividend payments are due in the next session."
+}

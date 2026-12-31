@@ -46,14 +46,14 @@
   "nome": "AZZAS 2154 S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 17.6%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 17.1%"
  },
  {
   "ticker": "B3SA3",
   "nome": "B3 S.A. - BRASIL, BOLSA, BALCÃO",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 5.9% × pagos em 2025 (DFP) 2.0%"
+  "msg": "proventos 12m (B3) 7.1% × pagos em 2025 (DFP) 1.9%"
  },
  {
   "ticker": "BBDC4",
@@ -67,7 +67,7 @@
   "nome": "MINERVA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.9% × pagos em 2025 (DFP) 5.0%"
+  "msg": "proventos 12m (B3) 0.8% × pagos em 2025 (DFP) 4.8%"
  },
  {
   "ticker": "BPAC11",
@@ -214,14 +214,14 @@
   "nome": "DIRECIONAL ENGENHARIA S.A.",
   "sev": "média",
   "regra": "DY acima de 30%",
-  "msg": "32% (dividendo extraordinário ou valor de mercado subestimado)"
+  "msg": "31% (dividendo extraordinário ou valor de mercado subestimado)"
  },
  {
   "ticker": "DIRR3",
   "nome": "DIRECIONAL ENGENHARIA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 31.7%"
+  "msg": "proventos 12m (B3) 5.6% × pagos em 2025 (DFP) 31.4%"
  },
  {
   "ticker": "EGIE3",
@@ -249,14 +249,14 @@
   "nome": "ENERGISA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.0% × pagos em 2025 (DFP) 10.7%"
+  "msg": "proventos 12m (B3) 1.0% × pagos em 2025 (DFP) 10.5%"
  },
  {
   "ticker": "EQTL3",
   "nome": "EQUATORIAL S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.0% × pagos em 2025 (DFP) 12.3%"
+  "msg": "proventos 12m (B3) 0.9% × pagos em 2025 (DFP) 12.3%"
  },
  {
   "ticker": "GOAU4",
@@ -278,13 +278,6 @@
   "sev": "baixa",
   "regra": "receita salta",
   "msg": "2012→2013: ×0.1"
- },
- {
-  "ticker": "IGTI11",
-  "nome": "IGUATEMI S.A.",
-  "sev": "info",
-  "regra": "DY consolidado indisponível",
-  "msg": "Sem cobertura completa de ON e PN no mesmo pregão. O DY de cada papel continua disponível quando há histórico suficiente."
  },
  {
   "ticker": "ISAE4",
@@ -319,14 +312,14 @@
   "nome": "ITAU UNIBANCO HOLDING S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 2.2% × pagos em 2025 (DFP) 10.4%"
+  "msg": "proventos 12m (B3) 2.3% × pagos em 2025 (DFP) 10.5%"
  },
  {
   "ticker": "KLBN11",
   "nome": "KLABIN S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 6.4%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 6.5%"
  },
  {
   "ticker": "MBRF3",
@@ -347,7 +340,7 @@
   "nome": "MARFRIG GLOBAL FOODS S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 15.4%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 14.2%"
  },
  {
   "ticker": "MGLU3",
@@ -382,7 +375,7 @@
   "nome": "MAGAZINE LUIZA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.0% × pagos em 2025 (DFP) 3.6%"
+  "msg": "proventos 12m (B3) 1.0% × pagos em 2025 (DFP) 3.5%"
  },
  {
   "ticker": "MOTV3",
@@ -403,7 +396,7 @@
   "nome": "NATURA COSMÉTICOS S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 2.8%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 2.7%"
  },
  {
   "ticker": "POMO4",
@@ -417,14 +410,14 @@
   "nome": "MARCOPOLO S.A.",
   "sev": "média",
   "regra": "DY acima de 30%",
-  "msg": "38% (dividendo extraordinário ou valor de mercado subestimado)"
+  "msg": "37% (dividendo extraordinário ou valor de mercado subestimado)"
  },
  {
   "ticker": "POMO4",
   "nome": "MARCOPOLO S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 9.8% × pagos em 2025 (DFP) 37.6%"
+  "msg": "proventos 12m (B3) 9.7% × pagos em 2025 (DFP) 37.4%"
  },
  {
   "ticker": "PRIO3",
@@ -446,6 +439,13 @@
   "sev": "baixa",
   "regra": "receita salta",
   "msg": "2013→2014: ×110.8"
+ },
+ {
+  "ticker": "PRIO3",
+  "nome": "PRIO S.A.",
+  "sev": "info",
+  "regra": "DY 12m × DY do exercício",
+  "msg": "proventos 12m (B3) 2.4% × pagos em 2025 (DFP) 0.0%"
  },
  {
   "ticker": "RAIL3",
@@ -473,14 +473,7 @@
   "nome": "Rede D'Or São Luiz S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 1.9% × pagos em 2025 (DFP) 8.3%"
- },
- {
-  "ticker": "RENT3",
-  "nome": "Localiza Rent a Car S.A.",
-  "sev": "info",
-  "regra": "DY consolidado indisponível",
-  "msg": "Sem cobertura completa de ON e PN no mesmo pregão. O DY de cada papel continua disponível quando há histórico suficiente."
+  "msg": "proventos 12m (B3) 1.9% × pagos em 2025 (DFP) 8.2%"
  },
  {
   "ticker": "SANB11",
@@ -508,7 +501,7 @@
   "nome": "CIA SANEAMENTO BASICO EST SAO PAULO",
   "sev": "baixa",
   "regra": "preço mudou de escala",
-  "msg": "SBSP3: 133.39 no fim de 2025 → 27.51 hoje (evento societário ou movimento forte)"
+  "msg": "SBSP3: 133.39 no fim de 2025 → 27.67 hoje (evento societário ou movimento forte)"
  },
  {
   "ticker": "SMFT3",
@@ -522,7 +515,7 @@
   "nome": "SMARTFIT ESCOLA DE GINÁSTICA E DANÇA S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 5.3% × pagos em 2025 (DFP) 1.5%"
+  "msg": "proventos 12m (B3) 5.4% × pagos em 2025 (DFP) 1.5%"
  },
  {
   "ticker": "TEND3",
@@ -616,18 +609,11 @@
   "msg": "2018→2019: ×1290.2"
  },
  {
-  "ticker": "VAMO3",
-  "nome": "VAMOS LOCAÇÃO DE CAMINHÕES, MÁQUINAS E EQUIPAMENTOS S.A.",
-  "sev": "info",
-  "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 7.5%"
- },
- {
   "ticker": "VIVA3",
   "nome": "Vivara Participações S.A.",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 15.5%"
+  "msg": "proventos 12m (B3) 0.0% × pagos em 2025 (DFP) 15.4%"
  },
  {
   "ticker": "VIVT3",
@@ -641,7 +627,7 @@
   "nome": "TELEFÔNICA BRASIL S.A",
   "sev": "info",
   "regra": "DY 12m × DY do exercício",
-  "msg": "proventos 12m (B3) 6.9% × pagos em 2025 (DFP) 1.9%"
+  "msg": "proventos 12m (B3) 7.2% × pagos em 2025 (DFP) 1.9%"
  },
  {
   "ticker": "WEGE3",
