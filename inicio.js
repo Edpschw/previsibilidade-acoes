@@ -1,4 +1,4 @@
-/* Real Terms — curso (#/curso e #/curso/N): um curso do básico ao avançado, em telas.
+/* Real Terms — trilha de ações (#/curso/acoes e #/curso/N). O índice fica em trilhas.js.
  *
  * Linguagem visual de "experiência em slides": palco escuro com grade fina, partículas de traços,
  * título que se decodifica letra a letra, contador, setas circulares e menu com todas as aulas.
@@ -150,7 +150,7 @@
   var AULAS = [
     // ------------------------------------------------------------ 0 · capa
     {
-      nivel: 0, palavra: ["APRENDA", "LEARN"],
+      nivel: 0, palavra: ["AÇÕES", "STOCKS"],
       pergunta: ["Do básico ao avançado, com dados de verdade", "From the basics to advanced, with real data"],
       lead: ["Dezoito aulas curtas para entender o que é uma ação, como se lê o balanço de uma empresa e o que verificar antes de investir. Cada aula mostra o conceito com os números reais de uma empresa da bolsa, a que você escolher no seletor <i>Exemplo</i>.",
         "Eighteen short lessons on what a share is, how to read a company's financial statements and what to check before investing. Each lesson shows the idea with the real numbers of a listed company, whichever you pick in the <i>Example</i> selector."],
@@ -826,10 +826,10 @@
 
   function ir(k, dir) {
     k = Math.max(0, Math.min(TOTAL, k));
-    if (k === atual && dir !== 0) return;
+    if (k === atual && dir !== 0) { fecharMenu(); return; }
     var d = dir == null ? (k > atual ? 1 : -1) : dir;
     atual = k;
-    var alvo = k === 0 ? "#/curso" : "#/curso/" + k;
+    var alvo = k === 0 ? "#/curso/acoes" : "#/curso/" + k;
     if (location.hash !== alvo && !(k === 0 && (location.hash === "" || location.hash === "#"))) history.replaceState(null, "", alvo);
     fecharMenu();
     desenharAula(d);
@@ -870,7 +870,11 @@
 
   function render(app) {
     X = window.RealTerms; L = X.L; esc = X.esc;
-    document.title = X.t("titulo");
+    if (!window.RealTermsTrilhas.emAcoes()) {
+      raiz = null;
+      return window.RealTermsTrilhas.render(app);
+    }
+    document.title = L("Ações · Aprenda", "Stocks · Learn") + " · Real Terms";
     empresa = escolherEmpresa();
     var m = location.hash.match(/^#\/curso\/(\d+)/);
     atual = m ? Math.max(0, Math.min(TOTAL, +m[1])) : 0;
@@ -878,7 +882,8 @@
     app.innerHTML =
       '<section class="curso" aria-label="' + esc(L("Curso: do básico ao avançado", "Course: from the basics to advanced")) + '">' +
       '<div class="c-topo">' +
-      '<div class="c-nivel"><span class="c-barra" aria-hidden="true"></span><span id="c-nivel-txt"></span></div>' +
+      '<div class="ap-acoes"><a class="ap-voltar" href="#/curso">← ' + L("Todas as trilhas", "All tracks") + '</a>' +
+      '<div class="c-nivel"><span class="c-barra" aria-hidden="true"></span><span id="c-nivel-txt"></span></div></div>' +
       '<div class="c-contador" aria-label="' + esc(L("Aula", "Lesson")) + '"><b id="c-n">00</b><span class="c-traco" aria-hidden="true"></span><span>' + num(TOTAL) + "</span></div>" +
       '<div class="c-acoes">' +
       '<label class="c-exemplo"><span>' + esc(L("Exemplo", "Example")) + '</span><select id="c-empresa" aria-label="' + esc(L("Empresa de exemplo das aulas", "Example company for the lessons")) + '">' + opcoesEmpresas() + "</select></label>" +

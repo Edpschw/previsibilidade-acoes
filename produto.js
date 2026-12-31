@@ -29,7 +29,8 @@
     const atraso = $(".rt-atraso");
     if (atraso) atraso.textContent = L("Confira as cotações · Pregão de ","Check quotes · Session of ") + X.data(X.D.cotacoes_em);
     botao.classList.toggle("selecionado", !!mais.querySelector('[aria-current="page"]'));
-    $("#filtro-setor").hidden = ["inicio", "fiis", "classes", "favoritos", "uso", "carteira", "tesouro"].includes(pagina);
+    $("#filtro-setor").hidden = ["inicio", "fiis", "classes", "favoritos", "uso", "carteira", "tesouro"].includes(pagina)
+      || (pagina === "curso" && !window.RealTermsTrilhas.emAcoes());
   }
 
   // Contadores locais opcionais. Nunca registrar o texto buscado, endereço ou carteira.
@@ -259,7 +260,7 @@
       <div class="rt-rotas">${[
         ["acoes", L("Encontre empresas","Find companies"), L("Filtre por ROIC, dividendos e previsibilidade.","Filter by ROIC, dividends and predictability.")],
         ["classes", L("Compare o retorno", "Compare returns"), L("Use o mesmo período para diferentes investimentos.","Measure different investments over the same period.")],
-        ["curso", L("Aprenda com dados reais","Learn with real data"), L("18 aulas com a empresa que você escolher.","18 lessons featuring the company you choose.")],
+        ["curso", L("Aprenda a investir","Learn about investing"), L("Explore ações, FIIs, Tesouro e outras classes com exemplos interativos.","Explore stocks, FIIs, Treasury bonds and other assets with interactive examples.")],
       ].map(([r,n,p]) => `<a href="#/${r}"><b>${n} <span>↗</span></b>${p}</a>`).join("")}</div>
       <p class="rt-base"><a href="#/resumo">${L("Resumo diário e valuation", "Daily recap and valuation")}</a> · ${X.data(X.D.cotacoes_em)} · <a href="#/qualidade">${L("Conferir a qualidade dos dados", "Review data quality")}</a></p>
     </section>`;
