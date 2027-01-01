@@ -345,3 +345,16 @@ body[data-pagina="carteira"] .palco-fundo,
 .rt-protecao .cart-acoes { margin-top:10px }
 .cart-pagina .cart-conta-linha { overflow-wrap:anywhere }
 .cart-pagina .cart-conta-linha .cart-acoes { max-width:100% }
+.cart-google:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; font-size:14px }
+.cart-google button {
+  display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:40px;
+  border:1px solid #747775; border-radius:4px; background:#fff; color:#1f1f1f;
+  padding:0 12px; font:500 14px/1.35 "Google Sans",var(--font); cursor:pointer;
+}
+.cart-google button::before {
+  content:""; width:20px; height:20px; flex:none;
+  background:url("vendor/google/entrar.png") center / 40px 40px no-repeat;
+}
+.cart-google button:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+.cart-google button:hover { border-color:#1f1f1f; box-shadow:0 1px 3px #0002 }
+.cart-google button:disabled { cursor:wait; opacity:.65 }

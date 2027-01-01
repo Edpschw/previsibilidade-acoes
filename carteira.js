@@ -33,7 +33,7 @@
   var CONTA = {
     url: "https://byezwuuwhjoorrmyacqo.supabase.co",   // projeto real-terms-contas (só as contas, separado da base)
     chave: "sb_publishable_KTMD43NdcPUzYet6gHMypw_WszYxgzu",
-    google: false,          // botão "Entrar com Google" (provedor Google ligado no Supabase)
+    google: false,          // liberar só após revisar os cadastros antigos e configurar o provedor (README)
     recuperarSenha: false,  // "Esqueci a senha": o e-mail sai pelo SMTP próprio configurado no Supabase
   };
   var SUPABASE_JS = "vendor/supabase/supabase.js?v=2.120.0";
@@ -795,6 +795,9 @@
   // ---------------------------------------------------------------- conta (Supabase)
 
   const seguro = window.RealTermsSeguranca;
+  const google = window.RealTermsGoogle;
+  // Antes da primeira rota. O código descartável não deve permanecer no histórico.
+  let retornoGoogle = CONTA.google && typeof document !== "undefined" && google ? google.capturar() : null;
   var conta = { autenticando:false, sb:null, usuario:null, promessa:null, recuperando:false, fatores:[], encerrarRelogio:null, saindo:false };
   function configurada() { return !!(CONTA.url && CONTA.chave); }
   // A migração descarta somente a sessão antiga, nunca a carteira local.
@@ -949,6 +952,33 @@
     var usd = X.estado.moeda === "usd", simbolo = usd ? "US$" : "R$";
     limparGraficos();
     var minha = ++rodada;
+    if (retornoGoogle && configurada() && CONTA.google) {
+      const retorno = retornoGoogle;
+      retornoGoogle = null;
+      conta.autenticando = true;
+      const aviso = document.createElement("p");
+      aviso.className = "cartao";
+      aviso.setAttribute("role", "status");
+      aviso.textContent = L("Verificando a entrada com o Google…", "Verifying Google sign-in…");
+      app.replaceChildren(aviso);
+      const vigente = () => minha === rodada && aviso.isConnected;
+      (async () => {
+        try {
+          if (retorno.erro) throw Error(retorno.erro);
+          const sessao = await google.concluir(CONTA, retorno, await iniciarConta());
+          await validarEntrada(sessao, vigente, false);
+        } catch (e) {
+          if (conta.sb && !conta.usuario) await seguro.sair(conta.sb);
+          if (vigente()) {
+            ui.login.aberto = true;
+            ui.msg = {texto: avisoGoogle(e), tipo:"erro"};
+            render(app);
+          }
+        } finally { conta.autenticando = false; }
+      })();
+      return;
+    }
+    retornoGoogle = null;
     var m = location.hash.match(/^#\/carteira\/([A-Za-z0-9]+)/);
     const area = document.body.dataset.aba || "inicio";
     const tituloArea = {inicio:L("Minha carteira","My portfolio"),
@@ -1068,6 +1098,32 @@
       if (/limite de lan/i.test(s)) return ERROS.limite;
       if (/failed to fetch|network|load failed/i.test(s)) return L("Sem conexão com o servidor. Confira a internet e tente de novo.", "Couldn't reach the server. Check your connection and try again.");
       return L("Não deu certo: ", "That didn't work: ") + s;
+    }
+
+    function avisoGoogle(e) {
+      if (e.message === "google_cancelado" || e.message === "cancelado")
+        return L("Entrada cancelada. Você pode tentar de novo.", "Sign-in cancelled. You can try again.");
+      if (e.message === "google_armazenamento")
+        return L("Para entrar com o Google, permita o armazenamento desta aba ou use e-mail e senha.",
+          "Allow storage in this tab for Google sign-in or use email and password.");
+      return L("Não foi possível concluir a entrada com o Google. Tente de novo nesta aba ou use e-mail e senha.",
+        "Could not finish Google sign-in. Try again in this tab or use email and password.");
+    }
+
+    // Senha e Google só abrem a carteira após o segundo fator e a validação no banco.
+    async function validarEntrada(sessao, vigente, criar) {
+      if (!vigente()) { await seguro.sair(conta.sb); return; }
+      if (!sessao?.user?.id) throw Error("sessao_invalida");
+      const fatores = await seguro.autenticar(conta.sb, L);
+      if (!vigente()) { await seguro.sair(conta.sb); return; }
+      conta.fatores = fatores;
+      conta.usuario = sessao.user;
+      conta.encerrarRelogio = seguro.observar(conta.sb, encerrar);
+      window.RealTermsImportacao?.limpar();
+      ui.confirmar = ""; ui.editando = null;
+      ui.login.aberto = false; ui.login.modo = "entrar";
+      ui.msg = { texto: criar ? L("Conta criada. Bem-vindo!", "Account created. Welcome!") : L("Você entrou.", "You're signed in."), tipo: "ok" };
+      esquecer(); render(app);
     }
 
     // ------------------------------------------------------------ esqueleto
@@ -1254,11 +1310,13 @@
           '<div class="pilulas" role="group" data-grupo="modo-login"><button type="button" data-valor="entrar" aria-pressed="' + (modo === "entrar") + '">' + esc(L("Entrar", "Sign in")) + "</button>" +
           '<button type="button" data-valor="criar" aria-pressed="' + (modo === "criar") + '">' + esc(L("Criar conta", "Create account")) + "</button></div>" +
           '<p class="mudo cart-nota">'+L("Ao recarregar, fechar a aba ou ficar 30 minutos sem atividade, entre novamente.","Sign in again after reloading, closing the tab or 30 minutes of inactivity.")+'</p>' +
+          (CONTA.google && google ? '<div class="cart-google" hidden><button type="button" data-acao="google">' +
+            L("Continuar com o Google","Continue with Google") + '</button><span class="mudo">' +
+            L("ou use e-mail e senha","or use email and password") + '</span></div>' : "") +
           '<div class="cart-linha">' +
           '<label class="cart-campo"><span class="sim-rot">E-mail</span><input type="email" id="cart-email" autocomplete="email" required></label>' +
           '<label class="cart-campo"><span class="sim-rot">' + esc(L("Senha", "Password")) + '</span><input type="password" id="cart-senha" autocomplete="' + (modo === "criar" ? "new-password" : "current-password") + '" required' + (modo === "criar" ? ' minlength="' + SENHA_MIN + '"' : "") + "></label>" +
           '<div class="cart-acoes"><button type="submit" class="botao">' + esc(modo === "criar" ? L("Criar conta", "Create account") : L("Entrar", "Sign in")) + "</button>" +
-          (CONTA.google ? '<button type="button" class="botao sec" data-acao="google">' + esc(L("Entrar com Google", "Sign in with Google")) + "</button>" : "") +
           '<button type="button" class="botao sec" data-acao="fechar-login">' + esc(L("Agora não", "Not now")) + "</button></div></div>" +
           (modo === "criar" ? '<p class="mudo cart-nota">' + esc(L("Senha com ao menos " + SENHA_MIN + " caracteres. Usamos o e-mail só para o login.", "Password with at least " + SENHA_MIN + " characters. We use your email only to sign you in.")) + "</p>" :
             CONTA.recuperarSenha ? '<p class="cart-nota"><button type="button" class="link" data-acao="esqueci">' + esc(L("Esqueci a senha", "Forgot password")) + "</button></p>" : "") +
@@ -2249,9 +2307,15 @@
       if (acao === "descartar") { ui.confirmar = "descartar"; desenharConta(); return; }
       if (acao === "descartar-sim") { ui.confirmar = ""; local.apagarTudo().then(function () { estado.locais = 0; desenharConta(); }); return; }
       if (acao === "google") {
-        iniciarConta().then(function (sb) {
-          return sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname + "#/carteira" } });
-        }).then(function (r) { if (r && r.error) throw r.error; }).catch(function (e) { erroLogin(mensagemErro(e)); });
+        if (!CONTA.google || !google || conta.autenticando || conta.usuario || b.closest("[hidden]")) return;
+        conta.autenticando = true;
+        b.disabled = true;
+        erroLogin("");
+        google.iniciar(CONTA).catch(function (e) {
+          conta.autenticando = false;
+          b.disabled = false;
+          if (b.isConnected) erroLogin(avisoGoogle(e));
+        });
         return;
       }
       if (acao === "esqueci") {
@@ -2270,6 +2334,10 @@
     function erroLogin(t) { var e = el("cart-login-erro"); if (e) e.textContent = t; else mostrarMsg(t, "erro"); }
     function ligarLogin() {
       var f = el("cart-login");
+      const opcao = f?.querySelector(".cart-google");
+      if (opcao) google.disponivel(CONTA).then(ativo => {
+        if (opcao.isConnected) opcao.hidden = !ativo;
+      });
       if (f) f.addEventListener("submit", function (ev) {
         ev.preventDefault();
         var email = el("cart-email").value.trim(), senha = el("cart-senha").value, criar = ui.login.modo === "criar";
@@ -2292,22 +2360,13 @@
             render(app);
             return;
           }
-          if (minha !== rodada || !f.isConnected) { await seguro.sair(conta.sb); return; }
           try {
-            conta.fatores = await seguro.autenticar(conta.sb, L);
+            await validarEntrada(r.data.session, () => minha === rodada && f.isConnected, criar);
           } catch (e) {
             await seguro.sair(conta.sb);
             throw Error(e.message === "cancelado" ? L("Entrada cancelada.","Sign-in cancelled.") :
               L("Não foi possível validar a sessão. Verifique a conexão e entre de novo.","Could not validate session. Check your connection and sign in again."));
           }
-          if (minha !== rodada || !f.isConnected) { await seguro.sair(conta.sb); return; }
-          conta.usuario = r.data.session.user;
-          conta.encerrarRelogio = seguro.observar(conta.sb, encerrar);
-          window.RealTermsImportacao?.limpar();
-          ui.confirmar = ""; ui.editando = null;
-          ui.login.aberto = false; ui.login.modo = "entrar";
-          ui.msg = { texto: criar ? L("Conta criada. Bem-vindo!", "Account created. Welcome!") : L("Você entrou.", "You're signed in."), tipo: "ok" };
-          esquecer(); render(app);
         }).catch(function (e) { botao.disabled = false; erroLogin(mensagemErro(e)); })
           .finally(() => { conta.autenticando = false; });
       });
@@ -2488,7 +2547,7 @@
       if (conta.usuario) document.body.hidden = true;
     });
     window.addEventListener("pageshow", ev => {
-      if (ev.persisted && document.body.hidden) location.reload();
+      if (ev.persisted && (document.body.hidden || conta.autenticando)) location.reload();
     });
   }
 
