@@ -407,13 +407,14 @@
   function mostrarResumo(c,X,itens){
     const {L,esc}=X;
     const qtd=X.nf(0),preco=new Intl.NumberFormat(X.locale(),{minimumFractionDigits:2,maximumFractionDigits:8});
-    const codigos=new Set(itens.map(x=>x.ticker)).size;
+    const {agruparMovimentacoes,cabecalhoMovimentos}=window.RealTermsCarteira;
+    const grupos=agruparMovimentacoes(itens,true);
     const lado=(n,p)=>qtd.format(n)+(n?"<small>"+(p===null?L("Sem preço","No price"):"R$ "+preco.format(p))+"</small>":"");
     const compras=L("Compras","Buys"),vendas=L("Vendas","Sells"),liquida=L("Qtd. líquida","Net units");
     c.hidden=false;
     c.innerHTML=`<div class="b3-periodos">
       <h3 tabindex="-1">${L("Resumo de negociações","Trading summary")}</h3>
-      <p class="b3-contagem">${qtd.format(itens.length)} ${itens.length===1?L("linha","row"):L("linhas","rows")} · ${qtd.format(codigos)} ${codigos===1?L("código","symbol"):L("códigos","symbols")}</p>
+      <p class="b3-contagem">${qtd.format(itens.length)} ${itens.length===1?L("linha","row"):L("linhas","rows")} · ${qtd.format(grupos.length)} ${grupos.length===1?L("ativo","asset"):L("ativos","assets")}</p>
       <p><strong>${L("Este resumo serve só para conferência.","This summary is for review only.")}</strong>
         ${L("Ele agrupa compras e vendas por período. Para calcular o rendimento, a carteira precisa da data de cada operação.",
           "It groups trades by period. Your portfolio needs individual trade dates to calculate returns.")}</p>
@@ -423,17 +424,20 @@
         <button type="button" class="link" data-acao="fechar-importacao">${L("Fechar","Close")}</button></div>
       <p class="mudo">${L("O preço médio aparece abaixo da quantidade. A quantidade líquida desconta as vendas das compras do período e exclui o saldo anterior.",
         "Average prices appear below quantities. Net units are buys minus sells for the period, excluding the opening balance.")}</p>
+      <p class="mudo">${L("Abra cada ativo para conferir os períodos e códigos originais, inclusive os do mercado fracionário (F).","Open each asset to check the original periods and symbols, including odd lots (F).")}</p>
+      ${grupos.map(g=>`<details class="cart-grupo">
+      ${cabecalhoMovimentos(X,g,g.ticker,p=>"R$ "+preco.format(p))}
       <div class="tabela-wrap" tabindex="0" role="region" aria-label="${L("Quantidades e preços médios da B3","B3 quantities and average prices")}">
         <table><thead><tr><th>${L("Código","Symbol")}</th><th class="esq">${L("Período","Period")}</th>
           <th>${compras}</th><th>${vendas}</th><th>${liquida}</th></tr></thead>
-        <tbody>${itens.map(x=>`<tr>
+        <tbody>${g.itens.map(x=>`<tr>
           <th scope="row">${esc(x.ticker)}</th>
           <td class="esq">${X.data(x.inicio)} – ${x.fim?X.data(x.fim):L("Sem data final","No end date")}</td>
           <td data-campo="${compras}">${lado(x.compras,x.precoCompra)}</td>
           <td data-campo="${vendas}">${lado(x.vendas,x.precoVenda)}</td>
           <td data-campo="${liquida}">${x.liquida>0?"+":""}${qtd.format(x.liquida)}</td>
         </tr>`).join("")}</tbody></table>
-      </div></div>`;
+      </div></details>`).join("")}</div>`;
     const titulo=c.querySelector("h3");
     titulo.focus({preventScroll:true});
     titulo.scrollIntoView({block:"start"});

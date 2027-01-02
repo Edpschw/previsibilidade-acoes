@@ -907,6 +907,45 @@
   // Só para a carteira. Não inserir estes papéis no universo do ranking.
   const antigos={BTOW3:"AMER3",VVAR3:"BHIA3",VIIA3:"BHIA3"};
   const codigoAtual=t=>Object.hasOwn(antigos,t)?antigos[t]:t;
+
+  // Somente para exibição. As quantidades são as negociadas, sem eventos societários.
+  function agruparMovimentacoes(lista, resumo=false) {
+    const grupos=new Map();
+    for(const x of lista){
+      const ticker=codigoAtual(resumo ? x.ticker.replace(/^([A-Z0-9]{4}\d{1,2})F$/,"$1") : x.ticker);
+      if(!grupos.has(ticker)) grupos.set(ticker,{ticker,itens:[]});
+      grupos.get(ticker).itens.push(x);
+    }
+    function somar(itens,tipo){
+      let quantidade=0,total=0,completo=true;
+      for(const x of itens){
+        if(!resumo && x.tipo!==tipo) continue;
+        const compra=tipo==="compra";
+        const q=resumo ? (compra?x.compras:x.vendas) : x.quantidade;
+        if(!q) continue;
+        const p=resumo ? (compra?x.precoCompra:x.precoVenda) : x.preco;
+        quantidade+=q;
+        if(Number.isFinite(p)) total+=q*p;
+        else completo=false;
+      }
+      return {quantidade,media:quantidade && completo ? total/quantidade : null};
+    }
+    return Array.from(grupos.values(),g=>{
+      const compra=somar(g.itens,"compra"),venda=somar(g.itens,"venda");
+      return {...g,compra,venda,liquida:+(compra.quantidade-venda.quantidade).toFixed(6)};
+    }).sort((a,b)=>b.itens.length-a.itens.length);
+  }
+
+  function cabecalhoMovimentos(X,g,nome,preco,alerta=false){
+    const {esc,L}=X;
+    const nf=new Intl.NumberFormat(X.locale(),{maximumFractionDigits:6});
+    const lado=(titulo,x)=>`<span><small>${titulo}</small>${nf.format(x.quantidade)}
+      ${x.quantidade?`<small>${x.media==null?L("Sem preço","No price"):preco(x.media)}</small>`:""}</span>`;
+    return `<summary><span><b>${esc(nome)}</b><small>${g.itens.length} ${g.itens.length===1?L("registro","entry"):L("registros","entries")}</small>
+      ${alerta?`<strong>${L("Revisar","Review")}</strong>`:""}</span>
+      ${lado(L("Compras","Buys"),g.compra)}${lado(L("Vendas","Sells"),g.venda)}
+      <span><small>${L("Qtd. líquida","Net units")}</small>${g.liquida>0?"+":""}${nf.format(g.liquida)}</span></summary>`;
+  }
   const nomesExtras={AMER3:"Americanas · BTOW3",BHIA3:"Casas Bahia · VVAR3 / VIIA3",
     AZUL4:"Azul PN · 2020–2025",GOLL4:"Gol PN · 2020–2025",
     BOVA11:"ETF · iShares Ibovespa",IVVB11:"ETF · iShares S&P 500"};
@@ -1942,12 +1981,17 @@
       var TITULO_AVISO = { venda_maior: L("Venda maior que a posição", "Sale larger than the position"),
         depois_do_vencimento: L("No vencimento do título ou depois: fica de fora da conta", "On or after the bond's maturity: left out of the calculation") };
       var lista = ordenar(estado.lista).reverse();
+      const abertos=new Set(Array.from(c.querySelectorAll("details[open]"),d=>d.dataset.ativo));
+      const grupos=agruparMovimentacoes(lista);
       c.hidden = false;
       c.innerHTML = '<div class="cart-titulo"><h2>' + esc(L("Lançamentos", "Entries")) + ' <span class="mudo">' + lista.length + "</span></h2>" +
         '<span class="cart-origem mudo">' + esc(estado.origem === "conta" ? L("na sua conta", "in your account") : L("neste navegador", "in this browser")) + "</span></div>" +
-        (lista.length ? '<div class="tabela-wrap cart-tabela"><table><thead><tr><th>' + esc(L("Data", "Date")) + "</th><th class=\"esq\">" + esc(L("Tipo", "Type")) + "</th><th class=\"esq\">" + esc(L("Ativo", "Asset")) + "</th><th>" +
+        (lista.length ? '<p class="mudo">'+L("Abra um ativo para revisar ou editar. Os preços médios são ponderados pela quantidade, sem custos. A quantidade líquida mostra compras menos vendas, sem ajustes por eventos.","Open an asset to review or edit. Prices are weighted by quantity and exclude fees. Net units show buys minus sells before corporate actions.")+'</p>' +
+        grupos.map(g=>`<details class="cart-grupo" data-ativo="${esc(g.ticker)}" ${abertos.has(g.ticker)?"open":""}>`+
+          cabecalhoMovimentos(X,g,rotulo(g.ticker),reais,g.itens.some(x=>avisos[x.id]))+
+          '<div class="tabela-wrap cart-tabela"><table><thead><tr><th>' + esc(L("Data", "Date")) + "</th><th class=\"esq\">" + esc(L("Tipo", "Type")) + "</th><th class=\"esq\">" + esc(L("Ativo", "Asset")) + "</th><th>" +
           esc(L("Quantidade", "Quantity")) + "</th><th>" + esc(L("Preço", "Price")) + "</th><th>" + esc(L("Custos", "Fees")) + "</th><th>" + esc(L("Total", "Total")) + "</th><th></th></tr></thead><tbody>" +
-          lista.map(function (x) {
+          g.itens.map(function (x) {
             var tot = x.quantidade * x.preco + (x.tipo === "compra" ? 1 : -1) * (x.custos || 0), av = avisos[x.id];
             return '<tr class="cart-lanc' + (av ? " alerta" : "") + '"' + (av ? ' title="' + esc(TITULO_AVISO[av.tipo] || "") + '"' : "") + ">" +
               '<td class="num">' + esc(X.data(x.data)) + '</td><td class="esq"><span class="cart-tipo ' + x.tipo + '">' + esc(nomeTipo(x.tipo)) + '</span></td><td class="esq"><b class="cart-tk' + (ehTitulo(x.ticker) ? " tt" : "") + '">' + esc(rotulo(x.ticker)) + "</b></td>" +
@@ -1955,7 +1999,7 @@
               '<td class="cart-botoes">' + (ui.confirmar === "apagar:" + x.id ?
                 '<button type="button" class="link perigo" data-apagar-sim="' + esc(x.id) + '">' + esc(L("Confirmar", "Confirm")) + '</button> <button type="button" class="link" data-acao="nao">' + esc(L("Não", "No")) + "</button>" :
                 '<button type="button" class="link" data-editar="' + esc(x.id) + '">' + esc(L("Editar", "Edit")) + '</button> <button type="button" class="link" data-apagar="' + esc(x.id) + '">' + esc(L("Apagar", "Delete")) + "</button>") + "</td></tr>";
-          }).join("") + "</tbody></table></div>" : "") +
+          }).join("") + "</tbody></table></div></details>").join("") : "") +
         '<div class="cart-arquivo">' +
         (lista.length ? '<button type="button" class="link" data-acao="exportar">' + esc(L("Exportar CSV", "Export CSV")) + "</button>" : "") +
         (lista.length ? (ui.confirmar === "tudo" ?
@@ -2510,6 +2554,7 @@
   }
 
   window.RealTermsCarteira = {
+    agruparMovimentacoes, cabecalhoMovimentos,
     carregarHist, extrasCarteira, codigoAtual, fundosCarteira, carregarSerie: carregarSerie, carregarListaTitulos: carregarListaTitulos,
     render: render, transacoes: transacoes, marcadores: marcadores, ordenar: ordenar,
     // para os testes (tests/carteira_contas.js)

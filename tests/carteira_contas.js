@@ -13,6 +13,28 @@ require(require("path").join(__dirname, "..", "impostos.js"));   // as alíquota
 require("../referencias.js");
 require(require("path").join(__dirname, "..", "carteira.js"));
 const C = window.RealTermsCarteira, assert = require("assert");
+{
+  const dados=[
+    {ticker:"ABCZ3",tipo:"compra",quantidade:1,preco:10,custos:1},
+    {ticker:"TEST11",tipo:"venda",quantidade:0.3,preco:50},
+    {ticker:"ABCZ3",tipo:"compra",quantidade:3,preco:20},
+    {ticker:"ABCZ3",tipo:"venda",quantidade:2,preco:30}
+  ];
+  const [a,b]=C.agruparMovimentacoes(dados);
+  assert.deepStrictEqual(a.itens,[dados[0],dados[2],dados[3]]);
+  assert.deepStrictEqual(a.compra,{quantidade:4,media:17.5});
+  assert.deepStrictEqual(a.venda,{quantidade:2,media:30});
+  assert.strictEqual(a.liquida,2);
+  assert.strictEqual(b.liquida,-0.3);
+  const resumo=C.agruparMovimentacoes([
+    {ticker:"ABCZ3F",compras:10,precoCompra:15,vendas:1,precoVenda:null},
+    {ticker:"ABCZ3",compras:100,precoCompra:26,vendas:2,precoVenda:10}
+  ],true);
+  assert.strictEqual(resumo.length,1);
+  assert.strictEqual(resumo[0].compra.media,25);
+  assert.strictEqual(resumo[0].venda.media,null);
+  assert.strictEqual(resumo[0].itens[0].ticker,"ABCZ3F");
+}
 const quase = (a, b, tol = 1e-6) => assert(Math.abs(a - b) < tol, `${a} != ${b}`);
 
 // 7 pregões: R$ 10, 12, 20, 10 (desdobramento 1:2 em 05/01), 11, 11, 12.

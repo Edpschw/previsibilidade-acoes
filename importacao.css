@@ -63,6 +63,24 @@
 .cart-relatorios strong { display:block; }
 #cart-leitura:not(:empty),.cart-central .cart-caixa:not([hidden]) { margin-top:16px; border-top:1px solid var(--border); padding-top:14px; }
 .cart-central h3 { margin:0; font-size:17px; }
+.cart-grupo {border-top:1px solid var(--border)}
+.cart-grupo > summary {display:grid;grid-template-columns:14px 1.5fr repeat(3,1fr);gap:12px;align-items:baseline;padding:14px 4px;cursor:pointer;font-variant-numeric:tabular-nums}
+.cart-grupo > summary::-webkit-details-marker {display:none}
+.cart-grupo > summary::before {content:"▸";color:var(--accent)}
+.cart-grupo[open] > summary::before {content:"▾"}
+.cart-grupo > summary:hover {background:var(--accent-soft)}
+.cart-grupo > summary span {overflow-wrap:anywhere;text-align:right}
+.cart-grupo > summary span:first-child {text-align:left}
+.cart-grupo > summary small {display:block;font-size:13px;color:var(--muted)}
+.cart-grupo > summary strong {color:var(--warn);font-size:13px}
+@media(max-width:680px){
+  .cart-grupo > summary {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative;font-size:14px}
+  .cart-grupo > summary::before {position:absolute;right:4px;top:14px}
+  .cart-grupo > summary span:first-child {grid-column:1/-1;padding-right:20px}
+  .cart-grupo > summary span:first-child small {display:inline;margin:0 8px}
+  .cart-grupo > summary span:nth-child(2) {text-align:left}
+  .cart-grupo > summary span:nth-child(3) {text-align:center}
+}
 .b3-periodos {font-size:14px;line-height:1.5}
 .b3-periodos h3 {scroll-margin-top:calc(var(--topo-h,160px) + 18px)}
 .b3-periodos p {max-width:72ch;margin:10px 0}
