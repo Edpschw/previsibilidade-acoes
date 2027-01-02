@@ -29,7 +29,8 @@
     if (config.google !== true || !seguro() || !window.crypto?.subtle) return false;
     try {
       const opcoes = await requisicao(config, "settings");
-      return opcoes.external?.google === true && opcoes.mailer_autoconfirm === false;
+      return opcoes.external?.google === true && opcoes.external.email === false &&
+        opcoes.mailer_autoconfirm === false;
     } catch { return false; }
   }
 

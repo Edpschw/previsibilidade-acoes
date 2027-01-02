@@ -11,7 +11,7 @@ function ambiente() {
   const dados = new Map();
   const a = {
     inicio: Date.now(), destino:null, pedidos:[], sessoes:[],
-    ajustes:{external:{google:true},mailer_autoconfirm:false},
+    ajustes:{external:{google:true,email:false},mailer_autoconfirm:false,disable_signup:false},
     resposta:{access_token:"acesso-simulado",refresh_token:"renovacao-simulada",provider_token:"ignorar"},
     usuario:{id:"titular",email_confirmed_at:"2026-01-01",app_metadata:{providers:["google"]}},
     dados
@@ -63,10 +63,13 @@ async function testar() {
   await assert.rejects(g.iniciar({...config,google:false}));
   assert.equal(t.pedidos.length,0);
   assert.equal(await g.disponivel(config),true);
-  t.ajustes.mailer_autoconfirm=true;
-  assert.equal(await g.disponivel(config),false);
-  t.ajustes={external:{google:false},mailer_autoconfirm:false};
-  assert.equal(await g.disponivel(config),false);
+  const base=t.ajustes;
+  for(const mudanca of [{external:{google:false,email:false}},{external:{google:true,email:true}},
+    {external:{google:true}},{mailer_autoconfirm:true}]) {
+    t.ajustes={...base,...mudanca};
+    assert.equal(await g.disponivel(config),false);
+  }
+  t.ajustes=base;
   t.offline=true;
   assert.equal(await g.disponivel(config),false);
 
@@ -109,6 +112,12 @@ async function testar() {
   recusado.recusa=true;
   await assert.rejects(recusado.voltar());
   assert.equal(recusado.sessoes.length,0);
+  const reaberto=ambiente();
+  await reaberto.sair();
+  reaberto.ajustes.external.email=true;
+  await assert.rejects(reaberto.voltar());
+  assert.equal(reaberto.pedidos.length,1);
+  assert.equal(reaberto.sessoes.length,0);
   const semGoogle=ambiente();
   await semGoogle.sair();
   semGoogle.usuario.app_metadata.providers=["email"];

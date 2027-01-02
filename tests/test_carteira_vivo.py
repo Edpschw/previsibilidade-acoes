@@ -1,11 +1,8 @@
-"""Aba Carteira contra o Supabase de verdade (projeto das contas em CONTA, no começo de carteira.js).
+"""Confere isolamento entre titulares em um projeto descartável de testes.
 
-Manda as mesmas chamadas que o supabase-js faz pelo site (cadastro, login, ler em páginas, gravar em lote com
-`columns`, alterar, apagar, apagar a conta) e confere as regras de acesso de db/carteira.sql: quem não entrou não lê
-nada; cada conta só vê e muda as próprias linhas; o dono de uma linha não pode ser escolhido nem trocado; apagar a
-conta leva os lançamentos junto. Cria duas contas de teste e apaga as duas no fim.
-
-Só roda quando pedido (precisa de internet e de "Confirm email" desligado no Supabase):
+O teste usa contas sintéticas por senha para validar as regras do banco.
+A produção aceita apenas Google. Nunca altere o login real para rodar este teste.
+Defina CARTEIRA_TESTE_URL e CARTEIRA_TESTE_CHAVE do ambiente isolado e rode
 
     CARTEIRA_VIVO=1 python3 -m unittest tests.test_carteira_vivo -v
 """
@@ -22,8 +19,9 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 JS = (RAIZ / "carteira.js").read_text(encoding="utf-8")
-URL = re.search(r'\burl: "([^"]*)"', JS).group(1)
-CHAVE = re.search(r'\bchave: "([^"]*)"', JS).group(1)
+PRODUCAO = re.search(r'\burl: "([^"]*)"', JS).group(1)
+URL = os.environ.get("CARTEIRA_TESTE_URL", "").strip().rstrip("/")
+CHAVE = os.environ.get("CARTEIRA_TESTE_CHAVE", "")
 CAMPOS = re.search(r'var CAMPOS = "([^"]+)";', JS).group(1)
 COLUNAS = '"ticker","tipo","data","quantidade","preco","custos"'
 
@@ -75,7 +73,7 @@ class CarteiraNoSupabase(unittest.TestCase):
         st, r = chamar("POST", "/auth/v1/signup", {"email": email, "password": senha})
         assert st == 200, f"cadastro: {st} {r}"
         assert isinstance(r, dict) and r.get("access_token"), (
-            "o cadastro não devolveu sessão: desligue Confirm email em Authentication › Sign In / Providers")
+            "o cadastro sintético não devolveu sessão no ambiente de teste")
         conta = {"email": email, "senha": senha, "token": r["access_token"], "id": r["user"]["id"]}
         cls.contas.append(conta)
         return conta
@@ -92,11 +90,13 @@ class CarteiraNoSupabase(unittest.TestCase):
             raise AssertionError("contas de teste que sobraram no Supabase (apague em Authentication › Users): " + ", ".join(sobras))
 
     def test_fluxo(self):
-        self.assertTrue(URL and CHAVE.startswith("sb_publishable_"), "CONTA sem endereço ou chave publicável")
-        # com a confirmação de e-mail ligada, o cadastro não entra e a conta de teste ficaria pendurada: para antes
+        self.assertTrue(URL and CHAVE.startswith("sb_publishable_"), "defina CARTEIRA_TESTE_URL e CARTEIRA_TESTE_CHAVE")
+        self.assertNotEqual(urllib.parse.urlparse(URL).hostname, urllib.parse.urlparse(PRODUCAO).hostname,
+                            "use um projeto de teste separado da produção")
         st, conf = chamar("GET", "/auth/v1/settings")
         self.assertEqual(st, 200, conf)
-        self.assertTrue(conf.get("mailer_autoconfirm"), "Confirm email ligado: desligue em Authentication › Sign In / Providers")
+        self.assertTrue(conf.get("mailer_autoconfirm") and conf.get("external", {}).get("email"),
+                        "o projeto de teste precisa aceitar contas sintéticas por senha")
 
         # quem não entrou não lê, não grava e não apaga conta
         st, _ = listar(None)

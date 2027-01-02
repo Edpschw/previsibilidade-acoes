@@ -33,8 +33,7 @@
   var CONTA = {
     url: "https://byezwuuwhjoorrmyacqo.supabase.co",   // projeto real-terms-contas (só as contas, separado da base)
     chave: "sb_publishable_KTMD43NdcPUzYet6gHMypw_WszYxgzu",
-    google: false,          // liberar só após revisar os cadastros antigos e configurar o provedor (README)
-    recuperarSenha: false,  // "Esqueci a senha": o e-mail sai pelo SMTP próprio configurado no Supabase
+    google: true,  // Cadastro e entrada somente com o Google. Veja docs/login-google.md.
   };
   var SUPABASE_JS = "vendor/supabase/supabase.js?v=2.120.0";
   var LWC = "vendor/lightweight-charts/lightweight-charts.standalone.production.js?v=5.4.0";
@@ -43,7 +42,6 @@
   var TABELA = "transacao";
   var CAMPOS = "id,ticker,tipo,data,quantidade,preco,custos,criado_em";
   var MAX_LANCAMENTOS = 5000;  // o mesmo limite do banco (db/carteira.sql)
-  var SENHA_MIN = 12;
   var EPS = 1e-9;
   const mundo=window.RealTermsMundo;
   var UM = function () { return 1; };
@@ -798,8 +796,8 @@
   const google = window.RealTermsGoogle;
   // Antes da primeira rota. O código descartável não deve permanecer no histórico.
   let retornoGoogle = CONTA.google && typeof document !== "undefined" && google ? google.capturar() : null;
-  var conta = { autenticando:false, sb:null, usuario:null, promessa:null, recuperando:false, fatores:[], encerrarRelogio:null, saindo:false };
-  function configurada() { return !!(CONTA.url && CONTA.chave); }
+  var conta = { autenticando:false, sb:null, usuario:null, promessa:null, fatores:[], encerrarRelogio:null, saindo:false };
+  function configurada() { return !!(CONTA.google && CONTA.url && CONTA.chave); }
   // A migração descarta somente a sessão antiga, nunca a carteira local.
   try { armazenamento()?.removeItem(CHAVE_SESSAO); } catch {}
 
@@ -940,7 +938,7 @@
 
   // ---------------------------------------------------------------- tela
 
-  var ui = { sel: "", desde: "compra", evolucao: "rentabilidade", editando: null, tipo: "compra", login: { aberto: false, modo: "entrar" }, confirmar: "", msg: null };
+  var ui = { sel: "", desde: "compra", evolucao: "rentabilidade", editando: null, tipo: "compra", login: { aberto: false }, confirmar: "", msg: null };
   var painelExemplo = null;
   var rodada = 0;
   var vivos = [];   // gráficos na tela: soltos ao redesenhar ou sair da aba
@@ -966,7 +964,7 @@
         try {
           if (retorno.erro) throw Error(retorno.erro);
           const sessao = await google.concluir(CONTA, retorno, await iniciarConta());
-          await validarEntrada(sessao, vigente, false);
+          await validarEntrada(sessao, vigente);
         } catch (e) {
           if (conta.sb && !conta.usuario) await seguro.sair(conta.sb);
           if (vigente()) {
@@ -1090,10 +1088,6 @@
     function mensagemErro(e) {
       var s = String((e && (e.message || e.error_description)) || e || "");
       if (ERROS[s]) return ERROS[s];
-      if (/invalid login credentials/i.test(s)) return L("E-mail ou senha incorretos.", "Wrong email or password.");
-      if (/already registered|already exists/i.test(s)) return L("Não foi possível criar a conta. Confira o e-mail ou use Entrar.", "Could not create the account. Check your email or sign in.");
-      if (/email not confirmed/i.test(s)) return L("Confirme o e-mail pelo link que enviamos antes de entrar.", "Confirm your email through the link we sent before signing in.");
-      if (/password/i.test(s) && /(least|short|weak)/i.test(s)) return L("Senha fraca: use ao menos " + SENHA_MIN + " caracteres, com letras e números.", "Weak password: use at least " + SENHA_MIN + " characters, with letters and numbers.");
       if (/rate limit|too many/i.test(s)) return L("Muitas tentativas. Espere alguns minutos e tente de novo.", "Too many attempts. Wait a few minutes and try again.");
       if (/limite de lan/i.test(s)) return ERROS.limite;
       if (/failed to fetch|network|load failed/i.test(s)) return L("Sem conexão com o servidor. Confira a internet e tente de novo.", "Couldn't reach the server. Check your connection and try again.");
@@ -1104,14 +1098,14 @@
       if (e.message === "google_cancelado" || e.message === "cancelado")
         return L("Entrada cancelada. Você pode tentar de novo.", "Sign-in cancelled. You can try again.");
       if (e.message === "google_armazenamento")
-        return L("Para entrar com o Google, permita o armazenamento desta aba ou use e-mail e senha.",
-          "Allow storage in this tab for Google sign-in or use email and password.");
-      return L("Não foi possível concluir a entrada com o Google. Tente de novo nesta aba ou use e-mail e senha.",
-        "Could not finish Google sign-in. Try again in this tab or use email and password.");
+        return L("Permita o armazenamento nesta aba para entrar com o Google.",
+          "Allow storage in this tab to sign in with Google.");
+      return L("Não foi possível entrar com o Google. Tente de novo nesta aba.",
+        "Could not sign in with Google. Try again in this tab.");
     }
 
-    // Senha e Google só abrem a carteira após o segundo fator e a validação no banco.
-    async function validarEntrada(sessao, vigente, criar) {
+    // A carteira só abre após validar o segundo fator e a sessão no banco.
+    async function validarEntrada(sessao, vigente) {
       if (!vigente()) { await seguro.sair(conta.sb); return; }
       if (!sessao?.user?.id) throw Error("sessao_invalida");
       const fatores = await seguro.autenticar(conta.sb, L);
@@ -1121,8 +1115,8 @@
       conta.encerrarRelogio = seguro.observar(conta.sb, encerrar);
       window.RealTermsImportacao?.limpar();
       ui.confirmar = ""; ui.editando = null;
-      ui.login.aberto = false; ui.login.modo = "entrar";
-      ui.msg = { texto: criar ? L("Conta criada. Bem-vindo!", "Account created. Welcome!") : L("Você entrou.", "You're signed in."), tipo: "ok" };
+      ui.login.aberto = false;
+      ui.msg = { texto: L("Você entrou.", "You're signed in."), tipo: "ok" };
       esquecer(); render(app);
     }
 
@@ -1275,13 +1269,7 @@
         c.innerHTML = '<p class="cart-conta-linha mudo">' + esc(L(
           "A carteira fica salva só neste navegador. Para não perder os lançamentos, exporte o arquivo de vez em quando (no fim da lista).",
           "The portfolio is saved in this browser only. To keep your entries safe, export the file now and then (at the end of the list).")) + "</p>";
-        return;
-      }
-      if (conta.recuperando && conta.usuario) {
-        c.innerHTML = '<form class="cart-login" id="cart-nova-senha"><h2>' + esc(L("Defina a nova senha", "Set a new password")) + "</h2>" +
-          '<label class="cart-campo"><span class="sim-rot">' + esc(L("Nova senha", "New password")) + '</span><input type="password" id="cart-senha-nova" autocomplete="new-password" minlength="' + SENHA_MIN + '" required></label>' +
-          '<div class="cart-acoes"><button type="submit" class="botao">' + esc(L("Salvar senha", "Save password")) + "</button></div>" +
-          '<p class="cart-erro" id="cart-login-erro" role="alert"></p></form>';
+        protecao(c);
         return;
       }
       if (conta.usuario) {
@@ -1300,27 +1288,21 @@
         protecao(c);
         return;
       }
-      var modo = ui.login.modo;
       c.innerHTML = '<div class="cart-conta-linha"><span>' + esc(L(
-        "Entre para sincronizar operações. Sem login, a carteira fica neste navegador. Evite aparelhos compartilhados.",
-        "Sign in to sync trades. Without signing in, data stays in this browser. Avoid shared devices.")) + "</span>" +
+        "Entre com o Google para sincronizar operações. Sem login, a carteira fica neste navegador.",
+        "Sign in with Google to sync trades. Without signing in, your portfolio stays in this browser.")) + "</span>" +
         (ui.login.aberto ? "" : '<button type="button" class="botao sec botao-p" data-acao="abrir-login">' + esc(L("Entrar ou criar conta", "Sign in or create account")) + "</button>") + "</div>" +
         (ui.login.aberto ?
-          '<form class="cart-login" id="cart-login" novalidate>' +
-          '<div class="pilulas" role="group" data-grupo="modo-login"><button type="button" data-valor="entrar" aria-pressed="' + (modo === "entrar") + '">' + esc(L("Entrar", "Sign in")) + "</button>" +
-          '<button type="button" data-valor="criar" aria-pressed="' + (modo === "criar") + '">' + esc(L("Criar conta", "Create account")) + "</button></div>" +
-          '<p class="mudo cart-nota">'+L("Ao recarregar, fechar a aba ou ficar 30 minutos sem atividade, entre novamente.","Sign in again after reloading, closing the tab or 30 minutes of inactivity.")+'</p>' +
-          (CONTA.google && google ? '<div class="cart-google" hidden><button type="button" data-acao="google">' +
-            L("Continuar com o Google","Continue with Google") + '</button><span class="mudo">' +
-            L("ou use e-mail e senha","or use email and password") + '</span></div>' : "") +
-          '<div class="cart-linha">' +
-          '<label class="cart-campo"><span class="sim-rot">E-mail</span><input type="email" id="cart-email" autocomplete="email" required></label>' +
-          '<label class="cart-campo"><span class="sim-rot">' + esc(L("Senha", "Password")) + '</span><input type="password" id="cart-senha" autocomplete="' + (modo === "criar" ? "new-password" : "current-password") + '" required' + (modo === "criar" ? ' minlength="' + SENHA_MIN + '"' : "") + "></label>" +
-          '<div class="cart-acoes"><button type="submit" class="botao">' + esc(modo === "criar" ? L("Criar conta", "Create account") : L("Entrar", "Sign in")) + "</button>" +
-          '<button type="button" class="botao sec" data-acao="fechar-login">' + esc(L("Agora não", "Not now")) + "</button></div></div>" +
-          (modo === "criar" ? '<p class="mudo cart-nota">' + esc(L("Senha com ao menos " + SENHA_MIN + " caracteres. Usamos o e-mail só para o login.", "Password with at least " + SENHA_MIN + " characters. We use your email only to sign you in.")) + "</p>" :
-            CONTA.recuperarSenha ? '<p class="cart-nota"><button type="button" class="link" data-acao="esqueci">' + esc(L("Esqueci a senha", "Forgot password")) + "</button></p>" : "") +
-          '<p class="cart-erro" id="cart-login-erro" role="alert"></p></form>' : "");
+          '<div class="cart-login" id="cart-login" tabindex="-1">' +
+          '<div class="cart-acoes"><div class="cart-google" hidden><button type="button" data-acao="google">' +
+          L("Continuar com o Google","Continue with Google") + '</button></div>' +
+          '<span class="mudo" role="status" id="cart-verificar">' + L("Verificando acesso…","Checking availability…") + '</span>' +
+          '<button type="button" class="link" data-acao="fechar-login">' + L("Agora não","Not now") + '</button></div>' +
+          '<p class="mudo cart-nota">' + L("O primeiro acesso cria sua conta. Entre novamente se recarregar ou fechar a aba ou após 30 minutos sem atividade.",
+            "Your first sign-in creates an account. Sign in again after reloading, closing this tab or 30 minutes of inactivity.") +
+          ' <a href="privacidade.html' + (en ? '#en' : '') + '" target="_blank" rel="noopener noreferrer">' +
+          L("Política de privacidade","Privacy policy") + '</a></p>' +
+          '<p class="cart-erro" id="cart-login-erro" role="alert"></p></div>' : "");
       protecao(c);
     }
 
@@ -2183,10 +2165,9 @@
 
     // ------------------------------------------------------------ eventos da página
     raiz.addEventListener("click", function (ev) {
-      var b = ev.target.closest("[data-acao],[data-sel],[data-desde],[data-editar],[data-apagar],[data-apagar-sim],[data-grupo='modo-login'] button");
+      var b = ev.target.closest("[data-acao],[data-sel],[data-desde],[data-editar],[data-apagar],[data-apagar-sim]");
       if (!b || !raiz.contains(b)) return;
       var acao = b.getAttribute("data-acao");
-      if (b.closest("[data-grupo='modo-login']")) { ui.login.modo = b.getAttribute("data-valor"); desenharConta(); ligarLogin(); return; }
       if (b.hasAttribute("data-sel") && !ev.target.closest("a,button")) {
         ui.sel = b.getAttribute("data-sel"); desenharAcao();
         el("cart-acao").scrollIntoView({ behavior: window.RealTermsPalco.rolagem(), block: "nearest" });
@@ -2256,8 +2237,18 @@
           function (e) { mostrarMsg(mensagemErro(e), "erro"); });
         return;
       }
-      if (acao === "abrir-login") { ui.login.aberto = true; desenharConta(); ligarLogin(); var em = el("cart-email"); if (em) em.focus(); iniciarConta().catch(function () {}); return; }
-      if (acao === "fechar-login") { ui.login.aberto = false; desenharConta(); return; }
+      if (acao === "abrir-login") {
+        ui.login.aberto = true;
+        desenharConta(); ligarLogin();
+        el("cart-login")?.focus({preventScroll:true});
+        return;
+      }
+      if (acao === "fechar-login") {
+        ui.login.aberto = false;
+        desenharConta();
+        raiz.querySelector('[data-acao="abrir-login"]')?.focus({preventScroll:true});
+        return;
+      }
       if (acao === "sair") { encerrar("saiu"); return; }
       if (acao === "segundo-fator" && conta.usuario) {
         b.disabled = true;
@@ -2318,13 +2309,6 @@
         });
         return;
       }
-      if (acao === "esqueci") {
-        var email = (el("cart-email") || {}).value;
-        if (!email) { erroLogin(L("Escreva o e-mail da conta e clique de novo.", "Type your account email and click again.")); return; }
-        iniciarConta().then(function (sb) { return sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname + "#/carteira" }); })
-          .then(function (r) { if (r && r.error) throw r.error; mostrarMsg(L("Se houver uma conta com esse e-mail, chega um link para criar a senha nova.", "If there is an account with this email, a link to set a new password is on its way."), "ok"); })
-          .catch(function (e) { erroLogin(mensagemErro(e)); });
-      }
     });
     raiz.addEventListener("keydown", function (ev) {
       var tr = ev.target.closest && ev.target.closest("tr[data-sel]");
@@ -2332,55 +2316,19 @@
     });
 
     function erroLogin(t) { var e = el("cart-login-erro"); if (e) e.textContent = t; else mostrarMsg(t, "erro"); }
-    function ligarLogin() {
-      var f = el("cart-login");
-      const opcao = f?.querySelector(".cart-google");
-      if (opcao) google.disponivel(CONTA).then(ativo => {
-        if (opcao.isConnected) opcao.hidden = !ativo;
-      });
-      if (f) f.addEventListener("submit", function (ev) {
-        ev.preventDefault();
-        var email = el("cart-email").value.trim(), senha = el("cart-senha").value, criar = ui.login.modo === "criar";
-        erroLogin("");
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { erroLogin(L("E-mail inválido.", "Invalid email.")); return; }
-        if (!senha || (criar && senha.length < SENHA_MIN)) { erroLogin(criar ? L("A senha precisa de ao menos " + SENHA_MIN + " caracteres.", "The password needs at least " + SENHA_MIN + " characters.") : L("Escreva a senha.", "Type your password.")); return; }
-        var botao = f.querySelector('button[type="submit"]');
-        if (conta.autenticando) return;
-        conta.autenticando = true;
-        botao.disabled = true;
-        iniciarConta().then(function (sb) {
-          return criar ? sb.auth.signUp({ email: email, password: senha, options: { emailRedirectTo: location.origin + location.pathname + "#/carteira" } }) :
-            sb.auth.signInWithPassword({ email: email, password: senha });
-        }).then(async function (r) {
-          if (r.error) throw r.error;
-          if (criar && !r.data.session) {
-            botao.disabled = false;
-            ui.login.modo = "entrar";
-            ui.msg = { texto: L("Conta criada. Abra o link que enviamos para " + email + " e depois entre aqui.", "Account created. Open the link we sent to " + email + ", then sign in here."), tipo: "ok" };
-            render(app);
-            return;
-          }
-          try {
-            await validarEntrada(r.data.session, () => minha === rodada && f.isConnected, criar);
-          } catch (e) {
-            await seguro.sair(conta.sb);
-            throw Error(e.message === "cancelado" ? L("Entrada cancelada.","Sign-in cancelled.") :
-              L("Não foi possível validar a sessão. Verifique a conexão e entre de novo.","Could not validate session. Check your connection and sign in again."));
-          }
-        }).catch(function (e) { botao.disabled = false; erroLogin(mensagemErro(e)); })
-          .finally(() => { conta.autenticando = false; });
-      });
-      var ns = el("cart-nova-senha");
-      if (ns) ns.addEventListener("submit", function (ev) {
-        ev.preventDefault();
-        var senha = el("cart-senha-nova").value;
-        if (!senha || senha.length < SENHA_MIN) { erroLogin(L("A senha precisa de ao menos " + SENHA_MIN + " caracteres.", "The password needs at least " + SENHA_MIN + " characters.")); return; }
-        conta.sb.auth.updateUser({ password: senha }).then(function (r) {
-          if (r.error) throw r.error;
-          conta.recuperando = false;
-          ui.msg = { texto: L("Senha nova salva.", "New password saved."), tipo: "ok" }; render(app);
-        }).catch(function (e) { erroLogin(mensagemErro(e)); });
-      });
+    async function ligarLogin() {
+      const f = el("cart-login");
+      if (!f) return;
+      const ativo = CONTA.google && google && await google.disponivel(CONTA);
+      if (!f.isConnected) return;
+      f.querySelector("#cart-verificar").remove();
+      if (ativo) {
+        f.querySelector(".cart-google").hidden = false;
+        if (document.activeElement === f) f.querySelector('[data-acao="google"]').focus({preventScroll:true});
+      } else {
+        erroLogin(L("O login com o Google está indisponível. Tente de novo mais tarde ou continue sem login.",
+          "Google sign-in is unavailable. Try again later or continue without signing in."));
+      }
     }
 
     // ------------------------------------------------------------ carga

@@ -19,9 +19,14 @@ class GoogleConta(unittest.TestCase):
         self.assertLess(pagina.index('src="login-google.js'), pagina.index('src="carteira.js'))
         self.assertIn("persistSession:false", js)
         self.assertIn("detectSessionInUrl:false", js)
-        # Remover esta trava somente na liberação após revisar os cadastros.
-        self.assertRegex(js, r"google:\s*false,")
-        self.assertIn("await validarEntrada(sessao, vigente, false)", js)
-        self.assertIn("await validarEntrada(r.data.session", js)
+        self.assertRegex(js, r"google:\s*true,")
+        self.assertIn("await validarEntrada(sessao, vigente)", js)
+        for removido in ("signInWithPassword", ".signUp(", "resetPasswordForEmail",
+                         "cart-senha", "cart-email", "modo-login", "use e-mail e senha"):
+            self.assertNotIn(removido, js)
+        self.assertIn('data-acao="google"', js)
+        self.assertIn('href="privacidade.html', js)
+        self.assertIn('href="privacidade.html"', pagina)
+        self.assertTrue((RAIZ / "privacidade.html").is_file())
         self.assertLess(js.index("await seguro.autenticar("), js.index("conta.usuario = sessao.user"))
         self.assertTrue((RAIZ / "vendor/google/entrar.png").is_file())
