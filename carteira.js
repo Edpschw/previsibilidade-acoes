@@ -1140,7 +1140,7 @@
       '<section class="cartao cart-caixa" id="cart-catalogo"></section>'+
       '<section class="cartao cart-central" id="cart-importacao" aria-labelledby="cart-central-titulo">' +
       `<div class="b3-titulo"><h2 id="cart-central-titulo" tabindex="-1">${L("Importar investimentos","Import investments")}</h2>
-        <span>${L("Escolher arquivo → Revisar → Aprovar","Choose a file → Review → Approve")}</span></div>
+        <span>${L("Excel da B3 e CSV","B3 Excel and CSV")}</span></div>
       <div class="b3-origem">
         <a href="https://www.investidor.b3.com.br/" target="_blank" rel="noopener noreferrer"
           aria-label="${L("Abrir Área do Investidor da B3 em nova aba","Open B3’s Investor Area in a new tab")}">
@@ -1159,6 +1159,9 @@
         <div><strong>${L("Movimentação","Activity")}</strong>${L("Em Extratos → Movimentação, escolha o período. Compare dividendos, JCP e rendimentos com a agenda sem lançar pagamentos.","Choose the period in Extratos → Movimentação. Compare payouts with your calendar without recording payments.")}</div>
       </div></details>
       <details class="cart-ajuda cart-guia"></details>
+      <p class="mudo"><strong>${L("Negociação – Resumo serve para conferência.","The trading summary is for review only.")}</strong>
+        ${L("Para importar o histórico, escolha o Excel detalhado com a coluna Data do Negócio. O botão Aprovar importação fica abaixo da tabela de operações. Para carregar a carteira atual, escolha o relatório Posição.",
+          "To import trade history, choose the detailed Excel file with the Data do Negócio column. The Approve import button is below the trade table. To load current holdings, choose the Posição report.")}</p>
       <div class="b3-arquivo">
         <button type="button" class="botao" data-acao="csv" id="cart-escolher" disabled>${L("Escolher arquivo","Choose file")}</button>
         <span>${L("Excel da B3 (.xlsx) ou CSV de operações","B3 Excel (.xlsx) or trade CSV")} · 8 MB</span>

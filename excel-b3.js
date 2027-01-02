@@ -414,10 +414,11 @@
     c.innerHTML=`<div class="b3-periodos">
       <h3 tabindex="-1">${L("Resumo de negociações","Trading summary")}</h3>
       <p class="b3-contagem">${qtd.format(itens.length)} ${itens.length===1?L("linha","row"):L("linhas","rows")} · ${qtd.format(codigos)} ${codigos===1?L("código","symbol"):L("códigos","symbols")}</p>
-      <p>${L("Este resumo agrupa compras e vendas. Sem a data de cada operação, não é possível calcular o rendimento. Sua carteira continua igual.",
-        "This summary groups trades together. Calculating returns requires individual trade dates. Your portfolio is unchanged.")}</p>
-      <p><strong>${L("Para carregar o histórico","To import trade history")}</strong> · ${L("Na B3, abra Extrato → Negociação e baixe o Excel detalhado com a coluna Data do Negócio. Para começar pelo saldo atual, use o relatório de Posição.",
-        "In B3, open Extrato → Negociação and download the detailed Excel file with a Data do Negócio column. For current holdings, use the Posição report.")}</p>
+      <p><strong>${L("Este resumo serve só para conferência.","This summary is for review only.")}</strong>
+        ${L("Ele agrupa compras e vendas por período. Para calcular o rendimento, a carteira precisa da data de cada operação.",
+          "It groups trades by period. Your portfolio needs individual trade dates to calculate returns.")}</p>
+      <p>${L("Na B3, abra Extrato → Negociação e baixe o Excel detalhado com a coluna Data do Negócio. Ao escolher esse arquivo, procure Aprovar importação abaixo da tabela. Para carregar a carteira atual, use Posição.",
+        "In B3, open Extrato → Negociação and download the detailed Excel file with the Data do Negócio column. After choosing that file, look for Approve import below the table. To load current holdings, use the Posição report.")}</p>
       <div class="cart-acoes"><button type="button" class="botao sec" data-acao="trocar-resumo">${L("Escolher outro arquivo","Choose another file")}</button>
         <button type="button" class="link" data-acao="fechar-importacao">${L("Fechar","Close")}</button></div>
       <p class="mudo">${L("O preço médio aparece abaixo da quantidade. A quantidade líquida desconta as vendas das compras do período e exclui o saldo anterior.",
