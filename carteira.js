@@ -1154,7 +1154,7 @@
         "Start with Posição for current holdings or Negociação for trade history. Choose one file at a time and review duplicates before approving.")}</p>
       <div class="cart-relatorios">
         <div><strong>${L("Posição","Holdings")}</strong>${L("Em Minha carteira → Investimentos, baixe a posição. Confira a data e as quantidades. Se houver renda fixa ou Tesouro Direto, escolha as classes que deseja salvar neste navegador.","Download holdings from Minha carteira → Investimentos. Check dates and units. For reports with fixed income or Treasury bonds, select the classes to save in this browser.")}</div>
-        <div><strong>${L("Negociação","Trades")}</strong>${L("Em Extratos → Negociação, filtre o período e baixe a versão detalhada, com uma linha por compra ou venda. Confira as taxas na nota de corretagem.","In Extratos → Negociação, filter by date and download the detailed list with one row per trade. Check fees on the trade confirmation.")}</div>
+        <div><strong>${L("Negociação","Trades")}</strong>${L("Em Extrato → Negociação, baixe o Excel detalhado com Data do Negócio e uma linha por compra ou venda. Confira as taxas na nota de corretagem. O resumo serve para conferir quantidades e preços médios.","In Extrato → Negociação, get the detailed Excel file with Data do Negócio and one row per trade. Check fees on the trade confirmation. Use the summary to review quantities and average prices.")}</div>
         <div><strong>${L("Consolidado anual","Annual statement")}</strong>${L("Relatórios → Relatório Consolidado → Anual. Escolha as classes que deseja incluir no fechamento do ano. Os proventos ficam separados.","Relatórios → Relatório Consolidado → Anual. Choose the asset classes to include at year-end. Payouts are shown separately.")}</div>
         <div><strong>${L("Movimentação","Activity")}</strong>${L("Em Extratos → Movimentação, escolha o período. Compare dividendos, JCP e rendimentos com a agenda sem lançar pagamentos.","Choose the period in Extratos → Movimentação. Compare payouts with your calendar without recording payments.")}</div>
       </div></details>
@@ -2054,7 +2054,8 @@
         const mensagens={
           anual:L("Confira os cabeçalhos e use o arquivo original de Posição ou Consolidado anual da B3.","Check the headers and use the original B3 holdings or annual statement."),
           subtotal:L("O total informado pela B3 não confere com a soma dos itens. Nenhum dado foi salvo.","A B3 subtotal does not match the sum of its items. Nothing saved."),
-          resumo:L("Este é o resumo de negociações. Para importar, escolha o Excel detalhado da B3 com a coluna Data do Negócio e uma linha por operação. Nenhum lançamento foi salvo.","This is a trading summary. Choose the detailed B3 workbook with a Data do Negócio column and one row per trade. No trades were saved."),
+          resumo:L("Confira os códigos, quantidades e preços do resumo ou escolha o Excel detalhado da B3. Nada foi salvo.","Check the symbols, quantities and prices in the summary or choose the detailed B3 workbook. Nothing saved."),
+          liquida:L("A quantidade líquida difere das compras menos as vendas. Confira o resumo original da B3.","Net units differ from buys minus sells. Check the original B3 summary."),
           formula:L("Use o relatório original sem fórmulas.","Use the original report without formulas."),
           limite:L("Use até 8 MB e 5.000 linhas por aba.","Use up to 8 MB and 5,000 rows per sheet."),
           ambiguo:L("Confira se há relatórios misturados ou colunas repetidas. Use um relatório por arquivo.","Check for mixed reports or duplicate columns. Use one report per file."),
@@ -2067,8 +2068,13 @@
         try{
           const {tipo,dados}=await window.RealTermsExcel.ler(arquivo);
           if(minha!==rodada||pedido!==lendo) return;
-          const relatorios={anual:L("Consolidado anual","Annual statement"),negociacao:L("Negociação","Trades"),posicao:L("Posição","Holdings"),movimentacao:L("Movimentação","Activity")};
+          const relatorios={anual:L("Consolidado anual","Annual statement"),negociacao:L("Negociação","Trades"),resumo:L("Negociação – Resumo","Trading summary"),posicao:L("Posição","Holdings"),movimentacao:L("Movimentação","Activity")};
           arquivoAtual.textContent=arquivo.name+" · B3 · "+relatorios[tipo];
+          if(tipo==="resumo"){
+            aviso.textContent=L("Somente conferência. Nenhuma operação foi gravada.","Review only. No trades were saved.");
+            window.RealTermsExcel.mostrarResumo(el("cart-conciliar"),X,dados);
+            return;
+          }
           aviso.textContent=tipo==="movimentacao"?L("Somente conferência. Nenhum pagamento será adicionado.","Review only. No payments will be added."):
             L("Prévia. Nada foi salvo.","Preview. Nothing saved.");
           if(tipo==="negociacao") await abrirPrevia(dados,"B3 · "+relatorios[tipo]);
@@ -2195,6 +2201,7 @@
         else irCompra(compraDireta);
         return;
       }
+      if (acao === "trocar-resumo") { el("cart-importar").click(); return; }
       if (acao === "csv") {
         if(b===el("cart-escolher")) el("cart-importar").click();
         else {

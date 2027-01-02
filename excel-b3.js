@@ -143,7 +143,8 @@
     exigir(folhas.length<=12,"limite");
     const ref=await abrir("xl/sharedStrings.xml");
     const textos=ref?elementos(ref,"si").map(textoCel):[];
-    let itens,tipo,abaInvalida=false,resumo=false;
+    let itens,tipo,abaInvalida=false;
+    const resumos=[];
     const foto={saldos:new Map(),dia:null,abas:0,ignoradas:0};
     const anual=window.RealTermsConsolidado;
     const nomes=folhas.map(f=>f.getAttribute("name"));
@@ -181,7 +182,10 @@
         continue;
       }
       // Uma aba de totais pode acompanhar os negócios detalhados.
-      if(detectado==="resumo"){resumo=true;foto.ignoradas++;continue;}
+      if(detectado==="resumo"){
+        resumos.push({linhas,formula:!!elementos(doc,"f").length});
+        foto.ignoradas++;continue;
+      }
       if(!detectado&&custodia&&linhas.some(([,cel])=>cel.some(v=>norm(v)))) abaInvalida=true;
       if(!detectado || (detectado==="posicao"&&!custodia)){
         foto.ignoradas++;continue;
@@ -211,8 +215,63 @@
     if(comTitulos)return {tipo:"posicao",dados:anual.extrairPosicao(abas)};
     exigir(tipo!=="posicao"||!abaInvalida,"layout");
     if(tipo==="posicao"&&foto.abas) itens=foto;
-    exigir(itens,!tipo&&resumo?"resumo":"layout");
+    // A folha detalhada sempre tem prioridade. Nunca somar um resumo ao lote.
+    if(!tipo&&resumos.length){
+      exigir(resumos.length===1,"ambiguo");
+      exigir(!resumos[0].formula,"formula");
+      return {tipo:"resumo",dados:lerResumo(resumos[0].linhas)};
+    }
+    exigir(itens,"layout");
     return {tipo,dados:itens};
+  }
+  // Totais por período, sem data de execução de cada negócio nem posição inicial.
+  // Preserve o código da planilha e a ordem das linhas, inclusive entre instituições.
+  function lerResumo(linhas){
+    const colunas={ticker:aliases.ticker,inicio:["periodo (inicial)"],fim:["periodo (final)"],
+      compras:["quantidade (compra)"],vendas:["quantidade (venda)"],liquida:["quantidade (liquida)"],
+      precoCompra:["preco medio (compra)"],precoVenda:["preco medio (venda)"]};
+    const vazio=v=>["","-","–","—"].includes(norm(v));
+    const preco=(v,q)=>{
+      if(vazio(v)) return null;
+      const n=numero(v);
+      exigir(Number.isFinite(n)&&(q>0?n>0:n===0),"resumo");
+      return q>0?n:null;
+    };
+    const itens=[];
+    let mapa;
+    for(const [linha,cel] of linhas){
+      if(!cel.some(v=>norm(v))) continue;
+      if(!mapa||cel.some(v=>aliases.ticker.includes(norm(v)))){
+        const m={};
+        cel.forEach((v,i)=>{
+          const k=Object.keys(colunas).find(k=>colunas[k].includes(norm(v)));
+          if(k){exigir(!(k in m),"ambiguo");m[k]=i;}
+        });
+        if(["ticker","inicio","fim","compras","vendas"].every(k=>k in m)) mapa=m;
+        else exigir(!mapa&&linha<=20,"resumo");
+        continue;
+      }
+      const get=k=>cel[mapa[k]];
+      const ticker=String(get("ticker")??"").trim().toUpperCase();
+      if(/^(total|total geral):?$/i.test(ticker)) continue;
+      exigir(/^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(ticker),"resumo");
+      const inicio=data(get("inicio")),fim=vazio(get("fim"))?null:data(get("fim"));
+      exigir(inicio&&(fim===null||fim&&fim>=inicio),"data");
+      const compras=numero(get("compras"),true),vendas=numero(get("vendas"),true);
+      exigir([compras,vendas].every(q=>Number.isSafeInteger(q)&&q>=0),"resumo");
+      const liquida=compras-vendas;
+      if(!vazio(get("liquida"))){
+        const s=String(get("liquida")).trim();
+        const n=typeof get("liquida")==="number"?get("liquida"):
+          (s.startsWith("-")?-1:1)*numero(s.replace(/^[+-]/,""),true);
+        exigir(n===liquida,"liquida");
+      }
+      itens.push({linha,ticker,inicio,fim,compras,vendas,liquida,
+        precoCompra:preco(get("precoCompra"),compras),precoVenda:preco(get("precoVenda"),vendas)});
+      exigir(itens.length<=5000,"limite");
+    }
+    exigir(itens.length,"resumo");
+    return itens;
   }
   // A custódia é só uma referência para leitura. Não gerar negócios nem
   // transportar contas ou nomes das instituições para o resultado.
@@ -345,5 +404,38 @@
     };
     if(foto.dia) form.requestSubmit();
   }
-  window.RealTermsExcel={ler,abaCustodia,identificar,converter,custo,posicoes,comparar,montar,norm,numero,data,referencias};
+  function mostrarResumo(c,X,itens){
+    const {L,esc}=X;
+    const qtd=X.nf(0),preco=new Intl.NumberFormat(X.locale(),{minimumFractionDigits:2,maximumFractionDigits:8});
+    const codigos=new Set(itens.map(x=>x.ticker)).size;
+    const lado=(n,p)=>qtd.format(n)+(n?"<small>"+(p===null?L("Sem preço","No price"):"R$ "+preco.format(p))+"</small>":"");
+    const compras=L("Compras","Buys"),vendas=L("Vendas","Sells"),liquida=L("Qtd. líquida","Net units");
+    c.hidden=false;
+    c.innerHTML=`<div class="b3-periodos">
+      <h3 tabindex="-1">${L("Resumo de negociações","Trading summary")}</h3>
+      <p class="b3-contagem">${qtd.format(itens.length)} ${itens.length===1?L("linha","row"):L("linhas","rows")} · ${qtd.format(codigos)} ${codigos===1?L("código","symbol"):L("códigos","symbols")}</p>
+      <p>${L("Este resumo agrupa compras e vendas. Sem a data de cada operação, não é possível calcular o rendimento. Sua carteira continua igual.",
+        "This summary groups trades together. Calculating returns requires individual trade dates. Your portfolio is unchanged.")}</p>
+      <p><strong>${L("Para carregar o histórico","To import trade history")}</strong> · ${L("Na B3, abra Extrato → Negociação e baixe o Excel detalhado com a coluna Data do Negócio. Para começar pelo saldo atual, use o relatório de Posição.",
+        "In B3, open Extrato → Negociação and download the detailed Excel file with a Data do Negócio column. For current holdings, use the Posição report.")}</p>
+      <div class="cart-acoes"><button type="button" class="botao sec" data-acao="trocar-resumo">${L("Escolher outro arquivo","Choose another file")}</button>
+        <button type="button" class="link" data-acao="fechar-importacao">${L("Fechar","Close")}</button></div>
+      <p class="mudo">${L("O preço médio aparece abaixo da quantidade. A quantidade líquida desconta as vendas das compras do período e exclui o saldo anterior.",
+        "Average prices appear below quantities. Net units are buys minus sells for the period, excluding the opening balance.")}</p>
+      <div class="tabela-wrap" tabindex="0" role="region" aria-label="${L("Quantidades e preços médios da B3","B3 quantities and average prices")}">
+        <table><thead><tr><th>${L("Código","Symbol")}</th><th class="esq">${L("Período","Period")}</th>
+          <th>${compras}</th><th>${vendas}</th><th>${liquida}</th></tr></thead>
+        <tbody>${itens.map(x=>`<tr>
+          <th scope="row">${esc(x.ticker)}</th>
+          <td class="esq">${X.data(x.inicio)} – ${x.fim?X.data(x.fim):L("Sem data final","No end date")}</td>
+          <td data-campo="${compras}">${lado(x.compras,x.precoCompra)}</td>
+          <td data-campo="${vendas}">${lado(x.vendas,x.precoVenda)}</td>
+          <td data-campo="${liquida}">${x.liquida>0?"+":""}${qtd.format(x.liquida)}</td>
+        </tr>`).join("")}</tbody></table>
+      </div></div>`;
+    const titulo=c.querySelector("h3");
+    titulo.focus({preventScroll:true});
+    titulo.scrollIntoView({block:"start"});
+  }
+  window.RealTermsExcel={ler,lerResumo,mostrarResumo,abaCustodia,identificar,converter,custo,posicoes,comparar,montar,norm,numero,data,referencias};
 })();

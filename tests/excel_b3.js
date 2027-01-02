@@ -127,6 +127,29 @@ const resumoB3=["Código de Negociação","Período (Inicial)","Período (Final)
 assert.equal(B.identificar([[1,resumoB3]]),"resumo");
 assert.throws(()=>B.converter([[1,resumoB3],[2,["TEST3","01/01/2026","31/01/2026","Teste",10,3,7,20,21]]]),/layout/);
 assert.throws(()=>B.identificar([[1,resumoB3],[2,cab]]),/ambiguo/);
+const cabResumo=[1,resumoB3];
+const venda=["TEST3F","05/01/2026","-","Instituição fictícia",0,20,-20,0,21.33];
+const compra=["TEST3F",46027,"31/01/2026","Outra","1.000","20","980","R$ 20,30","21,33"];
+const lerLinha=alteracoes=>B.lerResumo([cabResumo,[2,Object.assign([...venda],alteracoes)]]);
+const linhasResumo=B.lerResumo([cabResumo,[2,venda],[3,[]],[4,resumoB3],[5,compra],[6,["Total"]]]);
+assert.deepEqual(linhasResumo,[
+  {linha:2,ticker:"TEST3F",inicio:"2026-01-05",fim:null,compras:0,vendas:20,liquida:-20,precoCompra:null,precoVenda:21.33},
+  {linha:5,ticker:"TEST3F",inicio:"2026-01-05",fim:"2026-01-31",compras:1000,vendas:20,liquida:980,precoCompra:20.3,precoVenda:21.33}
+]);
+assert.equal(lerLinha({6:"-20",8:"-"})[0].precoVenda,null);
+assert.equal(lerLinha({6:"-20",2:""})[0].fim,null);
+assert.throws(()=>lerLinha({2:"03/01/2026"}),/data/);
+assert.throws(()=>lerLinha({2:"31/02/2026"}),/data/);
+assert.throws(()=>lerLinha({4:""}),/resumo/);
+assert.throws(()=>lerLinha({5:-1}),/resumo/);
+assert.throws(()=>lerLinha({8:"inválido"}),/resumo/);
+assert.throws(()=>lerLinha({7:12}),/resumo/);
+assert.throws(()=>lerLinha({5:20.1}),/resumo/);
+assert.throws(()=>lerLinha({1:"-"}),/data/);
+assert.throws(()=>lerLinha({6:20}),/liquida/);
+assert.throws(()=>lerLinha({0:"<script>"}),/resumo/);
+assert.throws(()=>B.lerResumo([[1,[...resumoB3,resumoB3[4]]],[2,venda]]),/ambiguo/);
+assert.throws(()=>B.lerResumo([cabResumo]),/resumo/);
 console.log("OK · resumo de negociações não gera operações");
 
 // Histórico adicional da carteira. Nenhuma transação real é necessária.

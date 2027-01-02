@@ -25,9 +25,14 @@ Não adicione extratos reais ao repositório.
 
 Na Área do Investidor, exporte o relatório detalhado de Negociação em XLSX
 com Data do Negócio e uma linha por operação. A aba Negociação - Resumo
-contém totais e preços médios por período. Se vier sozinha, a central pede
-o arquivo detalhado. Se acompanhar os negócios, é ignorada para evitar
-contagem dupla. Em Carteira,
+contém totais e preços médios por período. Se vier sozinha, a central mostra
+uma conferência local com cada linha do arquivo, inclusive códigos repetidos
+ou fracionários. Um traço no fim do período indica data final ausente. A
+quantidade líquida é a diferença entre compras e vendas desse período e
+exclui o saldo anterior. A consulta não grava operações nem altera a posição
+ou os rendimentos. Use **Escolher outro arquivo** para carregar o histórico
+detalhado ou a **Posição** para conferir a carteira atual. Se o resumo acompanhar
+os negócios, só a aba detalhada gera o lote para evitar contagem dupla. Em Carteira,
 escolha Importar B3 ou CSV. O navegador descompacta o arquivo e lê os
 dados das operações. A planilha, instituição e outras colunas ficam de fora do
 lote. O site pode baixar séries públicas dos códigos cobertos para a prévia.

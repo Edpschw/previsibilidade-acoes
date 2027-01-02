@@ -63,6 +63,26 @@
 .cart-relatorios strong { display:block; }
 #cart-leitura:not(:empty),.cart-central .cart-caixa:not([hidden]) { margin-top:16px; border-top:1px solid var(--border); padding-top:14px; }
 .cart-central h3 { margin:0; font-size:17px; }
+.b3-periodos {font-size:14px;line-height:1.5}
+.b3-periodos h3 {scroll-margin-top:calc(var(--topo-h,160px) + 18px)}
+.b3-periodos p {max-width:72ch;margin:10px 0}
+.b3-periodos .b3-contagem {margin-top:2px;color:var(--accent);font-weight:600}
+.b3-periodos .cart-acoes {gap:8px 20px;margin:14px 0 20px}
+.b3-periodos .cart-acoes button {min-height:44px}
+.b3-periodos .tabela-wrap {max-height:58vh}
+.b3-periodos tbody tr {cursor:default}
+.b3-periodos tbody th {font-family:var(--mono)}
+.b3-periodos small {display:block;color:var(--muted);font-size:13px}
+@media(max-width:760px){
+  .b3-periodos :is(table,tbody) {display:block}
+  .b3-periodos thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .b3-periodos tbody tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 10px;border-bottom:1px solid var(--border)}
+  .b3-periodos tbody tr:last-child {border-bottom:0}
+  .b3-periodos tbody :is(th,td) {text-align:left;white-space:normal;padding:0;border:0;overflow-wrap:anywhere}
+  .b3-periodos tbody th {grid-column:1/-1}
+  .b3-periodos td.esq {grid-column:1/-1;margin-top:-6px;color:var(--muted);font-size:13px}
+  .b3-periodos td[data-campo]::before {display:block;content:attr(data-campo);color:var(--muted);font-size:12px}
+}
 #cart-catalogo:empty { display:none; }
 .cart-filtros { display:flex; flex-wrap:wrap; gap:12px; margin:18px 0 10px; }
 .cart-filtros label { display:grid; gap:5px; flex:1 1 200px; min-width:0; font-size:14px; }
